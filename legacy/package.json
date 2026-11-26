@@ -1,0 +1,11 @@
+{
+  "name": "portline",
+  "version": "1.0.0",
+  "description": "Import and export tracking platform: shipments, documents, fleet and dashboard. Runs as a single HTML file.",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node tests/run.js"
+  },
+  "engines": { "node": ">=18" },
+  "private": true
+}

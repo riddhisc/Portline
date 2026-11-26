@@ -1,0 +1,15 @@
+# Phase lock for Portline
+- Read docs/PROGRESS.md first. It contains CURRENT_PHASE.
+- Work ONLY on CURRENT_PHASE. docs/MASTER_SPEC.md describes the whole product, but other phases are
+  reference only. Never start, scaffold or "prepare" a later phase.
+- Do not change CURRENT_PHASE yourself. Only the user does that, by saying "next phase".
+- Before coding, write a short plan (files to create or change, in order) and wait for my "go" only
+  if the phase prompt says WAIT FOR APPROVAL. Otherwise proceed.
+- Work in small steps. After each step: run the relevant tests, fix failures, then commit with a
+  clear message (conventional commits).
+- If something in the phase is blocked or ambiguous, ask ONE precise question and continue with the
+  parts that are not blocked.
+- At the end of the phase: run the full test suite, update docs/PROGRESS.md (what is done, what is
+  not, how to run it, known issues), print a verification checklist, then STOP.
+- Never invent real integrations. Anything simulated is labelled "Simulator".
+- Free tier only. No credit card. Synthetic data only.

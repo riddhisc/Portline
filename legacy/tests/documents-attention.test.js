@@ -1,0 +1,13 @@
+const fs=require('fs');const s=fs.readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
+const sc=[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]);const ship=sc.find(x=>x.includes('MESSY=')),docs=sc.find(x=>x.includes('PLdocs._T'));
+const els={};const el=id=>els[id]||(els[id]={id,value:'',innerHTML:'',hidden:true,contains:()=>true,querySelector:()=>null,style:{}});
+const st={};global.localStorage={getItem:k=>st[k]||null,setItem:(k,v)=>{st[k]=v}};
+global.document={getElementById:el,addEventListener(){},createElement:()=>el('t'),body:{appendChild(){}}};global.window=global;global.location={hash:''};global.addEventListener=()=>{};
+(async()=>{new Function(ship)();new Function(docs)();await new Promise(r=>setTimeout(r,20));
+const mem={rows:{},all:async()=>[],put:async d=>{mem.rows[d.id]=d},del:async()=>{}};PLdocs._T.setStore(mem);
+const o=PLs.rows().find(r=>r.status=='Ordered'&&r.type=='Import');o.status='Documentation';o.flags=[];o.eta='2999-01-01';PLs.render();
+const kpi=()=>+els.shw.innerHTML.match(/<b>(\d+)<\/b><span>Need attention/)[1];
+const before=kpi(),h=els.shw.innerHTML;let ok=h.includes('Missing documents: Commercial invoice, Packing list, Bill of lading.');console.log(ok?'PASS':'FAIL','row shows missing documents');
+for(const k of ['Commercial invoice','Packing list','Bill of lading'])await PLdocs._T.addDoc(o.ref,k,new File(['%PDF x'+k],k+'.pdf'));
+PLs.render();const after=kpi(),h2=els.shw.innerHTML;const ok2=PLdocs.pill(o).includes('Docs 3/3')&&PLdocs.missing(o).length==0&&after==before-1;console.log(ok2?'PASS':'FAIL','attention clears when complete ('+before+' -> '+after+')');
+console.log(ok&&ok2?'ALL PASS':'SOME FAIL')})();

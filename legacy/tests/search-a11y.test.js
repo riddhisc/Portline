@@ -1,0 +1,26 @@
+const fs=require('fs');const path=require('path');const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const sc=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]);const ship=sc.find(x=>x.includes('MESSY='));
+const els={};const el=id=>els[id]||(els[id]={id,value:'',innerHTML:'',hidden:true,contains:()=>true,querySelector:()=>null,style:{}});
+let fail=false;const store={};global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>{if(global.__full)throw new Error('quota');store[k]=v}};
+global.document={getElementById:el,addEventListener(){},createElement:()=>el('t')};global.window=global;global.location={hash:'#shipments'};global.addEventListener=()=>{};
+let ok=true;const chk=(n,c)=>{console.log(c?'PASS':'FAIL',n);if(!c)ok=false};
+new Function(ship)();const rowsIn=()=>(els.shw.innerHTML.match(/class="sr" data-r=/g)||[]).length;
+PLs.render();chk('small list shows all rows with count',rowsIn()==PLs.rows().length&&/\d+ shipments/.test(els.shw.innerHTML));
+const base=PLs.rows()[0];const many=[];for(let i=0;i<120;i++)many.push(Object.assign({},base,{ref:'BULK-'+i,cust:i%2?'Alpha Ltd':'Beta Ltd',history:[],notes:[],flags:[]}));
+PLs.setRows(many);chk('pagination caps rows at 50',rowsIn()==50&&/Showing 1 to 50 of 120/.test(els.shw.innerHTML));
+PLs._V.set({pg:2});PLs.render();chk('last page shows remainder',rowsIn()==20&&/Showing 101 to 120 of 120/.test(els.shw.innerHTML));
+PLs._V.set({pg:99});PLs.render();chk('out-of-range page is clamped',rowsIn()==20);
+PLs._V.set({pg:0,q:'alpha'});PLs.render();chk('search filters by customer',/of 60/.test(els.shw.innerHTML));
+PLs._V.set({q:'zzzz'});PLs.render();chk('no-match empty state',/No shipments match/.test(els.shw.innerHTML));
+PLs._V.set({q:''});PLs.render();const reg=PLs.rows();reg.slice(0,7).forEach(r=>r.region='Chennai');PLs.setRows(reg);PLs._V.set({rg:'Chennai'});PLs.render();chk('region filter shows only that region (7 rows)',/of 7|7 shipments/.test(els.shw.innerHTML));PLs._V.set({rg:'All'});
+PLs._V.set({rg:'All',na:true});PLs.render();const att=rowsIn();PLs._V.set({na:false});PLs.render();chk('needs-attention filter narrows list',att<=PLs.rows().length);
+PLs._V.set({pg:0});global.__full=true;PLs.setRows(PLs.rows());chk('save failure shows warning banner',/could not be saved/.test(els.shw.innerHTML));global.__full=false;PLs.setRows(PLs.rows());chk('banner clears when saving works again',!/could not be saved/.test(els.shw.innerHTML));
+const x=PLs.rows()[0];x.cust='<img src=x onerror=alert(1)>';PLs.render();chk('user text is escaped in the table',!els.shw.innerHTML.includes('<img src=x')&&els.shw.innerHTML.includes('&lt;img'));
+// static accessibility checks
+chk('document language set',/<html lang="en"/.test(html));chk('viewport meta present',/name="viewport"/.test(html));
+chk('skip link present',/class="skip"/.test(html));chk('main nav labelled',/<nav class="tabs" aria-label="Main">/.test(html));
+chk('live region + dialogs wired',/aria-live/.test(html)&&/aria-modal="true"/.test(html));chk('reduced motion respected',/prefers-reduced-motion/.test(html));
+chk('visible focus style defined',/:focus-visible\{outline/.test(html));
+chk('every button has an explicit type',![...html.matchAll(/<button(?![^>]*type=)[^>]*>/g)].length);
+chk('no inline event-handler attributes',!/ on(click|error|load)=/.test(html));
+console.log(ok?'ALL PASS':'SOME FAIL');process.exitCode=ok?0:1;

@@ -1,0 +1,22 @@
+const fs=require('fs');const s=fs.readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
+const sc=[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]);const ship=sc.find(x=>x.includes('MESSY='));
+const els={};const el=id=>els[id]||(els[id]={id,value:'',innerHTML:'',hidden:true,contains:()=>true,querySelector:()=>null});
+const store={};global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v}};
+global.document={getElementById:el,addEventListener(){}};global.window=global;global.location={hash:''};global.PL={trucks:()=>[]};
+// legacy record without new fields
+store['pl-ship']=JSON.stringify([{ref:'OLD-1',cust:'Legacy Co',type:'Import',origin:'A',dest:'B',port:'JNPT',region:'Mumbai / JNPT',cargo:'Tea',hs:'',truckType:'Box truck',eta:'2026-11-20',status:'Delivered',delay:3,flags:[]}]);
+new Function(ship)();const D=PLs._D;let ok=true;const chk=(n,c)=>{console.log(c?'PASS':'FAIL',n);if(!c)ok=false};
+const o=D.find('OLD-1');chk('legacy migrated',o&&o.history.length==1&&Array.isArray(o.notes)&&o.actual=='2026-11-23');
+const set=(id,v)=>{el('d-'+id).value=v};
+D.detail('OLD-1');set('st','Held');D.setStatus();chk('held remembers stage + history',o.status=='Held'&&o.heldFrom=='Delivered'&&o.history[0].e.startsWith('Status: Delivered → Held')&&o.actual=='');
+set('st','In transit');D.setStatus();chk('leave hold clears heldFrom',o.heldFrom===null&&o.status=='In transit');
+set('st','Delivered');D.setStatus();chk('delivered sets actual date',o.actual==PLs.today);
+const fill=()=>{['cust','contact','email','phone','origin','dest','port','cargo','hs','weight','pkgs','truckType','eta','actual'].forEach(k=>set(k,o[k]==null?'':o[k]))};
+fill();set('email','not-an-email');D.saveEdit();chk('rejects bad email',/valid email/.test(els.sdp.innerHTML)&&o.email=='');
+fill();set('cust','');D.saveEdit();chk('requires customer',/Customer name is required/.test(els.sdp.innerHTML));
+fill();set('actual','2999-01-01');D.saveEdit();chk('blocks future delivery date',/future/.test(els.sdp.innerHTML));
+fill();set('cust','Legacy Co Ltd');set('hs','090240');set('eta','2026-11-20');set('actual','2026-11-24');set('weight','1200');D.saveEdit();
+chk('edit saved + audited',o.cust=='Legacy Co Ltd'&&o.hs=='090240'&&o.history.some(h=>h.e.startsWith('HS code: empty → 090240')));chk('delay recalculated from dates',o.delay==4&&!o.flags.includes('Missing HS code'));
+set('note','<b>call broker</b>');D.addNote();chk('note stored, rendered escaped',o.notes.length==1&&!els.sdp.innerHTML.includes('<b>call broker</b>')&&els.sdp.innerHTML.includes('&lt;b&gt;'));
+chk('persisted to storage',JSON.parse(store['pl-ship']).find(r=>r.ref=='OLD-1').notes.length==1);
+console.log(ok?'ALL PASS':'SOME FAIL');
