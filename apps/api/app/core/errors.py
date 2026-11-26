@@ -1,0 +1,48 @@
+from fastapi import HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from app.core.logging import request_id_ctx
+
+
+class AppError(Exception):
+    def __init__(self, code: str, message: str, status_code: int = 400) -> None:
+        self.code = code
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)
+
+
+def error_body(code: str, message: str) -> dict[str, str]:
+    return {
+        "code": code,
+        "message": message,
+        "trace_id": request_id_ctx.get(),
+    }
+
+
+async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content=error_body(exc.code, exc.message))
+
+
+async def http_error_handler(_request: Request, exc: HTTPException) -> JSONResponse:
+    detail = exc.detail if isinstance(exc.detail, str) else "Request failed"
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=error_body(f"http_{exc.status_code}", detail),
+    )
+
+
+async def validation_error_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    errors = exc.errors()
+    first = errors[0] if errors else {}
+    loc = ".".join(str(x) for x in first.get("loc", []))
+    msg = f"{loc}: {first.get('msg', 'Invalid input')}" if loc else "Invalid request payload"
+    return JSONResponse(status_code=422, content=error_body("validation_error", msg))
+
+
+async def unhandled_error_handler(_request: Request, _exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=500,
+        content=error_body("internal_error", "An unexpected error occurred."),
+    )

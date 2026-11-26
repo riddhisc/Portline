@@ -1,0 +1,134 @@
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from app.core.errors import AppError
+from app.db.session import get_db
+from app.models.core import User
+from app.schemas.core import (
+    ActionMessage,
+    AssignRequest,
+    BulkImportRequest,
+    BulkImportResponse,
+    NoteCreateRequest,
+    ShipmentCreate,
+    ShipmentListResponse,
+    ShipmentOut,
+    ShipmentUpdate,
+    StatusUpdateRequest,
+)
+from app.services import fleet as fleet_svc
+from app.services import shipments as ship_svc
+from app.services.auth import get_current_user, require_role
+
+router = APIRouter(prefix="/shipments", tags=["shipments"])
+
+
+@router.get("", response_model=ShipmentListResponse)
+def list_shipments(
+    q: str = "",
+    type: str = "All",
+    status: str = "All",
+    region: str = "All",
+    needsAttention: bool = False,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=500),
+    _user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ShipmentListResponse:
+    return ship_svc.list_shipments(
+        db,
+        q=q,
+        shipment_type=type,
+        status=status,
+        region=region,
+        needs_attn=needsAttention,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.post("", response_model=ShipmentOut, status_code=201)
+def create_shipment(
+    body: ShipmentCreate,
+    user: User = Depends(require_role("admin", "ops")),
+    db: Session = Depends(get_db),
+) -> ShipmentOut:
+    return ship_svc.create_shipment(db, body, user)
+
+
+@router.post("/bulk", response_model=BulkImportResponse, status_code=201)
+def bulk_import(
+    body: BulkImportRequest,
+    user: User = Depends(require_role("admin", "ops")),
+    db: Session = Depends(get_db),
+) -> BulkImportResponse:
+    return ship_svc.bulk_create_shipments(db, body.shipments, user)
+
+
+@router.get("/{ref}", response_model=ShipmentOut)
+def get_shipment(
+    ref: str,
+    _user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ShipmentOut:
+    return ship_svc.get_shipment(db, ref)
+
+
+@router.patch("/{ref}", response_model=ShipmentOut)
+def update_shipment(
+    ref: str,
+    body: ShipmentUpdate,
+    user: User = Depends(require_role("admin", "ops")),
+    db: Session = Depends(get_db),
+) -> ShipmentOut:
+    return ship_svc.update_shipment(db, ref, body, user)
+
+
+@router.delete("/{ref}", status_code=204)
+def delete_shipment(
+    ref: str,
+    user: User = Depends(require_role("admin", "ops")),
+    db: Session = Depends(get_db),
+) -> None:
+    ship_svc.delete_shipment(db, ref, user)
+
+
+@router.post("/{ref}/status", response_model=ShipmentOut)
+def update_status(
+    ref: str,
+    body: StatusUpdateRequest,
+    user: User = Depends(require_role("admin", "ops")),
+    db: Session = Depends(get_db),
+) -> ShipmentOut:
+    return ship_svc.update_shipment_status(db, ref, body.status, body.note, user)
+
+
+@router.post("/{ref}/notes", response_model=ShipmentOut)
+def add_note(
+    ref: str,
+    body: NoteCreateRequest,
+    user: User = Depends(require_role("admin", "ops")),
+    db: Session = Depends(get_db),
+) -> ShipmentOut:
+    return ship_svc.add_shipment_note(db, ref, body.txt, user)
+
+
+@router.post("/{ref}/assign", response_model=ActionMessage)
+def assign_truck(
+    ref: str,
+    body: AssignRequest,
+    user: User = Depends(require_role("admin", "ops")),
+    db: Session = Depends(get_db),
+) -> ActionMessage:
+    if not body.truck_id:
+        raise AppError("validation_error", "truck_id is required.", 422)
+    return fleet_svc.assign_truck(db, ref, body.truck_id, body.force, user)
+
+
+@router.post("/{ref}/release", response_model=ActionMessage)
+def release_truck(
+    ref: str,
+    user: User = Depends(require_role("admin", "ops")),
+    db: Session = Depends(get_db),
+) -> ActionMessage:
+    return fleet_svc.release_shipment_truck(db, ref, "released from shipment panel", user)

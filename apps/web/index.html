@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portline – Import and Export Tracking</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<script>try{var _t=localStorage.getItem('pl-theme')}catch(e){}if(!_t)_t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',_t)</script>
+<style>
+:root{--teal:#1f4f4d;--deep:#143836;--black:#0a1413;--mint:#5de68f;--grey:#d5d8dc;--paper:#eef0f4;--orange:#f26a1b;
+--bg:var(--paper);--ink:#143836;--muted:#4f6664;--line:#b9c6c4;--card:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1f1e;--ink:#e6efee;--muted:#93aaa8;--line:#2a4a48;--card:#143836;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1f1e;--ink:#e6efee;--muted:#93aaa8;--line:#2a4a48;--card:#143836;color-scheme:dark}
+html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Inter,system-ui,sans-serif}
+.mono{font-family:Inter,system-ui,sans-serif;font-size:13px;letter-spacing:.02em;font-weight:500}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+/* HERO */
+.hero{position:relative;background:var(--teal);color:#fff;min-height:min(100svh,760px);overflow:hidden}
+#grid{position:absolute;inset:0;width:100%;height:100%}
+.bar{position:relative;z-index:3;display:flex;justify-content:space-between;gap:12px;border:1px solid rgba(93,230,143,.5);background:var(--teal);margin:18px 20px 0;padding:12px 18px;color:#cfe3e0}
+.bar b{display:block;color:#fff;font-weight:500}
+.bar div:nth-child(2){text-align:center}.bar div:last-child{text-align:right}
+.logobox{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-52%);width:min(760px,88%);background:var(--teal);padding:44px 28px;text-align:center;outline:1px solid rgba(93,230,143,.35)}
+.lockup{display:flex;align-items:center;justify-content:center;gap:16px}
+.mark{width:54px;height:54px;flex:none}
+.word{font:700 clamp(30px,6.4vw,64px)/1 'Plus Jakarta Sans',sans-serif;letter-spacing:-.01em;color:transparent;-webkit-text-stroke:1.2px rgba(255,255,255,.7);animation:fill 8s ease-in-out infinite}
+@keyframes fill{0%,10%{color:transparent;-webkit-text-stroke-color:rgba(255,255,255,.75)}35%,88%{color:#eef0f4;-webkit-text-stroke-color:transparent}100%{color:transparent;-webkit-text-stroke-color:rgba(255,255,255,.75)}}
+.tagbox{font-size:15px!important;letter-spacing:.01em!important;position:absolute;z-index:3;left:50%;bottom:26px;transform:translateX(-50%);width:min(520px,82%);border:1px solid rgba(93,230,143,.5);background:var(--teal);padding:14px;text-align:center;font:500 13px Inter,sans-serif;letter-spacing:.1em}
+.cur{display:inline-block;width:1px;height:1em;background:#fff;vertical-align:-2px;animation:b 1s steps(1) infinite}@keyframes b{50%{opacity:0}}
+/* SECTIONS */
+section{padding:90px 0 0}
+h2{font:700 clamp(26px,4.2vw,44px)/1.15 'Plus Jakarta Sans',sans-serif;margin:12px 0 16px}
+.eyebrow{color:var(--muted)}
+.eyebrow::before{content:"";display:inline-block;width:8px;height:8px;background:var(--mint);margin-right:10px}
+.lead{max-width:640px;color:var(--muted)}
+.frame{position:relative;border:1px solid var(--line);padding:6px}
+.frame::before,.frame::after{content:"";position:absolute;width:9px;height:9px;background:var(--mint);top:-5px;left:-5px;box-shadow:calc(100% + 0px) 0 0 transparent}
+.frame::after{top:auto;left:auto;bottom:-5px;right:-5px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin-top:34px}
+.card{background:var(--card);border:1px solid var(--line);padding:26px;position:relative}
+.card .n{color:var(--mint);background:var(--teal);display:inline-block;padding:3px 8px;margin-bottom:18px}
+.card h3{font:700 17px 'Plus Jakarta Sans',sans-serif;margin:0 0 10px}.card p{margin:0;color:var(--muted);font-size:15px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:34px;border:1px solid var(--line);background:var(--card)}
+.flow div{padding:24px;border-right:1px solid var(--line);position:relative}
+.flow div::after{content:"";position:absolute;right:-1px;top:50%;width:7px;height:7px;background:var(--mint);transform:translate(50%,-50%)}
+.flow b{color:var(--muted)}.flow h3{font:700 16px 'Plus Jakarta Sans',sans-serif;margin:8px 0}.flow p{margin:0;color:var(--muted);font-size:14px}
+/* MOOD BOARD */
+.board{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:92px;gap:16px;margin-top:34px}
+.t{position:relative;overflow:hidden;padding:18px;display:flex;flex-direction:column;justify-content:flex-end}
+.gridbg{background-image:linear-gradient(rgba(93,230,143,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(93,230,143,.22) 1px,transparent 1px);background-size:26px 26px}
+.dots{background-image:radial-gradient(#fff 1.6px,transparent 2px);background-size:34px 34px}
+.t1{grid-column:span 5;grid-row:span 4;background:var(--mint);color:var(--deep)}
+.t1 .gridbg{position:absolute;inset:0;opacity:.55;background-image:linear-gradient(rgba(20,56,54,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(20,56,54,.35) 1px,transparent 1px)}
+.t1 svg{position:absolute;right:-30px;top:30px;width:78%;opacity:.95}
+.t1 p{position:relative;font:700 22px/1.2 'Plus Jakarta Sans',sans-serif;margin:0}
+.t2{grid-column:span 7;grid-row:span 2;background:var(--deep);color:#fff}
+.t2 .box{position:absolute;inset:16px 16px 50px;border:1px solid rgba(93,230,143,.5)}
+.t2 .tr{position:absolute;left:30px;bottom:18px;right:30px;height:46px;display:flex;align-items:flex-end}
+.t3{grid-column:span 4;grid-row:span 3;background:#fff;color:var(--deep);border:1px solid var(--line)}
+.t3 .img{height:120px;margin:-6px -6px 14px;background:linear-gradient(180deg,#9db9b4,#5e817b 55%,#27504b)}
+.t3 h4{font:700 17px/1.2 'Plus Jakarta Sans',sans-serif;margin:0 0 8px}
+.t4{grid-column:span 3;grid-row:span 3;background:#0a1413;color:#fff}
+.t4 .cont{position:absolute;inset:18px 18px 70px;background:repeating-linear-gradient(90deg,#123532 0 10px,#0c2624 10px 20px);border:1px solid #2a4a48}
+.t4 .cont i{position:absolute;left:14px;top:14px;width:26px;height:26px;background:var(--mint);clip-path:polygon(0 0,100% 0,100% 40%,45% 40%,45% 100%,0 100%)}
+.pal{grid-column:span 7;grid-row:span 1;display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+.pal span{display:flex;align-items:flex-end;padding:8px;font:500 10px Inter,sans-serif}
+.t5{grid-column:span 5;background:var(--black);color:#fff;text-align:left}
+.t5 .dots{position:absolute;inset:0;opacity:.35}
+.t5 p{position:relative;margin:0;font:700 26px 'Plus Jakarta Sans',sans-serif}.t5 em{font-style:normal;color:var(--orange)}
+@media(max-width:760px){.board{grid-template-columns:repeat(2,1fr);grid-auto-rows:120px}.board>*{grid-column:span 2!important;grid-row:span 2!important}.pal{grid-row:span 1!important;min-height:80px}.flow div{border-right:0;border-bottom:1px solid var(--line)}.bar div:nth-child(2){display:none}.logobox{padding:28px 10px}.mark{width:34px;height:34px}}
+.cta{margin:90px 0 0;background:var(--teal);color:#fff;padding:60px 28px;text-align:center;position:relative}
+.cta .lead{color:#cfe3e0;margin:0 auto 26px}
+.btn{display:inline-block;background:var(--mint);color:var(--deep);padding:14px 28px;text-decoration:none;font:500 12px Inter,sans-serif;letter-spacing:.02em}
+footer{padding:26px 20px 34px;text-align:center;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.word,.cur{animation:none;color:#eef0f4;-webkit-text-stroke:0}}
+
+[hidden]{display:none!important}
+.tabs{position:sticky;top:0;z-index:20;background:var(--deep);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.tabs b{font:800 17px 'Plus Jakarta Sans',sans-serif;display:flex;align-items:center;gap:8px}.tabs b i{width:12px;height:12px;background:var(--mint);display:inline-block}
+.tabs a{color:#cfe3e0;text-decoration:none;font-size:14px;font-weight:500;padding:8px 14px;border:1px solid transparent}
+.tabs a.on{color:var(--deep);background:var(--mint)}
+.fv{padding:44px 0 80px}
+.fv h2{margin:6px 0 10px}
+.tool{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:26px 0 20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;font:500 13px Inter,sans-serif;cursor:pointer}
+.chip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.add{background:var(--mint);color:var(--deep);border:0;padding:11px 20px;font:600 14px Inter,sans-serif;cursor:pointer}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.tc{background:var(--card);border:1px solid var(--line);cursor:pointer;text-align:left;padding:0;color:var(--ink);font:inherit}
+.tc:hover{border-color:var(--mint)}
+.tc .im{height:160px;background:linear-gradient(160deg,#2a2f2f,#171b1b);display:grid;place-items:center;overflow:hidden}
+.tc img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.tc .in{padding:14px 16px}.tc h3{margin:0 0 4px;font:700 16px 'Plus Jakarta Sans',sans-serif}.tc small{color:var(--muted)}
+.badge{float:right;font-size:11px;background:var(--teal);color:#fff;padding:3px 8px}
+.empty{padding:50px;text-align:center;color:var(--muted);border:1px dashed var(--line)}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(5,12,12,.75);display:grid;place-items:center;padding:20px}
+.pn{background:#1c2020;color:#e8eeee;width:min(820px,100%);max-height:92vh;overflow:auto;border-radius:20px;padding:20px}
+.pn h3{font:700 22px 'Plus Jakarta Sans',sans-serif;margin:0}
+.stage{height:min(52vh,420px);background:radial-gradient(ellipse at 50% 90%,#3a4040,#232828);border-radius:14px;margin:16px 0;position:relative;display:grid;place-items:center;overflow:hidden}
+.stage canvas,.stage img{max-width:100%;max-height:100%}
+.row{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.pn label{display:block;margin:14px 0 6px;font-size:13px;color:#a9b8b8}
+.pn select,.pn input{width:100%;padding:11px;background:#262c2c;border:1px solid #3a4444;color:#fff;font:inherit;border-radius:8px}
+.b2{background:#2b3232;color:#fff;border:0;padding:10px 16px;border-radius:99px;cursor:pointer;font:500 14px Inter,sans-serif}
+.hint{font-size:13px;color:#8fa3a3}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:26px}
+.kpi{background:var(--card);border:1px solid var(--line);padding:16px}.kpi b{display:block;font:800 30px 'Plus Jakarta Sans',sans-serif}.kpi span{color:var(--muted);font-size:13px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px;margin-top:12px}
+.box2{background:var(--card);border:1px solid var(--line);padding:18px}.box2 h3{margin:0 0 12px;font:700 16px 'Plus Jakarta Sans',sans-serif}
+.rr{display:grid;grid-template-columns:120px 1fr 24px;gap:10px;align-items:center;font-size:13px;margin:9px 0}
+.rb{display:flex;height:14px;background:var(--line)}.rb i{display:block;height:100%}
+.dm{font-size:13px;padding:10px 0;border-top:1px solid var(--line)}.dm:first-of-type{border-top:0}.dm em{font-style:normal;font-weight:600}
+.leg{font-size:12px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.leg i{display:inline-block;width:9px;height:9px;margin-right:5px}
+
+:root:root:root{--bg:#08100f;--ink:#e8eeed;--muted:#8a9d9b;--line:rgba(255,255,255,.09);--card:#0f1918;color-scheme:dark}
+body{background:radial-gradient(1200px 600px at 80% -10%,#10302d 0%,transparent 60%),var(--bg);-webkit-font-smoothing:antialiased}
+h2{font-weight:600;letter-spacing:-.025em;line-height:1.12}
+.frame::before,.frame::after{display:none}.frame{border:0;padding:0}
+.eyebrow{display:flex;align-items:center;gap:10px;color:var(--mint);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.eyebrow::before{width:22px;height:1px;margin:0;background:var(--mint)}
+.lead{font-size:17px;line-height:1.65}
+.tabs{background:rgba(8,16,15,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.tabs b{font-weight:700;letter-spacing:-.01em}.tabs b i{width:14px;height:14px;border-radius:4px}
+.tabs a{border-radius:99px;color:#9fb2b0}.tabs a.on{background:rgba(255,255,255,.09);color:#fff}
+.hero{background:#0a1817}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 35%,#08100f 100%);pointer-events:none;z-index:1}
+.bar,.logobox,.tagbox{background:rgba(9,22,21,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);outline:0;border-radius:14px}
+.bar{color:#8fa5a3;font-size:12px}.bar b{font-weight:500;color:#e8eeed}
+.logobox{padding:46px 34px 40px;width:min(720px,90%)}
+.word{font:700 clamp(30px,5.4vw,54px)/1 'Plus Jakarta Sans',sans-serif;letter-spacing:-.03em}
+.sub{color:#a9bbb9;font-size:17px;margin:20px auto 26px;max-width:480px}
+.hb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn,.add{border-radius:10px;font-weight:600;letter-spacing:0}
+.ghost{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.22)}
+.tagbox{font-size:13px!important;color:#9fb2b0;padding:11px}
+.card,.box2,.kpi,.flow,.tc{border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012));border:1px solid var(--line)}
+.card .n{background:none;color:var(--mint);padding:0;font-size:12px;letter-spacing:.1em}
+.card h3,.flow h3{font-weight:600;letter-spacing:-.01em}
+.flow{overflow:hidden}.flow div{border-color:var(--line)}.flow div::after{display:none}
+.kpi b{font-weight:600;font-size:30px;letter-spacing:-.02em}
+.chip{border-radius:99px;background:transparent;color:#a7b9b7;border-color:var(--line)}
+.chip.on{background:rgba(93,230,143,.12);color:var(--mint);border-color:rgba(93,230,143,.5)}
+.tc{overflow:hidden;transition:transform .2s,border-color .2s}.tc:hover{transform:translateY(-3px);border-color:rgba(93,230,143,.45)}
+.tc .im{height:170px;background:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px),radial-gradient(ellipse at 50% 100%,#1c2f2d,#0c1514);background-size:24px 24px,24px 24px,auto}
+.tc img{padding:14px}.badge{background:rgba(255,255,255,.08);border-radius:6px;font-weight:500}
+.t{border-radius:16px;border:1px solid var(--line)}
+.t1{background:linear-gradient(160deg,#143e3a,#0b1b1a)!important;color:#fff!important}.t1 svg path{fill:var(--mint)}.t1 .gridbg{background-image:linear-gradient(rgba(93,230,143,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(93,230,143,.12) 1px,transparent 1px)}
+.t1 p,.t5 p{font-weight:600;letter-spacing:-.02em}
+.t3{background:var(--card)!important;color:var(--ink)!important}.t3 .img{margin:-18px -18px 14px}.t3 span{color:var(--muted)!important}
+.pal{border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.cta{border-radius:22px;background:linear-gradient(135deg,#143e3a,#0a1817);border:1px solid var(--line)}
+.pn{border-radius:20px;border:1px solid var(--line)}
+footer{border-top:1px solid var(--line);margin-top:60px}
+
+:root:root:root{--panel:rgba(9,22,21,.82);--accent:#5de68f;--navbg:rgba(8,16,15,.72);--glow:#10302d;--herobg:#0a1817}
+:root:root:root[data-theme="light"]{--bg:#f2f6f5;--ink:#0f2220;--muted:#53696a;--line:rgba(12,40,38,.13);--card:#fff;--panel:rgba(255,255,255,.88);--accent:#12935a;--navbg:rgba(255,255,255,.82);--glow:#d9ede6;--herobg:#e6efed;color-scheme:light}
+body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transparent 60%),var(--bg)}
+.tabs{background:var(--navbg);color:var(--ink)}.tabs a{color:var(--muted)}.tabs a.on{background:var(--line);color:var(--ink)}
+.thb{margin-left:8px;background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:7px 14px;font:500 13px Inter,sans-serif;cursor:pointer}
+.hero{background:var(--herobg);color:var(--ink)}.hero::after{background:radial-gradient(ellipse at 50% 50%,transparent 35%,var(--bg) 100%)}
+.bar,.logobox,.tagbox{background:var(--panel)}.bar{color:var(--muted)}.bar b{color:var(--ink)}
+.sub,.tagbox{color:var(--muted)}.ghost{color:var(--ink)!important;border-color:var(--line)!important}.cur{background:var(--ink)}
+.eyebrow{color:var(--accent)}.eyebrow::before{background:var(--accent)}.card .n{color:var(--accent)}.chip{color:var(--muted)}.chip.on{color:var(--accent);border-color:var(--accent)}
+.mark path{fill:var(--accent)}.word{-webkit-text-stroke-color:var(--ink)}
+@keyframes fill{0%,10%{color:transparent;-webkit-text-stroke-color:var(--ink)}35%,88%{color:var(--ink);-webkit-text-stroke-color:transparent}100%{color:transparent;-webkit-text-stroke-color:var(--ink)}}
+@media(prefers-reduced-motion:reduce){.word{color:var(--ink)}}
+:root[data-theme="light"] .card,:root[data-theme="light"] .box2,:root[data-theme="light"] .kpi,:root[data-theme="light"] .flow,:root[data-theme="light"] .tc{background:#fff;box-shadow:0 1px 3px rgba(12,40,38,.06)}
+.scr{overflow-x:auto}
+.tr2{display:grid;grid-template-columns:minmax(130px,1.3fr) minmax(120px,1.6fr) 60px 50px 80px 104px;gap:14px;align-items:center;padding:14px 4px;border-top:1px solid var(--line);font-size:14px;min-width:640px}
+.tr2.hd{border-top:0;color:var(--muted);font-size:12px;letter-spacing:.05em;text-transform:uppercase;padding-top:2px}
+.mb{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--line);gap:2px}
+.pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;text-align:center}.pill.ok{background:rgba(47,191,106,.15);color:#1f9d57}.pill.bad{background:rgba(242,106,27,.15);color:#e0600f}
+.mv{display:grid;grid-template-columns:1.2fr 1.6fr 1fr;gap:12px;padding:13px 0;border-top:1px solid var(--line);font-size:14px}h3+.mv{border-top:0}.mv span,.mv small{color:var(--muted)}
+@media(max-width:640px){.mv{grid-template-columns:1fr;gap:2px}}
+:root:root:root{--herobg:#123936}
+.hero::after{background:radial-gradient(ellipse at 50% 50%,transparent 60%,rgba(5,15,14,.55) 100%)}
+:root[data-theme="light"] .hero::after{background:radial-gradient(ellipse at 50% 50%,transparent 60%,rgba(242,246,245,.6) 100%)}
+.fc{border:1px solid var(--line);background:transparent;color:var(--muted);padding:8px 14px;font:500 13px Inter,sans-serif;cursor:pointer;border-radius:99px}.fc.on{background:rgba(93,230,143,.12);color:var(--accent);border-color:var(--accent)}
+.sr{display:grid;grid-template-columns:88px 1.2fr 1.3fr 66px 104px 64px 1.7fr;gap:14px;align-items:start;padding:14px 4px;border-top:1px solid var(--line);font-size:13.5px;min-width:900px}
+.sr.hd{border-top:0;color:var(--muted);font-size:12px;letter-spacing:.05em;text-transform:uppercase;padding-top:2px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.dd{position:relative;display:inline-block}
+#t2{background:transparent;border:1px solid transparent;color:var(--muted);font:500 14px Inter,sans-serif;padding:8px 14px;border-radius:99px;cursor:pointer;margin-left:0}
+#t2.on{background:var(--line);color:var(--ink)}
+.ddm{display:none;position:absolute;right:0;top:100%;min-width:190px;padding:8px 0 0;z-index:30}
+.ddm a{display:block;margin:0;padding:11px 16px;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.ddm a:hover{border-color:var(--accent);color:var(--accent)}
+.dd:hover .ddm,.dd:focus-within .ddm{display:block}
+.stp{display:flex;gap:8px;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 16px}.stp li{font-size:13px;color:var(--muted);padding:6px 12px;border:1px solid var(--line);border-radius:99px}.stp li.on{color:var(--accent);border-color:var(--accent)}.stp li.dn{color:var(--ink)}
+.mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+#dv select,#dv input[type=text]{width:100%;margin-top:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit}
+.dt{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}.dt th,.dt td{padding:9px 10px;border-top:1px solid var(--line);text-align:left;vertical-align:top}.dt th{color:var(--muted);font-weight:500;font-size:12px;position:sticky;top:0;background:var(--card)}
+.dt tr.err td{background:rgba(224,56,43,.14)}.dt tr.warn td{background:rgba(242,182,27,.13)}.dt tr.dup td{background:rgba(140,150,160,.15);color:var(--muted)}
+.add:disabled{opacity:.45;cursor:not-allowed}.fc:focus-visible,.add:focus-visible,#dv :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr[data-r]{cursor:pointer}.sr[data-r]:hover{background:rgba(93,230,143,.05)}.sr[data-r]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pn textarea{width:100%;padding:11px;background:#262c2c;border:1px solid #3a4444;color:#fff;font:inherit;border-radius:8px;min-height:70px}
+.pn .mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 12px}.dh{font:600 14px 'Plus Jakarta Sans',sans-serif;margin:22px 0 4px;color:#e8eeee}
+.tl{display:flex;list-style:none;padding:0;margin:18px 0 10px}.tl li{flex:1;text-align:center;font-size:11px;color:#8fa3a3;position:relative}.tl li i{display:block;width:14px;height:14px;border-radius:50%;background:#2b3232;margin:0 auto 6px;position:relative;z-index:1}.tl li::before{content:"";position:absolute;top:6px;left:-50%;width:100%;height:2px;background:#2b3232}.tl li:first-child::before{display:none}
+.tl li.dn i,.tl li.on i{background:#5de68f}.tl li.dn::before,.tl li.on::before{background:#5de68f}.tl li.on span{color:#fff;font-weight:600}.tl li.hd i{background:#f2762b}.tl li.hd span{color:#f2762b}.tl li.hd::before{background:#5de68f}
+.hl{list-style:none;padding:0;margin:8px 0 0;font-size:13px;color:#cdd8d7}.hl li{padding:7px 0;border-top:1px solid #2b3232}.hl span{color:#8fa3a3;margin-right:8px;font-size:12px}
+.kp9{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.dg{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-top:12px}.dg .w2 svg{width:100%;height:auto}
+@media(max-width:860px){.dg{grid-template-columns:1fr}}
+.bar,.seg,.rgb i{cursor:pointer;transition:opacity .15s}.bar:hover,.seg:hover,.rgb i:hover{opacity:.78}.bar:focus-visible,.seg:focus-visible,.rgb i:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lg{background:transparent;border:0;color:var(--muted);font:500 12px Inter,sans-serif;cursor:pointer;padding:3px 6px;border-radius:6px}.lg:hover{color:var(--ink);background:var(--line)}.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.rg{display:grid;gap:10px}.rgr{display:grid;grid-template-columns:130px 1fr 44px 62px;gap:12px;align-items:center;font-size:13px}.rgb{display:flex;height:14px;border-radius:99px;overflow:hidden;gap:2px;min-width:8px}.rgb i{display:block}.rgr small{color:var(--muted)}
+@media(max-width:560px){.rgr{grid-template-columns:90px 1fr 40px}.rgr small{display:none}}
+.dtip{position:absolute;z-index:40;background:#10201f;color:#fff;font-size:12px;padding:6px 10px;border-radius:8px;pointer-events:none;max-width:260px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.leg i{border-radius:2px}
+.asr{width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);color:var(--ink);cursor:pointer;font:inherit;font-size:14px}.asr:hover{background:rgba(93,230,143,.05)}button.mv:first-of-type{border-top:0}
+.dk{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #2b3232;font-size:13px}.dk>div:first-child{flex:1;min-width:0}.df{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;color:#cdd8d7;word-break:break-all}.df .b2{padding:6px 11px;font-size:12px}.bd{font-size:11px;padding:3px 9px;border-radius:99px;height:max-content;white-space:nowrap}
+.pvi{max-width:100%;max-height:62vh;border-radius:8px}.pvf{width:100%;height:62vh;border:0;background:#fff;border-radius:8px}.pvt{text-align:left;white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,monospace;color:#cdd8d7;max-height:62vh;overflow:auto;margin:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:fixed;left:12px;top:-60px;z-index:100;background:var(--accent);color:#08100f;padding:10px 16px;border-radius:8px;font-weight:600;text-decoration:none}.skip:focus{top:12px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.warnb{background:rgba(242,118,43,.14);border:1px solid rgba(242,118,43,.45);color:var(--ink);padding:10px 14px;border-radius:10px;margin:0 0 14px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:120;max-width:min(520px,92vw);background:#10201f;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+:root[data-theme="light"] .pill.bad{color:#a8480a}:root[data-theme="light"] .hint b{color:#a8480a}
+.fc:disabled{opacity:.4;cursor:not-allowed}
+.demo-pill{font-size:11px;padding:4px 9px;border-radius:99px;background:rgba(93,230,143,.14);color:var(--accent);border:1px solid rgba(93,230,143,.3);white-space:nowrap}
+:root[data-role="viewer"] .add,:root[data-role="viewer"] #shm,:root[data-role="viewer"] #shr,:root[data-role="viewer"] #dd-demo,:root[data-role="viewer"] #d-sb,:root[data-role="viewer"] #d-sv,:root[data-role="viewer"] #d-nb,:root[data-role="viewer"] #d-va,:root[data-role="viewer"] #d-vr,:root[data-role="viewer"] [data-fa],:root[data-role="viewer"] [data-du],:root[data-role="viewer"] [data-dr],:root[data-role="viewer"] #ov #sv,:root[data-role="viewer"] #ov #rm{display:none!important}
+</style>
+</head>
+<!-- MODULE INDEX (single file, scripts in order): 1 hero canvas fallback | 2 fleet + trucks + assignments + 3D previews | 3 shipments + details + vehicle + documents hooks | 4 data centre (import/export) | 5 dashboard | 6 documents | 7 hero 3D | 8 accessibility + error handling. Data: localStorage pl-ship, pl-theme; IndexedDB portline-trucks, portline-docs. -->
+<a class="skip" id="skip" href="#">Skip to main content</a>
+<nav class="tabs" aria-label="Main"><b><i></i>Portline</b><div><a href="#home" id="t1">Home</a><a href="#dashboard" id="t5">Dashboard</a><a href="#shipments" id="t3">Shipments</a><a href="#data" id="t4">Data centre</a><div class="dd"><button id="t2" type="button">Operations ▾</button><div class="ddm"><a href="#fleet" id="t2a">Fleet and vehicles</a><a href="#driver" id="t2b">Driver mode</a></div></div><span class="demo-pill" id="pl-mode" hidden>Demo mode</span><button class="thb" id="pl-auth-btn" type="button" hidden>Sign out</button><button class="thb" id="th" type="button">Light mode</button></div></nav>
+<header class="hero" id="hh">
+  <canvas id="grid"></canvas>
+  <div class="bar mono"><div>Project<b>Portline</b></div><div>What it does<b>Import and export tracking</b></div><div>Type<b>Web platform</b></div></div>
+  <div class="logobox">
+    <div class="lockup">
+      <svg class="mark" viewBox="0 0 60 60" aria-hidden="true"><path fill="#5de68f" d="M4 56V30q0-10 10-10h8v14H18v22zM26 56V38q0-10 10-10h20V14H34q-8 0-8 8z" opacity=".0"/><path fill="#5de68f" d="M0 56V32Q0 20 12 20h20v13H17v23zM22 56V40q0-8 8-8h30V8H26q-9 0-9 9v3H4v-4Q4 0 22 0h38v45H35v11z"/></svg>
+      <div class="word">Portline</div>
+    </div><p class="sub">Follow every import and export from order to customs to delivery, in one clear place.</p><div class="hb"><a class="btn p" href="#shipments" style="background:var(--mint);color:#0a1817">Track shipments</a><a class="btn ghost" href="#about">How it works</a></div>
+  </div>
+  <div class="tagbox"><span id="tw"></span><span class="cur"></span></div>
+</header>
+
+<main class="wrap" id="hm">
+  <section id="about">
+    <div class="eyebrow mono">About the project</div>
+    <h2>All your imports<br>and exports<br>in one place</h2>
+    <p class="lead">Portline helps businesses that import and export goods. See every shipment, its customs status and its paperwork on one simple screen, so nothing gets lost between the supplier and the customer. (Placeholder text, to be replaced with your details.)</p>
+    <div class="cols">
+      <div class="card"><span class="n mono">01</span><h3>Import</h3><p>Know where your incoming goods are, from the port to your warehouse.</p></div>
+      <div class="card"><span class="n mono">02</span><h3>Export</h3><p>Plan orders going abroad, keep documents ready and confirm they arrived.</p></div>
+      <div class="card"><span class="n mono">03</span><h3>Customs and paperwork</h3><p>Keep invoices, bills of lading and HS codes together, and spot missing documents before they cause a hold.</p></div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="eyebrow mono">How it works</div>
+    <h2>Order to doorstep</h2>
+    <div class="flow">
+      <div><b class="mono">Step 01</b><h3>Order</h3><p>Create an import or export job.</p></div>
+      <div><b class="mono">Step 02</b><h3>Clear</h3><p>Paperwork and customs sorted.</p></div>
+      <div><b class="mono">Step 03</b><h3>Move</h3><p>Goods are on their way.</p></div>
+      <div style="border-right:0"><b class="mono">Step 04</b><h3>Deliver</h3><p>Track it until it arrives.</p></div>
+    </div>
+  </section>
+
+  <section id="mood">
+    <div class="eyebrow mono">Look and feel</div>
+    <h2>Calm colours,<br>clear lines.</h2>
+    <p class="lead">Deep green, one bright mint accent, and a simple grid that echoes roads and routes.</p>
+    <div class="board">
+      <div class="t t1 frame"><div class="gridbg"></div>
+        <svg viewBox="0 0 60 60"><path fill="#143836" d="M0 56V32Q0 20 12 20h20v13H17v23zM22 56V40q0-8 8-8h30V8H26q-9 0-9 9v3H4v-4Q4 0 22 0h38v45H35v11z"/></svg>
+        <p>Goods moving,<br>made simple.</p></div>
+      <div class="t t2"><div class="box gridbg"></div><div class="tr"><span class="mono">Always on the move</span></div></div>
+      <div class="t t3"><div class="img"></div><h4>See everything. Decide faster.</h4><span class="mono" style="color:#4f6664">Better results</span></div>
+      <div class="t t4"><div class="cont"><i></i></div><span class="mono">Shipping container</span></div>
+      <div class="pal"><span style="background:#143836;color:#fff">#143836</span><span style="background:#1f4f4d;color:#fff">#1F4F4D</span><span style="background:#5de68f;color:#143836">#5DE68F</span><span style="background:#d5d8dc;color:#143836">#D5D8DC</span><span style="background:#eef0f4;color:#143836">#EEF0F4</span></div>
+      <div class="t t5"><div class="dots"></div><p>Import<em>.</em>Export</p></div>
+    </div>
+  </section>
+
+  <div class="cta frame">
+    <h2>More coming soon</h2>
+    <p class="lead">This is the introduction. Your project details and CMS will connect from here.</p>
+    <a class="btn" href="#about">Back to top</a>
+  </div>
+</main>
+
+<div class="wrap fv" id="fv" hidden>
+  <div class="eyebrow mono">Operations · Fleet</div>
+  <h2>Fleet and vehicles</h2>
+  <p class="lead">A supporting view of the vehicles that carry your shipments: which are in use, which are free and where more are needed. Open any truck to update it.</p>
+  <div id="adm"></div><div class="tool"><div class="chips" id="chips"></div><button type="button" class="add" id="addb">+ Add trucks</button></div><div class="chips" id="chips2" style="margin:-6px 0 18px"></div>
+  <div class="tg" id="tg"></div>
+  <p class="hint" style="color:var(--muted);margin-top:18px">Sample trucks and demo job demand are shown. Changes are saved in this browser only for now. Shared storage comes with your CMS.</p>
+</div>
+<div class="wrap fv" id="sv" hidden>
+  <div class="eyebrow mono">Shipments</div>
+  <h2>Every order, one clear view</h2>
+  <p class="lead">Track imports and exports from order to delivery. Late or held shipments are flagged with a suggested next step, and new orders get a truck suggestion from your fleet.</p>
+  <div id="shw" style="margin-top:26px"></div>
+</div>
+<div class="wrap fv" id="bv" hidden style="position:relative">
+  <div class="eyebrow mono">Dashboard</div>
+  <h2>How your shipments are performing</h2>
+  <p class="lead">A live summary of your imports, exports and fleet. Hover or focus a chart for details, and select a status to see those shipments.</p>
+  <div id="dbw"></div>
+</div>
+<div class="wrap fv" id="dv" hidden>
+  <div class="eyebrow mono">Data centre</div>
+  <h2>Import and export your data</h2>
+  <p class="lead">Bring shipments in from CSV or Excel with a preview, column matching and checks. Send them out as CSV, Excel or a summary report.</p>
+  <div id="dcw"></div>
+</div>
+<div class="wrap fv" id="drv" hidden>
+  <div class="eyebrow mono">Driver Mode · Mobile First</div>
+  <h2>On-the-road dispatch & execution</h2>
+  <p class="lead">Tap to record operational milestones, upload proof of delivery (POD), or share live GPS coordinates.</p>
+  <div id="drv-ui"></div>
+</div>
+<div class="ov" id="ov" hidden></div>
+<div class="ov" id="sdp" hidden></div>
+<div class="ov" id="pl-auth" hidden></div>
+<footer class="mono">© 2026 Portline · Placeholder name and copy</footer>
+
+<script>
+(function(){
+var cv=document.getElementById('grid'),cx=cv.getContext('2d'),W,H,S=34,trucks=[],LN=[],dpr=Math.min(devicePixelRatio||1,2);
+var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+trucks=[];var cols=Math.floor(W/S),rows=Math.floor(H/S);
+function pick(a,b){return Math.floor(a+Math.random()*(b-a))}
+var bar=document.querySelector('.bar'),tb=document.querySelector('.tagbox'),y0=bar.offsetTop+bar.offsetHeight+24,y1=tb.offsetTop-24-S*2-8;LN=[[y0,-1.0],[y0+S+8,-.8],[y1,.85],[y1+S+8,1.05]];var si=0,L=LN;
+L.forEach(function(l){var n=Math.max(2,Math.ceil(W/520)),gap=(W+440)/n;for(var k=0;k<n;k++)trucks.push({s:si++,h:1,x:-220+k*gap+(l[1]>0?gap/2:0)*(k%2?0:1),y:l[0]+S/2,v:l[1]})});
+}
+function rr(x,y,w,h,r){cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
+var TY=[{t:'cont',cab:'#1f4fb0',cl:'#3f7cf0',len:102},{t:'tank',cab:'#b8322b',cl:'#e8574d',len:100},{t:'reef',cab:'#0f857b',cl:'#2fc1b4',len:102},{t:'flat',cab:'#d9701a',cl:'#ffa347',len:104},{t:'box',cab:'#1b8a50',cl:'#4fe08f',len:76}];
+function bx(x,y,w,h,r,f,st){cx.beginPath();rr(x,y,w,h,r);cx.fillStyle=f;cx.fill();if(st){cx.strokeStyle=st;cx.lineWidth=1;cx.stroke()}}
+function vg(c1,c2,y0,y1,c3){var g=cx.createLinearGradient(0,y0,0,y1);g.addColorStop(0,c1);if(c3)g.addColorStop(.5,c3);g.addColorStop(1,c2);return g}
+function truck(t){var d=TY[t.s%5],Ln=d.len,x0=-Ln,w=Ln-6;cx.save();cx.translate(t.x,t.y);cx.rotate(t.v>0?0:Math.PI);
+var g=cx.createRadialGradient(46,0,2,46,0,70);g.addColorStop(0,'rgba(255,240,200,.25)');g.addColorStop(1,'rgba(255,240,200,0)');cx.fillStyle=g;cx.beginPath();cx.moveTo(34,-7);cx.lineTo(100,-26);cx.lineTo(100,26);cx.lineTo(34,7);cx.fill();
+[20,x0+12,x0+26,x0+40].forEach(function(x){bx(x-6,-15,12,4,2,'#0a0e0f');bx(x-6,11,12,4,2,'#0a0e0f')});
+cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=9;cx.shadowOffsetY=4;
+if(d.t=='cont'){bx(x0,-12,w,24,3,vg('#4a85f2','#2459c4',-12,12),'#1a3c88');cx.shadowColor='transparent';cx.strokeStyle='rgba(255,255,255,.2)';cx.beginPath();for(var x=x0+6;x<-8;x+=6){cx.moveTo(x,-11);cx.lineTo(x,11)}cx.stroke();bx(x0+14,-3,w*.5,6,2,'rgba(255,255,255,.92)')}
+else if(d.t=='tank'){bx(x0,-11,w,22,11,vg('#f4f7f9','#aab3b9',-11,11,'#dfe5e8'),'#7b868c');cx.shadowColor='transparent';cx.strokeStyle='rgba(60,70,76,.45)';cx.beginPath();for(var x=x0+18;x<-12;x+=20){cx.moveTo(x,-10);cx.lineTo(x,10)}cx.stroke();bx(x0+w*.55,-3.5,7,7,3.5,'#8a959b','#5f6a70');bx(x0+10,-2,w*.25,4,2,'#d94b41')}
+else if(d.t=='reef'){bx(x0,-12,w,24,3,'#f4f8fa','#a9b8bf');cx.shadowColor='transparent';bx(x0+4,-12,w-8,3,1,'#17a398');bx(x0+4,9,w-8,3,1,'#17a398');bx(-20,-8,12,16,2,'#2d6cdf','#1c47a0');cx.fillStyle='#cfe0ff';cx.beginPath();cx.arc(-14,0,3.4,0,6.3);cx.fill()}
+else if(d.t=='flat'){bx(x0,-12,w,24,2,'#2c3338','#14181b');cx.shadowColor='transparent';bx(x0+6,-10,26,9,1,'#5de68f','#1d7a4a');bx(x0+6,1,26,9,1,'#f2b61b','#9a6f08');bx(x0+38,-10,34,20,1,'#7a8a94','#3a454c');cx.strokeStyle='rgba(0,0,0,.35)';cx.beginPath();cx.moveTo(x0+38,0);cx.lineTo(x0+72,0);cx.moveTo(x0+55,-10);cx.lineTo(x0+55,10);cx.stroke()}
+else{bx(x0,-12,w,24,4,vg('#58e697','#25a862',-12,12),'#157a45');cx.shadowColor='transparent';bx(x0+6,-3,w-12,6,2,'rgba(255,255,255,.92)');bx(x0+5,-10,w-10,3,1,'rgba(255,255,255,.25)')}
+cx.shadowColor='transparent';bx(-9,-4,11,8,2,'#101517');
+cx.shadowColor='rgba(0,0,0,.4)';cx.shadowBlur=6;cx.shadowOffsetY=3;
+cx.beginPath();cx.moveTo(0,-12);cx.lineTo(26,-12);cx.quadraticCurveTo(35,-12,35,-6);cx.lineTo(35,6);cx.quadraticCurveTo(35,12,26,12);cx.lineTo(0,12);cx.closePath();cx.fillStyle=vg(d.cl,d.cab,-12,12);cx.fill();cx.shadowColor='transparent';cx.strokeStyle='rgba(0,0,0,.35)';cx.lineWidth=1;cx.stroke();
+bx(2,-9.5,12,19,2,'rgba(255,255,255,.2)');
+cx.fillStyle='rgba(14,26,32,.92)';cx.beginPath();cx.moveTo(15,-9);cx.lineTo(21,-8);cx.lineTo(21,8);cx.lineTo(15,9);cx.closePath();cx.fill();cx.strokeStyle='rgba(255,255,255,.4)';cx.beginPath();cx.moveTo(17,-6);cx.lineTo(19,-3);cx.stroke();
+cx.strokeStyle='rgba(0,0,0,.25)';cx.beginPath();for(var y=-6;y<=6;y+=3){cx.moveTo(25,y);cx.lineTo(32,y)}cx.stroke();
+bx(14,-16,5,3.5,1,'#0a0e0f');bx(14,12.5,5,3.5,1,'#0a0e0f');
+bx(33,-10,2.6,4,1,'#fff6cf');bx(33,6,2.6,4,1,'#fff6cf');bx(x0-1,-10,2,4,1,'#e0382b');bx(x0-1,6,2,4,1,'#e0382b');
+cx.restore()}
+function draw(){if(window.__3d){requestAnimationFrame(draw);return}var lt=document.documentElement.getAttribute('data-theme')=='light';cx.clearRect(0,0,W,H);cx.fillStyle=lt?'rgba(15,70,62,.07)':'rgba(0,0,0,.28)';LN.forEach(function(l){cx.fillRect(0,l[0],W,S+2)});
+cx.strokeStyle=lt?'rgba(15,70,62,.11)':'rgba(93,230,143,.16)';cx.lineWidth=1;cx.beginPath();
+for(var x=0;x<=W;x+=S){cx.moveTo(x+.5,0);cx.lineTo(x+.5,H)}for(var y=0;y<=H;y+=S){cx.moveTo(0,y+.5);cx.lineTo(W,y+.5)}cx.stroke();
+cx.fillStyle=lt?'rgba(18,147,90,.5)':'rgba(93,230,143,.7)';for(var i=3;i<W/S;i+=5){for(var j=2;j<H/S;j+=4){if((i*7+j*3)%4==0)cx.fillRect(i*S-1.5,j*S-1.5,4,4)}}
+trucks.forEach(function(t){truck(t);if(!reduce){t.x+=t.v;if(t.v>0&&t.x>W+220)t.x=-220;if(t.v<0&&t.x<-220)t.x=W+220}});
+requestAnimationFrame(draw)}
+addEventListener('resize',size);size();draw();
+var txt='Every import and export, tracked from order to delivery.',el=document.getElementById('tw'),i=0,del=false;
+function tick(){if(reduce){el.textContent=txt;return}
+el.textContent=txt.slice(0,i);if(!del){i++;if(i>txt.length){del=true;return setTimeout(tick,2600)}}else{i-=2;if(i<=0){i=0;del=false}}
+setTimeout(tick,del?25:70)}
+tick();
+})();
+</script>
+
+<script src="config.js"></script>
+<script src="data-adapter.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+(function(){
+var CATS=['Container truck','Box truck','Flatbed','Refrigerated','Tanker','Van'];
+function svg(c,t){var B={'Container truck':'<rect x="12" y="34" width="192" height="52" rx="2"/><path d="M36 34v52M60 34v52M84 34v52M108 34v52M132 34v52M156 34v52M180 34v52" stroke-opacity=".3"/>','Box truck':'<rect x="12" y="32" width="142" height="54" rx="3"/><path d="M134 40v38" stroke-opacity=".4"/>','Flatbed':'<rect x="12" y="76" width="196" height="10" rx="2"/><rect x="36" y="50" width="62" height="26" rx="2"/><rect x="106" y="56" width="62" height="20" rx="2"/>','Refrigerated':'<rect x="12" y="32" width="192" height="54" rx="3"/><rect x="190" y="38" width="10" height="22" rx="2" stroke-opacity=".4"/>','Tanker':'<rect x="12" y="38" width="194" height="46" rx="23"/><path d="M96 38v-6h14v6" />','Van':'<path d="M12 86V46q0-12 12-12h98q12 0 20 14l14 20v18z"/><path d="M128 40h14l12 16h-26z" stroke-opacity=".5"/>'}[t];
+var cab=t=='Van'?'':'<path d="M210 86V52q0-10 10-10h14q9 0 14 10l9 16v18z"/><path d="M224 50h12l8 13h-20z" stroke-opacity=".5"/>';
+var wx=t=='Van'?[44,100,150]:[44,84,236],w=wx.map(function(x){return '<circle cx="'+x+'" cy="96" r="10"/><circle cx="'+x+'" cy="96" r="3.5" stroke-opacity=".5"/>'}).join('');
+return 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 120"><path d="M4 107h272" stroke="#5de68f" stroke-opacity=".2"/><g stroke="#5de68f" stroke-opacity=".85" stroke-width="1.4" fill="'+c+'" fill-opacity=".14" stroke-linejoin="round">'+B+cab+w+'</g></svg>')}
+var REG=['Mumbai / JNPT','Gujarat / Mundra','Delhi NCR','Chennai','Kolkata'],ST={'In use':'#f2b61b','Available':'#2fbf6a','Maintenance':'#f26a1b'};
+var DEM=[['Mumbai / JNPT','Container truck',2],['Mumbai / JNPT','Box truck',1],['Chennai','Refrigerated',2],['Gujarat / Mundra','Flatbed',1],['Kolkata','Container truck',1],['Delhi NCR','Tanker',1]];
+var SAMPLES=[['Haul-X 40','Container truck','28 t','#3d5afe','Tata Prima','In use','Mumbai / JNPT','JNPT to Pune, 12 containers'],['CityBox 12','Box truck','6 t','#5de68f','Eicher Pro','Available','Mumbai / JNPT',''],['LongBed 24','Flatbed','22 t','#f26a1b','Ashok Leyland','In use','Gujarat / Mundra','Mundra to Ahmedabad, steel coils'],['ColdLine R7','Refrigerated','12 t','#3d9ad1','Mahindra Blazo','Available','Chennai',''],['FluidMax 30','Tanker','26 t','#d5d8dc','BharatBenz','Maintenance','Delhi NCR','Service until Friday'],['QuickVan 3','Van','1.5 t','#5de68f','Tata Ace','In use','Delhi NCR','Last mile, Gurugram'],['ReeferPro 9','Refrigerated','9 t','#3d9ad1','Tata Signa','Available','Kolkata',''],['BoxMax 18','Box truck','8 t','#5de68f','Eicher Pro','Available','Gujarat / Mundra','']].map(function(a,i){return{id:'s'+i,name:a[0],cat:a[1],cap:a[2],kind:'img',v2:1,src:svg(a[3],a[1]),make:a[4],status:a[5],region:a[6],job:a[7],sample:1}});
+var db,mine=[],ready=false,filter='All',sf='All',$=function(i){return document.getElementById(i)};
+function idb(){return new Promise(function(res){try{var r=indexedDB.open('portline-trucks',1);r.onupgradeneeded=function(){r.result.createObjectStore('t',{keyPath:'id'})};r.onsuccess=function(){db=r.result;res()};r.onerror=function(){res()}}catch(e){res()}})}
+function all(){return new Promise(function(res){if(!db)return res([]);try{var q=db.transaction('t').objectStore('t').getAll();q.onsuccess=function(){res(q.result||[])};q.onerror=function(){res([])}}catch(e){res([])}})}
+function put(o){return new Promise(function(res){if(!db)return res();try{var t=db.transaction('t','readwrite');t.objectStore('t').put(o);t.oncomplete=res;t.onerror=res}catch(e){res()}})}
+function del(id){return new Promise(function(res){if(!db)return res();try{var t=db.transaction('t','readwrite');t.objectStore('t').delete(id);t.oncomplete=res;t.onerror=res}catch(e){res()}})}
+function list(){return mine}
+function e2(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function tnow(){return new Date().toISOString()}
+function tl(t,e){t.log.unshift({t:tnow(),e:e})}
+var DRV={'Haul-X 40':['Ramesh Patil','+91 98200 11001','MH-0120230001'],'LongBed 24':['Imran Khan','+91 98200 11002','GJ-0120220007'],'QuickVan 3':['Sunita Rao','+91 98200 11003','DL-0120210015']};
+function mig2(t){if(!t.log)t.log=[{t:tnow(),e:'Added to fleet'}];if(!t.maint)t.maint=[];if(!t.driver)t.driver={name:'',phone:'',license:''};if(t.assign===undefined)t.assign=null;
+if(t.sample&&!t.driver.name&&DRV[t.name])t.driver={name:DRV[t.name][0],phone:DRV[t.name][1],license:DRV[t.name][2]};return t}
+function tk(id){return mine.filter(function(x){return x.id==id})[0]}
+function shp(ref){return window.PLs?window.PLs.rows().filter(function(r){return r.ref==ref})[0]:null}
+function freeT(t,why){t.assign=null;t.status='Available';t.job='';tl(t,why);put(t)}
+function assign(ref,id,force){var S=window.PLs,sh=shp(ref),t=tk(id);
+if(!S||!sh)return{ok:0,msg:'Shipment not found.'};if(!t)return{ok:0,msg:'Truck not found.'};if(sh.status=='Delivered')return{ok:0,msg:ref+' is already delivered.'};
+if(t.status=='Maintenance')return{ok:0,msg:t.name+' is in maintenance.'};if(t.assign&&t.assign.ref==ref&&sh.truckId==id)return{ok:0,msg:t.name+' is already assigned to '+ref+'.'};
+if(t.assign&&!force)return{ok:0,msg:t.name+' is already assigned to '+t.assign.ref+'. Use Reassign.'};
+if(!t.assign&&t.status!='Available')return{ok:0,msg:t.name+' is marked in use for another job. Set it to Available first.'};
+if(sh.truckId&&sh.truckId!=id){var o=tk(sh.truckId);if(o)freeT(o,'Replaced on '+ref+' by '+t.name)}
+if(t.assign&&t.assign.ref!=ref)S.unlink(t.assign.ref,t.name+' was reassigned to '+ref);
+t.assign={ref:ref,at:tnow()};t.status='In use';t.job=ref+' · '+sh.origin+' → '+sh.dest;tl(t,'Assigned to '+ref+' ('+sh.cust+')');put(t);
+S.link(ref,t.id,t.name,'Vehicle assigned: '+t.name+(t.driver.name?' (driver '+t.driver.name+')':''));
+if(window.PLData&&!PLData.isDemo())PLData.syncAssign(ref,t.id,force,function(){window.PLBoot&&window.PLBoot()});
+render();return{ok:1,msg:t.name+' assigned to '+ref+'.'}}
+function releaseT(t,why){if(!t.assign)return{ok:0,msg:'This truck has no active assignment.'};var ref=t.assign.ref;freeT(t,'Released from '+ref+(why?' ('+why+')':''));if(window.PLs)window.PLs.unlink(ref,'Vehicle released: '+t.name+(why?' ('+why+')':''));
+if(window.PLData&&!PLData.isDemo()&&!why)PLData.syncReleaseTruck(t.id,function(){window.PLBoot&&window.PLBoot()});
+render();return{ok:1,msg:t.name+' released from '+ref+'.'}}
+function release(ref,why){var sh=shp(ref),t=sh&&sh.truckId&&tk(sh.truckId);if(!t){if(sh&&sh.truckId&&window.PLs)window.PLs.unlink(ref,'Vehicle link cleared');return{ok:0,msg:'No vehicle assigned.'}}return releaseT(t,why)}
+function addMaint(t,r){var er=[];if(!/^\d{4}-\d\d-\d\d$/.test(r.date))er.push('Choose a date.');if(['Routine service','Repair','Inspection','Tyres'].indexOf(r.type)<0)er.push('Choose a type.');if(r.notes.length>300)er.push('Notes are limited to 300 characters.');if(r.cost&&!(+r.cost>=0))er.push('Cost must be a number, 0 or more.');
+if(r.status=='In progress'&&t.assign)er.push('Release '+t.name+' from '+t.assign.ref+' before starting maintenance.');if(er.length)return{ok:0,msg:er.join(' ')};
+var mrec={id:'m'+Date.now(),date:r.date,type:r.type,status:r.status,notes:r.notes,cost:r.cost};t.maint.unshift(mrec);if(r.status=='In progress')t.status='Maintenance';tl(t,'Maintenance '+r.status.toLowerCase()+': '+r.type+' ('+r.date+')');put(t);
+if(window.PLData&&!PLData.isDemo())PLData.syncAddMaint(t.id,r,function(){window.PLBoot&&window.PLBoot()},function(u){if(u&&u.maint){t.maint=u.maint;render()}});
+render();return{ok:1,msg:'Maintenance record added.'}}
+function setMaint(t,mid,st){var m=t.maint.filter(function(x){return x.id==mid})[0];if(!m)return{ok:0,msg:'Record not found.'};
+if(st=='In progress'&&t.assign)return{ok:0,msg:'Release '+t.name+' from '+t.assign.ref+' before starting maintenance.'};m.status=st;
+if(st=='In progress')t.status='Maintenance';else if(st=='Done'&&t.status=='Maintenance'&&!t.maint.some(function(x){return x.status=='In progress'}))t.status='Available';
+tl(t,'Maintenance '+st.toLowerCase()+': '+m.type);put(t);
+if(window.PLData&&!PLData.isDemo())PLData.syncSetMaint(t.id,mid,st,function(){window.PLBoot&&window.PLBoot()});
+render();return{ok:1,msg:'Maintenance marked '+st.toLowerCase()+'.'}}
+function saveDriver(t,n,p,l){var er=[];if(n.length>60)er.push('Driver name is too long.');if(p&&!/^[+\d][\d\s()-]{6,19}$/.test(p))er.push('Enter a valid phone number.');if(l.length>30)er.push('Licence number is too long.');if(er.length)return{ok:0,msg:er.join(' ')};
+var d=t.driver;if(d.name!==n)tl(t,'Driver: '+(d.name||'none')+' → '+(n||'none'));t.driver={name:n,phone:p,license:l};put(t);
+if(window.PLData&&!PLData.isDemo())PLData.syncSaveDriver(t.id,t.driver,function(){window.PLBoot&&window.PLBoot()});
+render();return{ok:1,msg:'Driver details saved.'}}
+var curT=null;
+function extra(t,m){var S=window.PLs,R=S?S.rows():[],ap=t.assign,sh=ap&&R.filter(function(r){return r.ref==ap.ref})[0],op=R.filter(function(r){return r.status!='Delivered'&&!r.truckId});
+function sel(id,L){return'<select id="'+id+'"><option value="">Choose a shipment</option>'+L.map(function(r){return'<option value="'+e2(r.ref)+'">'+(r.truckType==t.cat&&r.region==t.region?'★ ':'')+e2(r.ref+' · '+r.cust+' · '+r.origin+' → '+r.dest)+'</option>'}).join('')+'</select>'}
+function fi(id,l,v,ty,x){return'<div><label for="'+id+'">'+l+'</label><input id="'+id+'" type="'+(ty||'text')+'" value="'+e2(v)+'"'+(x||'')+'></div>'}
+var h='<div class="fx">'+(m?'<p role="status" style="margin:12px 0 0;color:'+(m.bad?'#f2762b':'#5de68f')+'">'+e2(m.t)+'</p>':'');
+h+='<h4 class="dh">Driver</h4><div class="mg">'+fi('fx-dn','Name',t.driver.name,'text',' maxlength="60"')+fi('fx-dp','Phone',t.driver.phone,'tel')+fi('fx-dl','Licence number',t.driver.license,'text',' maxlength="30"')+'</div><div class="row" style="justify-content:flex-start;margin-top:8px"><button class="b2" data-fa="drv" type="button">Save driver</button></div>';
+h+='<h4 class="dh">Assignment</h4>';
+if(ap){h+='<div class="hl"><li><b>'+e2(ap.ref)+'</b>'+(sh?' · '+e2(sh.cust)+' · '+e2(sh.origin)+' → '+e2(sh.dest)+' · ETA '+e2(sh.eta||'—'):'')+'</li></div><div class="row" style="justify-content:flex-start;gap:10px;margin-top:10px"><button class="b2" data-fa="rel" type="button">Release truck</button></div><label for="fx-re">Reassign this truck to another shipment</label><div class="row" style="gap:10px;justify-content:flex-start">'+sel('fx-re',op)+'<button class="add" data-fa="rea" type="button">Reassign</button></div>'}
+else if(t.status=='Available'){h+='<label for="fx-as">Assign to a shipment (★ matches this truck’s type and region)</label>'+(op.length?'<div class="row" style="gap:10px;justify-content:flex-start">'+sel('fx-as',op)+'<button class="add" data-fa="asg" type="button">Assign</button></div>':'<p class="hint">No open shipments need a truck.</p>')}
+else h+='<p class="hint">'+(t.status=='Maintenance'?'In maintenance, so it cannot be assigned.':'Marked in use for another job. Set it to Available to assign it.')+'</p>';
+h+='<h4 class="dh">Maintenance</h4>'+(t.maint.length?'<ul class="hl">'+t.maint.map(function(x){return'<li><span>'+e2(x.date)+'</span>'+e2(x.type)+' · <b>'+e2(x.status)+'</b>'+(x.cost?' · ₹'+e2(x.cost):'')+(x.notes?'<br>'+e2(x.notes):'')+(x.status=='Scheduled'?' <button class="b2" data-fa="mst" data-m="'+x.id+'" data-s="In progress" type="button">Start</button>':'')+(x.status=='In progress'?' <button class="b2" data-fa="mst" data-m="'+x.id+'" data-s="Done" type="button">Mark done</button>':'')+'</li>'}).join('')+'</ul>':'<p class="hint">No maintenance records.</p>');
+h+='<div class="mg" style="margin-top:10px">'+fi('fx-md','Date','','date')+'<div><label for="fx-mt">Type</label><select id="fx-mt"><option>Routine service</option><option>Repair</option><option>Inspection</option><option>Tyres</option></select></div><div><label for="fx-ms">Status</label><select id="fx-ms"><option>Scheduled</option><option>In progress</option><option>Done</option></select></div>'+fi('fx-mc','Cost (₹, optional)','','number',' min="0" step="any"')+'</div>'+fi('fx-mn','Notes (optional)','','text',' maxlength="300"')+'<div class="row" style="justify-content:flex-start;margin-top:8px"><button class="b2" data-fa="madd" type="button">Add record</button></div>';
+h+='<h4 class="dh">Vehicle history</h4><ul class="hl">'+t.log.slice(0,30).map(function(x){return'<li><span>'+e2(new Date(x.t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'</span>'+e2(x.e)+'</li>'}).join('')+'</ul></div>';return h}
+function fv(id){var e=$(id);return e?String(e.value).trim():''}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-fa],[data-open]');if(!b)return;if(b.dataset.open){open(b.dataset.open);return}
+var a=b.dataset.fa,t=tk(curT);if(!t)return;var pn=$('ov').querySelector('.pn');window.__sc=pn?pn.scrollTop:0;var r;
+if(a=='drv')r=saveDriver(t,fv('fx-dn'),fv('fx-dp'),fv('fx-dl'));else if(a=='asg'){var s=fv('fx-as');r=s?assign(s,t.id,false):{ok:0,msg:'Choose a shipment first.'}}
+else if(a=='rea'){var s2=fv('fx-re');r=s2?assign(s2,t.id,true):{ok:0,msg:'Choose a shipment first.'}}else if(a=='rel')r=releaseT(t);
+else if(a=='madd')r=addMaint(t,{date:fv('fx-md'),type:fv('fx-mt'),status:fv('fx-ms'),notes:fv('fx-mn'),cost:fv('fx-mc')});else if(a=='mst')r=setMaint(t,b.dataset.m,b.dataset.s);
+if(r)open(t.id,{t:r.msg,bad:!r.ok})});
+window.PL={trucks:function(){return mine},assign:assign,release:release,releaseTruck:function(id){var t=tk(id);return t?releaseT(t):{ok:0}},addMaint:function(id,r){return addMaint(tk(id),r)},setMaint:function(id,m,s){return setMaint(tk(id),m,s)},saveDriver:function(id,n,p,l){return saveDriver(tk(id),n,p,l)},get:tk,mig2:mig2};
+
+function admin(){var L=mine,n=L.length,c={'In use':0,Available:0,Maintenance:0};L.forEach(function(t){c[t.status]=(c[t.status]||0)+1});var act=n-c.Maintenance,ut=act?Math.round(c['In use']/act*100):0;
+var K=[['Total trucks',n],['In use',c['In use']],['Available',c.Available],['In maintenance',c.Maintenance],['Assigned',L.filter(function(t){return t.assign}).length],['Utilisation',ut+'%']];
+var h='<div class="kpis">'+K.map(function(k){return '<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>'}).join('')+'</div>'+(db||!ready?'':'<p role="alert" class="warnb">Saving is unavailable in this browser, so fleet changes will be lost when you close the page.</p>'),used={},mv=[],rows='';
+REG.forEach(function(r){var x=L.filter(function(t){return t.region==r}),cn={'In use':0,Available:0,Maintenance:0},jobs=0,sh=0;x.forEach(function(t){cn[t.status]++});
+DEM.forEach(function(d){if(d[0]!=r)return;jobs+=d[2];var av=x.filter(function(t){return t.status=='Available'&&t.cat==d[1]}).length,g=d[2]-av;for(var k=0;k<g;k++){sh++;var o=L.filter(function(t){return t.status=='Available'&&t.cat==d[1]&&t.region!=r&&!used[t.id]})[0];if(o)used[o.id]=1;mv.push([o,r,d[1]])}});
+var bar=['In use','Available','Maintenance'].map(function(s){return cn[s]?'<i style="flex:'+cn[s]+';background:'+ST[s]+'"></i>':''}).join('');
+rows+='<div class="tr2"><b>'+r+'</b><div class="mb">'+bar+'</div><span>'+x.length+'</span><span>'+cn.Available+'</span><span>'+jobs+'</span><span class="pill '+(sh?'bad':'ok')+'">'+(sh?'Short by '+sh:'Covered')+'</span></div>'});
+h+='<div class="box2" style="margin-top:12px"><h3>Regions</h3><div class="scr"><div class="tr2 hd"><span>Region</span><span>Fleet mix</span><span>Trucks</span><span>Free</span><span>Open jobs</span><span>Status</span></div>'+rows+'</div><div class="leg">'+Object.keys(ST).map(function(s){return '<span><i style="background:'+ST[s]+'"></i>'+s+'</span>'}).join('')+'</div></div>';
+h+='<div class="box2" style="margin-top:12px"><h3>Suggested moves</h3>'+(mv.length?mv.map(function(m){return m[0]?'<div class="mv"><b>'+m[0].name+'</b><span>'+m[0].region+' → '+m[1]+'</span><small>'+m[2]+'</small></div>':'<div class="mv"><b>No spare '+m[2].toLowerCase()+'</b><span>'+m[1]+' needs one more</span><small>Add a truck or free one up</small></div>'}).join(''):'<p class="hint" style="margin:0;color:var(--muted)">Every region is covered.</p>')+'<div class="hint" style="margin-top:12px;color:var(--muted)">Demo job demand. Your real orders replace this once connected.</div></div>';var as=L.filter(function(t){return t.assign});h+='<div class="box2" style="margin-top:12px"><h3>Active assignments</h3>'+(as.length?as.map(function(t){var sh=shp(t.assign.ref);return'<button class="mv asr" data-open="'+e2(t.id)+'" type="button"><b>'+e2(t.name)+'</b><span>'+e2(t.assign.ref)+(sh?' · '+e2(sh.cust)+' · '+e2(sh.origin)+' → '+e2(sh.dest):'')+'</span><small>'+e2(t.driver&&t.driver.name||'No driver')+'</small></button>'}).join(''):'<p class="hint" style="margin:0;color:var(--muted)">No trucks are assigned to shipments. Open a truck or a shipment to assign one.</p>')+'</div>';
+h+='<div class="box2" style="margin-top:12px"><h3>Available now, by region</h3>'+REG.map(function(r){var f=L.filter(function(t){return t.region==r&&t.status=='Available'&&!t.assign});return'<div class="dm"><b>'+e2(r)+'</b> '+(f.length?f.map(function(t){return'<button class="fc" data-open="'+e2(t.id)+'" type="button">'+e2(t.name)+' · '+e2(t.cat)+'</button>'}).join(' '):'<span class="hint" style="color:var(--muted)">none free</span>')+'</div>'}).join('')+'</div>';$('adm').innerHTML=h}
+function render(){admin();$('chips2').innerHTML=['All','In use','Available','Maintenance'].map(function(s){return '<button type="button" class="chip'+(s==sf?' on':'')+'" data-s="'+s+'">'+(s=='All'?'Any status':s)+'</button>'}).join('');var cs=['All'].concat(CATS);$('chips').innerHTML=cs.map(function(c){return '<button type="button" class="chip'+(c==filter?' on':'')+'" data-c="'+c+'">'+c+'</button>'}).join('');
+var L=list().filter(function(t){return (filter=='All'||t.cat==filter)&&(sf=='All'||t.status==sf)});
+$('tg').innerHTML=!ready?'<div class="empty" role="status">Loading fleet…</div>':L.length?L.map(function(t){return '<button type="button" class="tc" data-id="'+t.id+'"><div class="im"><img alt="'+t.name+'" src="'+(t.thumb||t.src)+'"></div><div class="in"><span class="badge">'+(t.kind=='glb'?'3D':'Photo')+'</span><h3>'+t.name.replace(/</g,'&lt;')+'</h3><small>'+t.cat+(t.cap?' · '+t.cap:'')+'</small><br><small><span style="color:'+(ST[t.status]||'#999')+'">●</span> '+(t.status||'')+' · '+(t.region||'')+(t.assign?' · '+e2(t.assign.ref):'')+'</small></div></button>'}).join(''):'<div class="empty">No trucks in this type yet. Use “Add trucks” to upload some.</div>'}
+function three(el,url,w,h,live){var sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,w/h,.1,100),r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:!live});r.setSize(w,h);r.setPixelRatio(live?Math.min(devicePixelRatio,2):1);el.appendChild(r.domElement);
+sc.add(new THREE.HemisphereLight(0xffffff,0x334444,1.1));var d=new THREE.DirectionalLight(0xffffff,1.2);d.position.set(3,5,4);sc.add(d);
+var ctl=null,stop=false,ok;if(live){ctl=new THREE.OrbitControls(cam,r.domElement);ctl.autoRotate=true;ctl.autoRotateSpeed=1.5;ctl.enableDamping=true}
+var p=new Promise(function(res){ok=res});
+new THREE.GLTFLoader().load(url,function(g){var m=g.scene,b=new THREE.Box3().setFromObject(m),c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3()),k=3/Math.max(sz.x,sz.y,sz.z);m.scale.setScalar(k);m.position.sub(c.multiplyScalar(k));sc.add(m);cam.position.set(3.4,1.6,4.4);cam.lookAt(0,0,0);if(ctl)ctl.update();r.render(sc,cam);ok(r)},undefined,function(){ok(null)});
+(function a(){if(stop||!live)return;requestAnimationFrame(a);ctl.update();r.render(sc,cam)})();
+return{p:p,dispose:function(){stop=true;r.dispose()}}}
+function snap(url){var h=document.createElement('div');return three(h,url,480,320,false).p.then(function(r){return r?r.domElement.toDataURL('image/png'):null})}
+var cur=null;
+function close(){if(cur){cur.dispose();cur=null}$('ov').hidden=true;$('ov').innerHTML=''}
+function open(id,msg){var t=list().filter(function(x){return x.id==id})[0];if(!t)return;curT=t.id;if(cur){cur.dispose();cur=null}var url=t.src||URL.createObjectURL(t.blob),op=function(a,v){return a.map(function(x){return '<option'+(x==v?' selected':'')+'>'+x+'</option>'}).join('')},form='<div class="row" style="align-items:flex-end"><div style="flex:1;min-width:130px"><label>Status</label><select id="es">'+op(['Available','In use','Maintenance'],t.status)+'</select></div><div style="flex:1;min-width:150px"><label>Region</label><select id="er">'+op(REG,t.region)+'</select></div><div style="flex:2;min-width:180px"><label>Current job</label><input id="ej" value="'+(t.job||'').replace(/"/g,'')+'"></div><button type="button" class="add" id="sv">Save</button></div>';
+$('ov').innerHTML='<div class="pn"><div class="row"><div><h3>'+t.name.replace(/</g,'&lt;')+'</h3><span class="hint">'+t.cat+(t.make?' · '+t.make:'')+(t.cap?' · Capacity '+t.cap:'')+(t.sample?' · Sample':'')+'</span></div><button type="button" class="b2" id="x">Close</button></div><div class="stage" id="st"></div>'+form+extra(t,msg)+'<div class="row"><span class="hint">'+(t.kind=='glb'?'Drag to rotate, scroll to zoom':'Photo view')+'</span>'+'<button type="button" class="b2" id="rm">Remove</button>'+'</div></div>';
+$('ov').hidden=false;var st=$('st');var pn2=$('ov').querySelector('.pn');if(pn2&&window.__sc){pn2.scrollTop=window.__sc;window.__sc=0}
+if(t.kind=='glb'){cur=three(st,url,st.clientWidth||600,st.clientHeight||380,true)}else{st.innerHTML='<img alt="" src="'+url+'">'}
+$('x').onclick=close;$('sv').onclick=function(){var ns=$('es').value,nr=$('er').value;if(t.assign&&ns!='In use')return open(t.id,{t:'Release this truck from '+t.assign.ref+' before changing its status.',bad:1});if(t.status!=ns||t.region!=nr)tl(t,'Status '+t.status+' → '+ns+(t.region!=nr?'; region '+t.region+' → '+nr:''));t.status=ns;t.region=nr;t.job=$('ej').value.trim();if(window.PLData&&!PLData.isDemo())PLData.syncUpdateTruck(t.id,{status:t.status,region:t.region,job:t.job},function(){window.PLBoot&&window.PLBoot()});put(t).then(function(){close();render()})};var rm=$('rm');if(rm)rm.onclick=function(){if(window.PLData&&!PLData.isDemo())PLData.syncDeleteTruck(t.id,function(){window.PLBoot&&window.PLBoot()});del(t.id).then(function(){mine=mine.filter(function(x){return x.id!=t.id});close();render()})}}
+function addDlg(){$('ov').innerHTML='<div class="pn" style="max-width:480px"><h3>Add trucks</h3><label>Type of truck</label><select id="ac">'+CATS.map(function(c){return '<option>'+c+'</option>'}).join('')+'</select><label>Region</label><select id="ar">'+REG.map(function(c){return '<option>'+c+'</option>'}).join('')+'</select><label>Status</label><select id="as"><option>Available</option><option>In use</option><option>Maintenance</option></select><label>Capacity (optional)</label><input id="ap" placeholder="e.g. 20 t"><label>Files: photos or 3D models (.glb)</label><input id="af" type="file" multiple accept="image/*,.glb"><p class="hint">Pick many files at once. Each file becomes one truck, named from its file name.</p><div class="row" style="margin-top:14px"><button type="button" class="b2" id="x">Cancel</button><button type="button" class="add" id="go">Add</button></div></div>';$('ov').hidden=false;$('x').onclick=close;
+$('go').onclick=function(){var fs=[].slice.call($('af').files),c=$('ac').value,p=$('ap').value.trim();if(!fs.length)return;$('go').textContent='Adding…';
+fs.reduce(function(pr,f){return pr.then(function(){var glb=/\.glb$/i.test(f.name);if(!glb&&f.type.indexOf('image')!=0)return;var o={id:'u'+Date.now()+Math.random().toString(36).slice(2,6),name:f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '),cat:c,cap:p,region:$('ar').value,status:$('as').value,job:'',kind:glb?'glb':'img',blob:f};
+return (glb?snap(URL.createObjectURL(f)).catch(function(){return null}):Promise.resolve(null)).then(function(th){if(th)o.thumb=th;mig2(o);mine.push(o);return put(o)})})},Promise.resolve()).then(function(){close();render()})}}
+document.addEventListener('click',function(e){var c=e.target.closest('.chip'),t=e.target.closest('.tc');if(c){if(c.dataset.s!==undefined)sf=c.dataset.s;else filter=c.dataset.c;render()}else if(t)open(t.dataset.id);else if(e.target.id=='addb')addDlg();else if(e.target.id=='ov')close()});
+function route(){var h=location.hash,f=h=='#fleet',s=h=='#shipments',d=h=='#data',b=h=='#dashboard',dr=h=='#driver',o=f||s||d||b||dr;$('bv').hidden=!b;$('t5').className=b?'on':'';if(b&&window.PLdash)window.PLdash();$('hh').hidden=$('hm').hidden=o;$('fv').hidden=!f;$('sv').hidden=!s;$('dv').hidden=!d;$('drv').hidden=!dr;$('t1').className=o?'':'on';$('t2').className=(f||dr)?'on':'';$('t3').className=s?'on':'';$('t4').className=d?'on':'';if(o)scrollTo(0,0);if(s&&window.PLship)window.PLship();if(d&&window.PLdc)window.PLdc();if(dr&&window.PLdriver)window.PLdriver()}
+addEventListener('hashchange',route);
+idb().then(all).then(function(a){if(window.PLData&&!PLData.isDemo()){mine=(PLData.getTrucks()||[]).map(mig2);ready=true;render();return}var sd=false;try{sd=localStorage.getItem('pl-seed')}catch(e){}if(!a.length&&!sd){a=SAMPLES.slice();try{localStorage.setItem('pl-seed','1')}catch(e){}a.forEach(put)}a=a.map(function(t){if(t.sample&&!t.v2){var q=SAMPLES.filter(function(x){return x.id==t.id})[0];if(q){t.src=q.src;t.v2=1;put(t)}}return mig2(t)});mine=a;ready=true;render()});
+window.PL._reload=function(){if(window.PLData&&!PLData.isDemo()){mine=(PLData.getTrucks()||[]).map(mig2);ready=true;render()}};render();route();
+})();
+</script>
+<script>(function(){var b=document.getElementById('th'),r=document.documentElement;function lab(){b.textContent=r.getAttribute('data-theme')=='light'?'Dark mode':'Light mode'}lab();b.onclick=function(){var n=r.getAttribute('data-theme')=='light'?'dark':'light';r.setAttribute('data-theme',n);try{localStorage.setItem('pl-theme',n)}catch(e){}lab()}})()</script>
+<script>(function(){
+if(typeof THREE==='undefined')return;
+var hero=document.getElementById('hh'),old=document.getElementById('grid'),R,cv,sc,cam,grid,sun,trs=[],lanes=[],W=0,H=0,S=34,COS=.885,mats={},rm=matchMedia('(prefers-reduced-motion:reduce)').matches,groups=[];
+var TY=[{t:'cont',cab:'#1f4fb8',body:'#2d6cf0',rib:'#7ba3ff',len:104},{t:'tank',cab:'#b8322b',body:'#cfd6db',len:102},{t:'reef',cab:'#0f857b',body:'#f3f7f9',acc:'#16a89b',len:104},{t:'flat',cab:'#d9701a',body:'#2c3338',len:106},{t:'box',cab:'#1b8a50',body:'#35c97c',len:74}];
+function mat(c,o){var k=c+(o?JSON.stringify(o):'');return mats[k]||(mats[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.2},o||{})))}
+function bx(g,w,h,d,c,x,y,z,o){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,o));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m}
+function cy(g,r,h,c,x,y,z,ax,o){var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,22),mat(c,o));if(ax=='x')m.rotation.z=Math.PI/2;if(ax=='z')m.rotation.x=Math.PI/2;m.position.set(x,y,z);m.castShadow=true;g.add(m);return m}
+function wheel(g,x,z){cy(g,8,6,'#101315',x,8,z,'z',{roughness:.95,metalness:0});cy(g,4.8,6.4,'#cdd5da',x,8,z+(z>0?.2:-.2),'z',{metalness:.85,roughness:.25})}
+var GL={roughness:.08,metalness:.7};
+function build(i){var d=TY[i%5],g=new THREE.Group(),L=d.len,x0=-8-L,xc=x0+L/2;
+bx(g,L+44,4,20,'#14181b',(36+x0)/2,8,0);
+// cab
+bx(g,34,16,30,d.cab,19,18,0);bx(g,22,14,29,d.cab,12,33,0);bx(g,12,7,27,d.cab,8,43.5,0,{roughness:.4});
+bx(g,1.2,12,24,'#0e1a20',22.5,32,0,GL).rotation.z=-.22;bx(g,10,7,29.8,'#0e1a20',13,34,0,GL);
+bx(g,.8,10,22,'#161b1e',37.2,16,0);bx(g,3,4,30,'#a3adb3',37,8,0,{metalness:.8});
+bx(g,1,3,6,'#fff6cf',37.6,19,10,{emissive:'#ffe9a0',emissiveIntensity:.9});bx(g,1,3,6,'#fff6cf',37.6,19,-10,{emissive:'#ffe9a0',emissiveIntensity:.9});
+bx(g,2,8,1.5,'#0b0e10',23,31,17.5);bx(g,2,8,1.5,'#0b0e10',23,31,-17.5);
+cy(g,1.6,30,'#c3ccd1',3,30,-16.5,null,{metalness:.9,roughness:.25});cy(g,4,18,'#aeb8be',-2,6,13,'x',{metalness:.8,roughness:.3});cy(g,4,18,'#aeb8be',-2,6,-13,'x',{metalness:.8,roughness:.3});
+bx(g,10,2,14,'#202528',-6,11.5,0);
+// body
+if(d.t=='cont'){bx(g,L,30,29,d.body,xc,28,0);for(var x=x0+6;x<-10;x+=8)bx(g,.9,30,29.8,d.rib,x,28,0);bx(g,L*.45,6,29.9,'#ffffff',xc-8,30,0);bx(g,L*.5,.5,12,'#ffffff',xc,43.3,0)}
+else if(d.t=='tank'){bx(g,L,3,26,'#1c2124',xc,13.5,0);cy(g,13.5,L-8,d.body,xc,28,0,'x',{metalness:.7,roughness:.25});[-1,1].forEach(function(s){var e=new THREE.Mesh(new THREE.SphereGeometry(13.5,18,12),mat(d.body,{metalness:.7,roughness:.25}));e.scale.set(.4,1,1);e.position.set(xc+s*(L-8)/2,28,0);e.castShadow=true;g.add(e)});
+for(var x=x0+16;x<-14;x+=20){var b=new THREE.Mesh(new THREE.TorusGeometry(13.8,.7,6,28),mat('#5c666c',{metalness:.5}));b.rotation.y=Math.PI/2;b.position.set(x,28,0);g.add(b)}
+cy(g,3.4,3,'#8a959b',xc+10,42,0,null,{metalness:.8});bx(g,L*.6,.8,5,'#4a5358',xc,41.6,0);bx(g,L*.25,.6,29,'#d94b41',xc-20,28.3,0)}
+else if(d.t=='reef'){bx(g,L,30,29,d.body,xc,28,0);bx(g,L,4,29.6,d.acc,xc,19,0);bx(g,L,3,29.6,d.acc,xc,38,0);bx(g,9,13,22,'#2d6cdf',-14,45,0);cy(g,4,1,'#cfe0ff',-9,45,0,'x')}
+else if(d.t=='flat'){bx(g,L,4,29,d.body,xc,14,0);bx(g,24,14,12,'#5de68f',x0+16,22,-7);bx(g,24,14,12,'#f2b61b',x0+16,22,7);bx(g,36,20,26,'#7a8a94',x0+58,25,0,{metalness:.5});bx(g,.8,21,27,'#111',x0+49,25,0);bx(g,.8,21,27,'#111',x0+67,25,0)}
+else{bx(g,L,32,29.6,d.body,xc,29,0);bx(g,L-10,6,29.9,'#ffffff',xc,30,0);bx(g,L-6,.5,14,'#ffffff',xc,45.3,0)}
+[10,-10].forEach(function(z){bx(g,.8,3,5,'#ff3b2f',x0-.4,16,z,{emissive:'#ff1a10',emissiveIntensity:.9})});
+[28].forEach(function(x){wheel(g,x,17);wheel(g,x,-17)});
+[4,x0+14,x0+28,x0+42].forEach(function(x){wheel(g,x,17);wheel(g,x,-17)});
+return g}
+function layout(){var r=hero.getBoundingClientRect();if(r.width<50||r.height<50)return;W=r.width;H=r.height;R.setSize(W,H,false);
+cam=new THREE.OrthographicCamera(-W/2,W/2,H/2,-H/2,1,4000);cam.position.set(0,800,420);cam.lookAt(0,0,0);
+groups.forEach(function(o){sc.remove(o)});groups=[];trs=[];lanes=[];
+var bar=hero.querySelector('.bar'),tb=hero.querySelector('.tagbox'),y0=bar.offsetTop+bar.offsetHeight+24,y1=tb.offsetTop-24-S*2-8;
+var LN=[[y0,-1,58],[y0+S+8,-1,46],[y1,1,50],[y1+S+8,1,64]],idx=0;
+LN.forEach(function(l){var z=(l[0]+S/2-H/2)/COS,p=new THREE.Mesh(new THREE.PlaneGeometry(W+800,S+2),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.25}));p.rotation.x=-Math.PI/2;p.position.set(0,.3,z);sc.add(p);groups.push(p);lanes.push(p);
+var n=Math.max(2,Math.ceil(W/520)),gap=(W+480)/n;
+for(var k=0;k<n;k++){var g=build(idx++);g.position.set(-W/2-240+k*gap+(l[1]>0&&k%2?gap*.3:0),0,z);g.rotation.y=l[1]>0?0:Math.PI;sc.add(g);groups.push(g);trs.push({g:g,dir:l[1],spd:l[2]})}})}
+try{
+cv=document.createElement('canvas');cv.style.cssText='position:absolute;inset:0;width:100%;height:100%';hero.insertBefore(cv,hero.firstChild);
+R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.setPixelRatio(Math.min(devicePixelRatio||1,2));
+sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x6f8a88,.95));
+sun=new THREE.DirectionalLight(0xffffff,1.15);sun.position.set(-260,520,200);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);var c=sun.shadow.camera;c.left=-1100;c.right=1100;c.top=800;c.bottom=-800;c.near=10;c.far=1800;sun.shadow.bias=-.0006;sc.add(sun);
+var gr=new THREE.Mesh(new THREE.PlaneGeometry(6000,4000),new THREE.ShadowMaterial({opacity:.34}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;sc.add(gr);
+grid=new THREE.GridHelper(4080,120,0xffffff,0xffffff);grid.position.y=.1;grid.material.transparent=true;sc.add(grid);
+layout();if(!W)throw 0;
+}catch(e){if(cv)cv.remove();return}
+window.__3d=true;old.style.display='none';
+if(window.ResizeObserver)new ResizeObserver(layout).observe(hero);else addEventListener('resize',layout);
+var last=performance.now();
+function loop(t){var dt=Math.min((t-last)/1000,.05);last=t;var lt=document.documentElement.getAttribute('data-theme')=='light';
+grid.material.color.set(lt?0x0f463e:0x5de68f);grid.material.opacity=lt?.11:.15;lanes.forEach(function(p){p.material.color.set(lt?0x0f463e:0x000000);p.material.opacity=lt?.08:.25});
+if(W&&!rm)trs.forEach(function(o){var g=o.g;g.position.x+=o.dir*o.spd*dt;if(o.dir>0&&g.position.x>W/2+240)g.position.x=-W/2-240;if(o.dir<0&&g.position.x<-W/2-240)g.position.x=W/2+240});
+if(W)R.render(sc,cam);requestAnimationFrame(loop)}
+requestAnimationFrame(loop)})();
+</script>
+<script>(function(){
+var PORTS={JNPT:'Mumbai / JNPT',Mundra:'Gujarat / Mundra','Delhi ICD':'Delhi NCR',Chennai:'Chennai',Kolkata:'Kolkata'},SC={Ordered:'#8a9d9b',Customs:'#f2b61b','In transit':'#3d9ad1',Delivered:'#2fbf6a',Held:'#e0600f',Documentation:'#9b8cff','Out for Delivery':'#18c3c3'};
+var A={ref:['ref','reference','shipmentid','shipment','id','orderno','order'],cust:['customer','client','consignee','party'],type:['type','direction','flow'],origin:['origin','from','source'],dest:['destination','dest','to'],port:['port','portofentry','gateway'],cargo:['cargo','goods','description','item'],hs:['hs','hscode','hsn','hsncode'],truck:['trucktype','truck','vehicle','vehicletype'],eta:['eta','date','deliverydate','due','duedate'],status:['status','state']};
+var fs='All',ft='All',rep=null,rows=[],g=function(i){return document.getElementById(i)};
+function p2(n){return('0'+n).slice(-2)}function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function off(n){var d=new Date();d.setDate(d.getDate()+n);return iso(d)}var today=iso(new Date());
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function mk(a){return{ref:a[0],cust:a[1],type:a[2],origin:a[3],dest:a[4],port:a[5],region:PORTS[a[5]],cargo:a[6],hs:a[7],truckType:a[8],eta:off(a[9]),status:a[10],delay:a[11]||0,flags:[]}}
+function seed(){return[['IMP-1001','Asha Textiles','Import','Shanghai','Mumbai','JNPT','Cotton fabric','520811','Container truck',-6,'Delivered',0],['IMP-1002','Kumar Pharma','Import','Rotterdam','Chennai','Chennai','Vaccines','300220','Refrigerated',-3,'Delivered',2],['EXP-2001','Meera Exports','Export','Ahmedabad','Rotterdam','Mundra','Granite slabs','680221','Flatbed',-2,'Delivered',0],['IMP-1003','Vega Auto Parts','Import','Hamburg','Mumbai','JNPT','Brake assemblies','870830','Box truck',2,'In transit'],['EXP-2002','Greenleaf Foods','Export','Kolkata','Dubai','Kolkata','Frozen vegetables','071080','Refrigerated',3,'Customs'],['IMP-1004','Orion Steel','Import','Busan','Mundra','Mundra','Steel coils','721070','Flatbed',-2,'Held'],['IMP-1005','Bluewave Chemicals','Import','Antwerp','Mumbai','JNPT','Solvents','290511','Tanker',5,'Ordered'],['EXP-2003','Asha Textiles','Export','Surat','Felixstowe','JNPT','Garments','620342','Container truck',6,'Ordered'],['IMP-1006','Kumar Pharma','Import','Basel','Delhi','Delhi ICD','Lab reagents','382200','Refrigerated',-1,'In transit'],['EXP-2004','Meera Exports','Export','Jaipur','Singapore','Mundra','Marble tiles','680291','Container truck',4,'In transit'],['IMP-1007','Vega Auto Parts','Import','Nagoya','Chennai','Chennai','Engine parts','840991','Box truck',1,'Customs'],['EXP-2005','Greenleaf Foods','Export','Nashik','Rotterdam','JNPT','Grapes','080610','Refrigerated',7,'Ordered']].map(mk)}
+function ad(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return iso(x)}
+function mig(r){if(!r.history)r.history=[{t:new Date().toISOString(),e:'Record created'}];if(!r.notes)r.notes=[];if(!r.flags)r.flags=[];['contact','email','phone','weight','pkgs'].forEach(function(k){if(r[k]==null)r[k]=''});if(r.actual==null)r.actual=r.status=='Delivered'&&r.eta?ad(r.eta,r.delay||0):'';return r}
+function load(){if(window.PLData&&!PLData.isDemo())return(PLData.getShipments()||[]).map(mig);try{var s=localStorage.getItem('pl-ship');if(s)return JSON.parse(s).map(mig)}catch(e){}return seed().map(mig)}
+var saveOk=true,q='',rg='All',na=false,pg=0,PAGE=50;function save(){if(window.PLData&&!PLData.isDemo()){saveOk=true;return}try{localStorage.setItem('pl-ship',JSON.stringify(rows));saveOk=true}catch(e){saveOk=false}}
+function key(h){return String(h).toLowerCase().replace(/[^a-z0-9]/g,'')}
+function parse(t){var r=[],row=[],f='',q=false;function end(){row.push(f);f='';if(row.some(function(x){return x.trim()}))r.push(row);row=[]}
+for(var i=0;i<t.length;i++){var c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;end()}else f+=c}end();return r}
+function fm(y,m,d){return(m<1||m>12||d<1||d>31)?null:y+'-'+p2(m)+'-'+p2(d)}
+function pd(v){v=(v||'').trim();if(!v)return null;var m;if(m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))return fm(+m[1],+m[2],+m[3]);if(m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/)){var y=+m[3];if(y<100)y+=2000;return fm(y,+m[2],+m[1])}var d=new Date(v);return isNaN(d)?null:iso(d)}
+function np(v){v=(v||'').toLowerCase();if(/jnpt|nhava|jawahar/.test(v))return'JNPT';if(/mundra/.test(v))return'Mundra';if(/chennai|madras/.test(v))return'Chennai';if(/kolkata|calcutta|haldia/.test(v))return'Kolkata';if(/delhi|icd|tughlak/.test(v))return'Delhi ICD';return null}
+function nt(v){v=(v||'').toLowerCase();return/reef|cold|refrig/.test(v)?'Refrigerated':/tank/.test(v)?'Tanker':/flat/.test(v)?'Flatbed':/box/.test(v)?'Box truck':/van/.test(v)?'Van':'Container truck'}
+function ns(v){v=(v||'').toLowerCase();return/out for|last mile/.test(v)?'Out for Delivery':/deliver/.test(v)?'Delivered':/document/.test(v)?'Documentation':/hold/.test(v)?'Held':/custom|clear/.test(v)?'Customs':/transit|road|ship|dispatch/.test(v)?'In transit':'Ordered'}
+function imp(text){var T=parse(text);if(T.length<2)return{err:1};var H=T[0].map(key),col={},seen={},out=[];Object.keys(A).forEach(function(k){col[k]=H.findIndex(function(h){return A[k].indexOf(h)>-1})});
+var R={read:T.length-1,added:0,dups:0,fixed:0,review:0,lines:[]};rows.forEach(function(r){seen[r.ref]=1;seen[r.cust+'|'+r.cargo+'|'+r.eta]=1});
+T.slice(1).forEach(function(c,i){function v(k){return col[k]>-1?(c[col[k]]||'').trim():''}
+var o={cust:v('cust')||'Unknown customer',cargo:v('cargo')||'General cargo',origin:v('origin'),dest:v('dest'),hs:v('hs').replace(/\D/g,''),flags:[],delay:0},ty=v('type');
+o.type=/exp/i.test(ty)?'Export':/imp/i.test(ty)?'Import':null;if(!o.type){o.type='Import';o.flags.push('Type unclear')}
+var p=np(v('port'));if(p){if(p!=v('port'))R.fixed++;o.port=p;o.region=PORTS[p]}else{o.port=v('port')||'—';o.region=null;o.flags.push('Unknown port')}
+var dt=pd(v('eta'));if(dt){if(dt!=v('eta'))R.fixed++;o.eta=dt}else{o.eta=null;o.flags.push(v('eta')?'Invalid date':'No date')}
+if(!o.hs)o.flags.push('Missing HS code');o.truckType=nt(v('truck'));o.status=ns(v('status'));o.ref=v('ref')||('NEW-'+(3000+rows.length+out.length));
+var k2=o.cust+'|'+o.cargo+'|'+o.eta;if(seen[o.ref]||seen[k2]){R.dups++;R.lines.push('Row '+(i+2)+': duplicate of '+o.ref+', skipped');return}
+seen[o.ref]=1;seen[k2]=1;if(o.flags.length){R.review++;R.lines.push('Row '+(i+2)+' ('+o.ref+'): '+o.flags.join(', '))}out.push(o)});
+rows=out.concat(rows).map(mig);R.added=out.length;save();return R}
+var MESSY='Shipment ID,Customer,Direction,Origin,Destination,Port,Goods,HS Code,Vehicle,Delivery Date,Status\nIMP-1003,Vega Auto Parts,import,Hamburg,Mumbai,JNPT,Brake assemblies,870830,box,28/11/2026,in transit\nIMP-5001,Rao Electronics,Import,Shenzhen,Mumbai,Nhava Sheva,LED panels,853950,container,02/12/2026,ordered\nIMP-5002,Rao Electronics,IMPORT,Shenzhen,Mumbai,nhava sheva,LED panels,,container,32/13/2026,ordered\nEXP-5003,Sundar Tea Co,export,Kolkata,London,Haldia,Black tea,090240,reefer,5 Dec 2026,customs\nEXP-5004,Sundar Tea Co,Export,Kolkata,London,Calcutta,Black tea,090240,Container,2026-12-05,Customs\nIMP-5005,Patel Agro,Import,Santos,Mundra,Mundra Port,Soy meal,,tanker,03-12-2026,held\nEXP-5006,Lotus Handicrafts,export,Jaipur,Paris,Dry Port X,Wood carvings,442090,box truck,,ordered\nIMP-5007,Fresh Basket,Import,Auckland,Chennai,Madras,Kiwi fruit,081050,cold,01/12/2026,delivered\nEXP-5008,Orion Steel,Export,Pune,Doha,JNPT,Steel pipes,730630,flatbed,29-11-2026,in transit';
+function trucks(){return window.PL?window.PL.trucks():[]}
+function late(o){return o.status!='Delivered'&&o.eta&&o.eta<today?Math.round((new Date(today)-new Date(o.eta))/864e5):0}
+function attn(o){return o.status=='Held'||late(o)>0||o.flags.length>0||!!(window.PLdocs&&PLdocs.missing(o).length)}
+function action(o){var a=[];if(o.status=='Held')a.push('Customs hold. Ask the broker for the missing documents.');var d=late(o);if(d)a.push('Late by '+d+' day'+(d>1?'s':'')+'. Tell the customer and check the truck.');if(o.flags.length)a.push('Needs review: '+o.flags.join(', ')+'.');var md=window.PLdocs?PLdocs.missing(o):[];if(md.length)a.push('Missing documents: '+md.join(', ')+'.');
+if(!a.length&&!o.truckId&&(o.status=='Ordered'||o.status=='Customs')){var T=trucks().filter(function(t){return t.status=='Available'&&t.cat==o.truckType}),t=T.filter(function(x){return x.region==o.region})[0]||T[0];a.push(t?'Truck: '+t.name+(t.region==o.region?' (free here)':' (from '+t.region+')'):'No free '+o.truckType.toLowerCase()+'. Plan one early.')}
+return(o.truckId&&o.status!='Delivered'?'Vehicle: '+o.truckName+'. ':'')+(a.length?a.join(' '):'On track.')}
+function fd(d){if(!d)return'—';var x=d.split('-'),m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return+x[2]+' '+m[x[1]-1]}
+function render(){var el=g('shw');if(!el)return;var n=rows.length,act=rows.filter(function(o){return o.status!='Delivered'}),dl=rows.filter(function(o){return o.status=='Delivered'}),ot=dl.length?Math.round(dl.filter(function(o){return !(o.delay>0)}).length/dl.length*100):0,T=trucks(),mt=T.filter(function(t){return t.status=='Maintenance'}).length,ut=T.length-mt?Math.round(T.filter(function(t){return t.status=='In use'}).length/(T.length-mt)*100):0;
+var K=[['Active shipments',act.length],['In transit',rows.filter(function(o){return o.status=='In transit'}).length],['Need attention',rows.filter(function(o){return o.status!='Delivered'&&attn(o)}).length],['On-time delivery',ot+'%'],['Fleet in use',ut+'%']];
+var h=(saveOk?'':'<p role="alert" class="warnb">Your changes could not be saved in this browser (storage may be full or blocked). Export your data from the Data centre so nothing is lost.</p>')+'<div class="kpis">'+K.map(function(k){return'<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>'}).join('')+'</div>';
+h+='<div class="box2" style="margin-top:12px"><h3>Import shipments from a file</h3><p class="hint" style="color:var(--muted);margin:0 0 12px">Upload a CSV with columns like shipment ID, customer, port, goods, HS code, vehicle, date and status. Column names, dates, ports and duplicates are cleaned automatically, and anything unclear is flagged for review.</p><div class="row" style="gap:10px;justify-content:flex-start"><input type="file" id="shf" aria-label="Choose a CSV file" accept=".csv,text/csv" style="max-width:260px;color:var(--muted)"><button class="add" id="shm" type="button">Try a messy sample</button><button class="fc" id="shr" type="button">Reset demo data</button></div>';
+if(rep){h+=rep.err?'<p class="hint" style="margin-top:12px;color:#e0600f">No rows found. Check the file has a header row.</p>':'<div class="kpis" style="margin-top:14px"><div class="kpi"><b>'+rep.read+'</b><span>Rows read</span></div><div class="kpi"><b>'+rep.added+'</b><span>Added</span></div><div class="kpi"><b>'+rep.dups+'</b><span>Duplicates removed</span></div><div class="kpi"><b>'+rep.fixed+'</b><span>Values tidied</span></div><div class="kpi"><b>'+rep.review+'</b><span>Need review</span></div></div>'+(rep.lines.length?'<div style="margin-top:10px">'+rep.lines.slice(0,10).map(function(l){return'<div class="mv" style="grid-template-columns:1fr;padding:8px 0">'+esc(l)+'</div>'}).join('')+'</div>':'')}
+h+='</div><div class="tool" style="margin-top:22px"><div class="chips">'+['All','Import','Export'].map(function(x){return'<button type="button" class="fc'+(x==ft?' on':'')+'" data-t="'+x+'">'+x+'</button>'}).join('')+'</div><div class="chips">'+['All','Ordered','Documentation','Customs','In transit','Out for Delivery','Held','Delivered'].map(function(x){return'<button type="button" class="fc'+(x==fs?' on':'')+'" data-s="'+x+'">'+(x=='All'?'Any status':x)+'</button>'}).join('')+'</div></div>';
+h+='<div class="mg" style="margin:0 0 16px;align-items:end"><div><label for="shq" class="hint" style="color:var(--muted)">Search</label><input type="text" id="shq" value="'+esc(q)+'" placeholder="ID, customer, cargo, port, route" autocomplete="off"></div><div><label for="shg" class="hint" style="color:var(--muted)">Region</label><select id="shg">'+['All'].concat(Object.keys(PORTS).map(function(k){return PORTS[k]}),['Unassigned']).map(function(x){return'<option'+(x==rg?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></div><div><button class="fc'+(na?' on':'')+'" data-na="1" type="button">Needs attention only</button></div></div>';
+var ql=q.toLowerCase(),L=rows.filter(function(o){return(ft=='All'||o.type==ft)&&(fs=='All'||o.status==fs)&&(rg=='All'||(o.region||'Unassigned')==rg)&&(!na||(o.status!='Delivered'&&attn(o)))&&(!ql||(o.ref+' '+o.cust+' '+o.cargo+' '+o.port+' '+o.origin+' '+o.dest).toLowerCase().indexOf(ql)>-1)});
+var pages=Math.max(1,Math.ceil(L.length/PAGE));if(pg>=pages)pg=pages-1;if(pg<0)pg=0;var PG=L.slice(pg*PAGE,pg*PAGE+PAGE),pgc=L.length>PAGE?'<div class="row" style="justify-content:space-between;margin-top:12px"><span class="hint" style="color:var(--muted)" role="status">Showing '+(pg*PAGE+1)+' to '+(pg*PAGE+PG.length)+' of '+L.length+'</span><span><button class="fc" data-pg="-1" type="button"'+(pg?'':' disabled')+'>Previous</button> <button class="fc" data-pg="1" type="button"'+(pg<pages-1?'':' disabled')+'>Next</button></span></div>':'<p class="hint" style="color:var(--muted);margin-top:10px" role="status">'+L.length+' shipment'+(L.length==1?'':'s')+'</p>';
+h+='<div class="box2"><div class="scr"><div class="sr hd"><span>Reference</span><span>Customer</span><span>Route</span><span>Type</span><span>Status</span><span>ETA</span><span>Next step</span></div>'+(L.length?PG.map(function(o){var bad=o.status!='Delivered'&&attn(o);return'<div class="sr" data-r="'+esc(o.ref)+'" tabindex="0" role="button" aria-label="Open shipment '+esc(o.ref)+'"><span><b>'+esc(o.ref)+'</b>'+(window.PLdocs?PLdocs.pill(o):'')+'</span><span>'+esc(o.cust)+'<small style="display:block;color:var(--muted)">'+esc(o.cargo)+'</small></span><span>'+esc(o.origin)+' → '+esc(o.dest)+'<small style="display:block;color:var(--muted)">'+esc(o.port)+'</small></span><span>'+o.type+'</span><span><i class="dot" style="background:'+SC[o.status]+'"></i>'+o.status+'</span><span style="'+(late(o)?'color:#e0600f;font-weight:600':'')+'">'+fd(o.eta)+'</span><span style="color:'+(bad?'#e0762b':'var(--muted)')+'">'+esc(action(o))+'</span></div>'}).join(''):'<p class="hint" style="color:var(--muted)">No shipments match these filters.</p>')+'</div>'+pgc+'</div><p class="hint" style="color:var(--muted);margin-top:14px">Demo data is saved in this browser only. Next step: connect your real order system so this fills itself.</p>';
+var pendingPickups = rows.filter(function(r){ return r.type === 'Import' && (!r.truckId || r.status === 'Ordered'); });
+var pickupPanel = '';
+if (pendingPickups.length) {
+  pickupPanel = '<div class="box2" style="margin-bottom:14px;border-left:4px solid #2fc1b4"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:16px">🚢 Pending Pickup Requests from Fortline (' + pendingPickups.length + ')</h3><span class="pill ok">Automated Inbound</span></div><div class="scr" style="margin-top:10px">' +
+  pendingPickups.map(function(p){
+    return '<div class="row" style="justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><div><b>' + esc(p.ref) + '</b> (' + esc(p.cust) + ') · Container: ' + esc(p.cargo) + '<br><span class="hint">' + esc(p.origin) + ' → ' + esc(p.dest) + '</span></div><button class="add fc" data-assign-auto="' + esc(p.ref) + '" type="button">⚡ Assign Truck</button></div>';
+  }).join('') + '</div></div>';
+}
+h = pickupPanel + h;
+el.innerHTML=h}
+rows=load();window.PLship=render;window.PLs={A:A,key:key,parse:parse,pd:pd,np:np,nt:nt,ns:ns,esc:esc,PORTS:PORTS,fd:fd,MESSY:MESSY,today:today,late:late,mk:mk,SC:SC,log:function(ref,t){var o=find(ref);if(o){hist(o,t);save()}},render:function(){render()},link:function(ref,id,name,why){var o=find(ref);if(!o)return;o.truckId=id;o.truckName=name;hist(o,why);save();render()},unlink:function(ref,why){var o=find(ref);if(!o)return;o.truckId='';hist(o,why);save();render()},setFilter:function(a,b){fs=a||'All';ft=b||'All'},rows:function(){return rows},setRows:function(r){rows=r.map(mig);save();render()}};
+document.addEventListener('click',function(e){var sv=g('sv');if(!sv||!sv.contains(e.target))return;
+var auto=e.target.closest&&e.target.closest('[data-assign-auto]');
+if(auto){
+  var autoRef=auto.dataset.assignAuto;
+  if(autoRef&&window.PL&&PL.assign&&PL.trucks){
+    var trs=PL.trucks().filter(function(t){return t.status==='Available'&&!t.assign;});
+    if(trs.length){
+      PL.assign(autoRef,trs[0].id,false);
+      render();
+    }else{
+      alert('No available trucks at this time.');
+    }
+  }
+  return;
+}var c=e.target.closest('.fc');if(c){if(c.dataset.t)ft=c.dataset.t;else if(c.dataset.s)fs=c.dataset.s;else if(c.dataset.na!=null)na=!na;else if(c.dataset.pg)pg+=+c.dataset.pg;if(!c.dataset.pg)pg=0;render()}
+else if(e.target.id=='shm'){rep=imp(MESSY);render()}else if(e.target.id=='shr'){rows=seed();rep=null;save();render()}});
+document.addEventListener('change',function(e){if(e.target.id=='shf'&&e.target.files[0]){var r=new FileReader();r.onload=function(){rep=imp(String(r.result));render()};r.readAsText(e.target.files[0])}});
+var SEQ=['Ordered','Documentation','Customs','In transit','Out for Delivery','Delivered'],cur=null;
+var EF=[['cust','Customer'],['contact','Contact'],['email','Email'],['phone','Phone'],['origin','Origin'],['dest','Destination'],['port','Port'],['cargo','Cargo'],['hs','HS code'],['weight','Weight (kg)'],['pkgs','Packages'],['truckType','Vehicle type'],['eta','ETA'],['actual','Actual delivery']];
+function now(){return new Date().toISOString()}
+function hist(o,e){o.history.unshift({t:now(),e:e})}
+function days(a,b){return Math.round((new Date(a)-new Date(b))/864e5)}
+function fix(o){o.region=PORTS[o.port]||null;o.delay=o.status=='Delivered'&&o.actual&&o.eta?Math.max(0,days(o.actual,o.eta)):0;var f=[];if(!o.hs)f.push('Missing HS code');if(!o.region)f.push('Unknown port');if(!o.eta)f.push('No date');o.flags=(o.flags||[]).filter(function(x){return['Missing HS code','Unknown port','No date','Invalid date','Type unclear'].indexOf(x)<0&&f.indexOf(x)<0}).concat(f)}
+function ft2(t){try{return new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return t}}
+function dg(id){return document.getElementById('d-'+id)}function dv(id){var e=dg(id);return e?String(e.value).trim():''}
+function find(r){return rows.filter(function(x){return x.ref==r})[0]}
+function detail(ref,msg,bad){var o=find(ref);if(!o)return;cur=ref;var el=g('sdp');el.hidden=false;var idx=SEQ.indexOf(o.status=='Held'?(o.heldFrom||'Customs'):o.status);
+var tl='<ol class="tl" aria-label="Progress">'+SEQ.map(function(s,i){return'<li class="'+(i<idx?'dn':i==idx?(o.status=='Held'?'hd':'on'):'')+'"><i></i><span>'+s+'</span></li>'}).join('')+'</ol>'+(o.status=='Held'?'<p class="hint" style="color:#f2762b;margin:0">On hold at '+esc(o.heldFrom||'Customs')+'.</p>':'');
+function fld(k,l,t,ex){return'<div><label for="d-'+k+'">'+l+'</label><input id="d-'+k+'" type="'+(t||'text')+'" value="'+esc(o[k]==null?'':o[k])+'"'+(ex||'')+'></div>'}
+var ports=Object.keys(PORTS);if(ports.indexOf(o.port)<0)ports.unshift(o.port||'—');
+var oceanBadge = '';
+var hasOcean = (o.history && o.history.some(function(x){ return /customs|ocean|released|vessel|fortline|boe|port gate/i.test(x.e); })) || o.type === 'Import';
+if (hasOcean) {
+  var oceanMsg = o.status === 'Held' ? 'Ocean / Customs Exception: Shipment Held by Authority' : (o.status === 'Customs' || o.status === 'In transit' || o.status === 'Out for Delivery' || o.status === 'Delivered' ? 'Ocean status from Fortline: Customs cleared (BOE #9872134) · Vessel departed (MSC Maya)' : 'Ocean status from Fortline: Container release authorized');
+  oceanBadge = '<div class="box2" style="margin:12px 0;background:rgba(47,193,180,0.08);border-left:4px solid #2fc1b4"><h4 style="margin:0 0 4px;color:#2fc1b4;font-size:14px">🌊 Ocean Status from Fortline</h4><p style="margin:0;font-size:13px">' + esc(oceanMsg) + '</p></div>';
+}
+var h='<div class="pn" role="dialog" aria-modal="true" aria-label="Shipment '+esc(o.ref)+'"><div class="row"><div><h3>'+esc(o.ref)+'</h3><span class="hint">'+o.type+' · '+esc(o.cust)+'</span></div><button class="b2" id="d-x" type="button">Close</button></div>'+(msg?'<p role="status" style="margin:12px 0 0;color:'+(bad?'#f2762b':'#5de68f')+'">'+esc(msg)+'</p>':'')+tl+oceanBadge+
+'<div class="row" style="align-items:flex-end;justify-content:flex-start;gap:10px"><div style="flex:1;min-width:150px"><label for="d-st">Update status</label><select id="d-st">'+['Ordered','Documentation','Customs','In transit','Out for Delivery','Delivered','Held'].map(function(s){return'<option'+(s==o.status?' selected':'')+'>'+s+'</option>'}).join('')+'</select></div><div style="flex:2;min-width:180px"><label for="d-stn">Note (optional)</label><input id="d-stn" type="text" maxlength="200"></div><button class="add" id="d-sb" type="button">Update</button></div>'+
+vehicleSec(o)+(window.PLdocs?PLdocs.section(o):'')+'<h4 class="dh">Customer</h4><div class="mg">'+fld('cust','Customer name')+fld('contact','Contact person')+fld('email','Email','email')+fld('phone','Phone','tel')+'</div>'+
+'<h4 class="dh">Route and dates</h4><div class="mg">'+fld('origin','Origin')+fld('dest','Destination')+'<div><label for="d-port">Port</label><select id="d-port">'+ports.map(function(p){return'<option'+(p==o.port?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select></div>'+fld('eta','ETA','date')+fld('actual','Actual delivery','date',' max="'+today+'"')+'</div>'+
+'<h4 class="dh">Cargo</h4><div class="mg">'+fld('cargo','Description')+fld('hs','HS code')+fld('weight','Weight (kg)','number',' min="0" step="any"')+fld('pkgs','Packages','number',' min="0" step="1"')+'<div><label for="d-truckType">Vehicle type</label><select id="d-truckType">'+['Container truck','Box truck','Flatbed','Refrigerated','Tanker','Van'].map(function(p){return'<option'+(p==o.truckType?' selected':'')+'>'+p+'</option>'}).join('')+'</select></div></div>'+
+'<div class="row" style="justify-content:flex-start;margin-top:14px"><button class="add" id="d-sv" type="button">Save changes</button></div>'+
+'<h4 class="dh">Internal notes</h4><label for="d-note">Add a note (visible to your team only)</label><textarea id="d-note" maxlength="500"></textarea><div class="row" style="justify-content:flex-start;margin-top:8px"><button class="b2" id="d-nb" type="button">Add note</button></div>'+
+(o.notes.length?'<ul class="hl">'+o.notes.map(function(n){return'<li><span>'+ft2(n.t)+'</span> '+esc(n.txt)+'</li>'}).join('')+'</ul>':'<p class="hint">No notes yet.</p>')+
+'<h4 class="dh">History</h4><ul class="hl">'+o.history.slice(0,40).map(function(n){return'<li><span>'+ft2(n.t)+'</span> '+esc(n.e)+'</li>'}).join('')+'</ul></div>';
+el.innerHTML=h;var x=g('sdp').querySelector('#d-x');if(x&&!msg)x.focus()}
+function vehicleSec(o){var T=window.PL?PL.trucks():[],h='<h4 class="dh">Vehicle</h4>';if(!T.length)return h+'<p class="hint">Fleet data is not loaded yet.</p>';
+var cur2=o.truckId&&T.filter(function(t){return t.id==o.truckId})[0];
+if(cur2)h+='<p style="margin:0 0 8px"><b>'+esc(cur2.name)+'</b> · '+esc(cur2.cat)+' · '+esc(cur2.region)+'<br><span class="hint">Driver: '+esc(cur2.driver&&cur2.driver.name||'not set')+(cur2.driver&&cur2.driver.phone?' · '+esc(cur2.driver.phone):'')+'</span></p>';
+if(o.status=='Delivered')return h+(cur2?'':'<p class="hint">Delivered. No vehicle is assigned.</p>');
+var A=T.filter(function(t){return t.status=='Available'&&!t.assign&&t.id!=o.truckId}).sort(function(a,b){return(b.cat==o.truckType&&b.region==o.region)-(a.cat==o.truckType&&a.region==o.region)||(b.cat==o.truckType)-(a.cat==o.truckType)});
+h+='<div class="row" style="align-items:flex-end;justify-content:flex-start;gap:10px"><div style="flex:2;min-width:200px"><label for="d-vsel">'+(cur2?'Change vehicle':'Assign a vehicle')+'</label><select id="d-vsel"><option value="">'+(A.length?'Choose a vehicle':'No free vehicles')+'</option>'+A.map(function(t){return'<option value="'+esc(t.id)+'">'+(t.cat==o.truckType&&t.region==o.region?'★ ':'')+esc(t.name+' · '+t.cat+' · '+t.region)+'</option>'}).join('')+'</select></div><button class="add" id="d-va" type="button">'+(cur2?'Change':'Assign')+'</button>'+(cur2?'<button class="b2" id="d-vr" type="button">Release</button>':'')+'</div><p class="hint">★ matches the shipment’s vehicle type and region.</p>';return h}
+function vehAct(k){var o=find(cur);if(!o||!window.PL)return;var r;if(k=='a'){var v=dv('vsel');r=v?PL.assign(o.ref,v,false):{ok:0,msg:'Choose a vehicle first.'}}else r=PL.release(o.ref,'released from shipment panel');detail(cur,r.msg,!r.ok)}
+function setStatus(){var o=find(cur);if(!o)return;var ns=dv('st'),note=dv('stn');if(ns==o.status)return detail(cur,'The status is already '+ns+'.',1);
+var snap=JSON.parse(JSON.stringify(o));
+if(ns=='Held'&&o.status!='Held')o.heldFrom=SEQ.indexOf(o.status)>-1?o.status:o.heldFrom;if(o.status=='Held'&&ns!='Held')o.heldFrom=null;
+if(ns=='Delivered'&&!o.actual)o.actual=today;if(o.status=='Delivered'&&ns!='Delivered')o.actual='';
+hist(o,'Status: '+o.status+' → '+ns+(note?' ('+note+')':''));o.status=ns;if(ns=='Delivered'&&window.PL&&PL.release&&o.truckId)PL.release(o.ref,'shipment delivered');fix(o);save();
+if(window.PLData&&!PLData.isDemo())PLData.syncStatus(o.ref,ns,note,function(){Object.assign(o,snap);render()});
+render();detail(cur,'Status updated to '+ns+'.')}
+function saveEdit(){var o=find(cur);if(!o)return;var er=[],em=dv('email'),w=dv('weight'),ac=dv('actual');
+if(!dv('cust'))er.push('Customer name is required.');if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))er.push('Enter a valid email address.');
+if(w&&!(+w>=0))er.push('Weight must be a number, 0 or more.');if(dv('pkgs')&&!(+dv('pkgs')>=0))er.push('Packages must be a number, 0 or more.');
+if(ac&&ac>today)er.push('Actual delivery cannot be in the future.');if(o.status=='Delivered'&&!ac)er.push('A delivered shipment needs an actual delivery date.');
+if(er.length)return detail(cur,er.join(' '),1);
+var snap=JSON.parse(JSON.stringify(o)),patch={};
+EF.forEach(function(f){var nv=dv(f[0]);if(String(o[f[0]]==null?'':o[f[0]])!==nv){hist(o,f[1]+': '+(o[f[0]]||'empty')+' → '+(nv||'empty'));o[f[0]]=nv;patch[f[0]]=nv}});
+fix(o);save();if(window.PLData&&!PLData.isDemo()&&Object.keys(patch).length)PLData.syncEdit(o.ref,patch,function(){Object.assign(o,snap);render()});render();detail(cur,'Changes saved.')}
+function addNote(){var o=find(cur);if(!o)return;var t=dv('note');if(!t)return detail(cur,'Write a note first.',1);var snap=JSON.parse(JSON.stringify(o));o.notes.unshift({t:now(),txt:t});hist(o,'Note added');save();if(window.PLData&&!PLData.isDemo())PLData.syncNote(o.ref,t,function(){Object.assign(o,snap);render()});detail(cur,'Note added.')}
+function closeD(){var el=g('sdp');el.hidden=true;el.innerHTML='';cur=null}
+document.addEventListener('click',function(e){var el=g('sdp');if(!el)return;
+if(e.target===el)return closeD();if(el.contains(e.target)){var i=e.target.id;if(i=='d-x')closeD();else if(i=='d-sb')setStatus();else if(i=='d-sv')saveEdit();else if(i=='d-nb')addNote();else if(i=='d-va')vehAct('a');else if(i=='d-vr')vehAct('r');return}
+var r=e.target.closest&&e.target.closest('.sr[data-r]');if(r)detail(r.dataset.r)});
+document.addEventListener('keydown',function(e){var el=g('sdp');if(!el)return;if(e.key=='Escape'&&!el.hidden)return closeD();
+if((e.key=='Enter'||e.key==' ')&&e.target.matches&&e.target.matches('.sr[data-r]')){e.preventDefault();detail(e.target.dataset.r)}});
+window.PLs._D={detail:detail,setStatus:setStatus,saveEdit:saveEdit,addNote:addNote,find:find};
+window.PLs._reload=function(){rows=load();render()};
+var qt=null;document.addEventListener('input',function(e){if(e.target.id!='shq')return;var v=e.target.value,pos=e.target.selectionStart;clearTimeout(qt);qt=setTimeout(function(){q=v;pg=0;render();var n=g('shq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},150)});
+document.addEventListener('change',function(e){if(e.target.id=='shg'){rg=e.target.value;pg=0;render()}});
+window.PLs._V={set:function(o){if(o.q!=null)q=o.q;if(o.rg!=null)rg=o.rg;if(o.na!=null)na=o.na;if(o.pg!=null)pg=o.pg}};
+if(location.hash=='#shipments')render();
+})();
+</script>
+<script>document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.ddm a')&&document.activeElement)document.activeElement.blur()})</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>(function(){
+var P=window.PLs;if(!P)return;var $=function(i){return document.getElementById(i)},esc=P.esc;
+var FIELDS=[['ref','Shipment ID'],['cust','Customer (required)'],['type','Type'],['origin','Origin'],['dest','Destination'],['port','Port'],['cargo','Cargo'],['hs','HS code'],['truck','Vehicle type'],['eta','ETA or delivery date'],['status','Status']];
+var S={tab:'imp',step:1,hdr:null,data:null,map:{},res:null,opt:{dups:true,warn:true},msg:'',done:null},X={t:'All',s:'All',q:'',sel:{},fmt:'csv'};
+var HD=['Shipment ID','Customer','Type','Origin','Destination','Port','Region','Cargo','HS code','Vehicle type','ETA','Status','Delay (days)','Flags'];
+function readFile(f){return new Promise(function(ok,no){if(!/\.(csv|xlsx|xls)$/i.test(f.name))return no('Please choose a .csv or .xlsx file.');if(f.size>15*1048576)return no('That file is larger than 15 MB. Split it into smaller files.');
+var r=new FileReader();r.onerror=function(){no('The file could not be read.')};
+if(/\.csv$/i.test(f.name)){r.onload=function(){ok(P.parse(String(r.result).replace(/^\ufeff/,'')))};r.readAsText(f)}
+else{if(!window.XLSX)return no('Excel reading is not available right now. Save the sheet as CSV.');r.onload=function(){try{var wb=XLSX.read(r.result,{type:'array'});ok(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}))}catch(e){no('This Excel file could not be read.')}};r.readAsArrayBuffer(f)}})}
+function load(a){if(!a||a.length<2)throw'No data rows found. Check that the file has a header row.';if(a.length>50001)throw'This file has '+(a.length-1)+' rows. The limit is 50,000 per import.';
+S.hdr=a[0].map(function(h){return String(h).trim()});S.data=a.slice(1).filter(function(r){return r.some(function(x){return String(x).trim()})});var H=S.hdr.map(P.key);S.map={};
+FIELDS.forEach(function(f){S.map[f[0]]=H.findIndex(function(h){return P.A[f[0]].indexOf(h)>-1})});S.res=null;S.step=2;S.msg='';S.done=null}
+function validate(){var seen={},ex=P.rows(),M=S.map,items=[],c={ok:0,warn:0,err:0,dup:0},gen=0;ex.forEach(function(r){seen[r.ref]=1;seen[r.cust+'|'+r.cargo+'|'+r.eta]=1});
+S.data.forEach(function(row,i){function v(k){return M[k]>-1?String(row[M[k]]==null?'':row[M[k]]).trim():''}
+var o={cust:v('cust'),cargo:v('cargo')||'General cargo',origin:v('origin'),dest:v('dest'),hs:v('hs').replace(/\D/g,''),flags:[],delay:0},er=[],wa=[],ty=v('type');
+if(!o.cust)er.push('Customer is missing');o.cust=o.cust||'—';o.type=/exp/i.test(ty)?'Export':'Import';if(!/exp|imp/i.test(ty))wa.push('Type unclear');
+var p=P.np(v('port'));if(p){o.port=p;o.region=P.PORTS[p]}else{o.port=v('port')||'—';o.region=null;wa.push('Unknown port')}
+var d=P.pd(v('eta'));if(d&&d.slice(0,2)!='20')d=null;if(d)o.eta=d;else{o.eta=null;wa.push(v('eta')?'Invalid date':'No date')}
+if(!o.hs)wa.push('Missing HS code');o.truckType=P.nt(v('truck'));o.status=P.ns(v('status'));o.ref=v('ref')||('NEW-'+(ex.length+3000+(++gen)));
+var k2=o.cust+'|'+o.cargo+'|'+o.eta,dup=!!(seen[o.ref]||seen[k2]);if(!dup){seen[o.ref]=1;seen[k2]=1}o.flags=wa.slice();
+var cls=er.length?'err':dup?'dup':wa.length?'warn':'ok';c[cls]++;items.push({n:i+2,o:o,er:er,wa:wa,dup:dup,cls:cls})});S.res={items:items,c:c};S.step=3}
+function pick(){return S.res.items.filter(function(x){return x.cls!='err'&&!(x.dup&&S.opt.dups)&&!(x.wa.length&&!S.opt.warn)})}
+function doImport(){var I=pick(),ex={};try{localStorage.setItem('pl-ship-backup',JSON.stringify(P.rows()))}catch(e){}P.rows().forEach(function(r){ex[r.ref]=1});
+var prev=P.rows().slice(),add=I.map(function(x){var o=x.o;while(ex[o.ref])o.ref+='-2';ex[o.ref]=1;return o}),c=S.res.c;P.setRows(add.concat(P.rows()));if(window.PLData&&!PLData.isDemo()&&add.length)PLData.syncBulkImport(add,function(){P.setRows(prev)});S.done={added:add.length,total:S.res.items.length,err:c.err,dup:S.opt.dups?c.dup:0,skippedWarn:S.opt.warn?0:c.warn};S.step=4}
+function undo(){try{var b=JSON.parse(localStorage.getItem('pl-ship-backup'));if(b){P.setRows(b);S.msg='Last import undone. Your earlier shipments are restored.';S.step=1;S.done=null}}catch(e){S.msg='Nothing to undo.'}}
+function sf(c){return typeof c=='string'&&/^[=+\-@\t\r]/.test(c)?"'"+c:c}
+function tab(l){return l.map(function(r){return[r.ref,r.cust,r.type,r.origin,r.dest,r.port,r.region||'',r.cargo,r.hs||'',r.truckType||'',r.eta||'',r.status,r.delay||0,(r.flags||[]).join('; ')].map(sf)})}
+function csv(rs){return'\ufeff'+rs.map(function(r){return r.map(function(c){var s=String(c==null?'':c);return/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')}).join('\r\n')}
+function by(R,k){var m={};R.forEach(function(r){var v=r[k]||'—';m[v]=(m[v]||0)+1});return Object.keys(m).map(function(x){return[x,m[x]]})}
+function summary(){var R=P.rows(),dl=R.filter(function(r){return r.status=='Delivered'}),ot=dl.length?Math.round(dl.filter(function(r){return!(r.delay>0)}).length/dl.length*100):0;
+return[['Metric','Value'],['Total shipments',R.length],['Imports',R.filter(function(r){return r.type=='Import'}).length],['Exports',R.filter(function(r){return r.type=='Export'}).length],['On-time delivery %',ot],['Generated',P.today],[''],['Status','Count']].concat(by(R,'status'),[[''],['Region','Count']],by(R,'region'))}
+function dlp(){if(window.claude&&claude.use)return claude.use('downloads');return Promise.resolve({save:function(r){var b=r.data instanceof Blob?r.data:new Blob([r.data]),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=r.filename;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},1500);return Promise.resolve()}})}
+async function out(list,label,report){var dl=await dlp();if(!dl){S.msg='Downloads are not available in this view.';return render()}
+if(!report&&!list.length){S.msg='Nothing to export. Change the filters or tick some shipments.';return render()}
+try{var data,ext=X.fmt=='xlsx'&&window.XLSX?'xlsx':'csv';
+if(ext=='xlsx'){var wb=XLSX.utils.book_new();if(report)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(summary()),'Summary');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([HD].concat(tab(report?P.rows():list))),'Shipments');data=new Uint8Array(XLSX.write(wb,{bookType:'xlsx',type:'array'}))}
+else data=csv(report?summary():[HD].concat(tab(list)));
+await dl.save({filename:'portline-'+label+'-'+P.today+'.'+ext,data:data});S.msg=''}catch(e){S.msg=e&&e.code=='declined'?'Download cancelled.':'The file could not be saved ('+(e&&e.message?e.message:'unknown error')+').'}render()}
+function F(){var q=X.q.toLowerCase();return P.rows().filter(function(r){return(X.t=='All'||r.type==X.t)&&(X.s=='All'||r.status==X.s)&&(!q||(r.ref+' '+r.cust+' '+r.cargo+' '+r.port).toLowerCase().indexOf(q)>-1)})}
+function opts(a,v){return a.map(function(x){return'<option'+(x==v?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
+function stp(){return'<ol class="stp">'+['Upload','Map columns','Review','Done'].map(function(t,i){return'<li class="'+(S.step==i+1?'on':S.step>i+1?'dn':'')+'">'+(i+1)+'. '+t+'</li>'}).join('')+'</ol>'}
+function imp(){var h=stp();
+if(S.step==1)h+='<div class="box2"><h3>Upload a file</h3><p class="hint" style="color:var(--muted);margin:0 0 12px">CSV or Excel (.xlsx), up to 15 MB and 50,000 rows. You will preview the data and check the column mapping before anything is saved.</p><label for="dcf" class="hint" style="color:var(--muted)">Choose a file</label><div class="row" style="gap:10px;justify-content:flex-start;margin-top:6px"><input type="file" id="dcf" accept=".csv,.xlsx,.xls"><button class="fc" data-a="sample" type="button">Use the messy sample</button></div></div>';
+else if(S.step==2){h+='<div class="box2"><h3>Preview</h3><p class="hint" style="color:var(--muted);margin:0 0 10px">'+S.data.length+' rows found. First 5 shown.</p><div class="scr"><table class="dt"><thead><tr>'+S.hdr.map(function(x){return'<th>'+esc(x)+'</th>'}).join('')+'</tr></thead><tbody>'+S.data.slice(0,5).map(function(r){return'<tr>'+S.hdr.map(function(x,i){return'<td>'+esc(r[i])+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div></div>';
+h+='<div class="box2" style="margin-top:12px"><h3>Match your columns</h3><p class="hint" style="color:var(--muted);margin:0 0 12px">We matched what we could. Change any that look wrong.</p><div class="mg">'+FIELDS.map(function(f){return'<div><label for="m-'+f[0]+'" class="hint" style="color:var(--muted)">'+f[1]+'</label><select id="m-'+f[0]+'" data-f="'+f[0]+'"><option value="-1">Not in my file</option>'+S.hdr.map(function(x,i){return'<option value="'+i+'"'+(S.map[f[0]]==i?' selected':'')+'>'+esc(x||'(blank)')+'</option>'}).join('')+'</select></div>'}).join('')+'</div><div class="row" style="justify-content:flex-start;gap:10px;margin-top:16px"><button class="fc" data-a="back" type="button">Start over</button><button class="add" data-a="check" type="button">Check my data</button></div></div>'}
+else if(S.step==3){var c=S.res.c,n=pick().length;h+='<div class="kpis"><div class="kpi"><b>'+S.res.items.length+'</b><span>Rows</span></div><div class="kpi"><b>'+c.ok+'</b><span>Ready</span></div><div class="kpi"><b>'+c.warn+'</b><span>Warnings</span></div><div class="kpi"><b>'+c.err+'</b><span>Errors (not imported)</span></div><div class="kpi"><b>'+c.dup+'</b><span>Duplicates</span></div></div>';
+h+='<div class="box2" style="margin-top:12px"><h3>Review</h3><div style="display:grid;gap:8px;margin-bottom:12px"><label><input type="checkbox" id="o-dups"'+(S.opt.dups?' checked':'')+'> Skip duplicates</label><label><input type="checkbox" id="o-warn"'+(S.opt.warn?' checked':'')+'> Import rows with warnings (they are flagged for review)</label></div><div class="scr" style="max-height:380px;overflow:auto"><table class="dt"><thead><tr><th>Row</th><th>Shipment</th><th>Customer</th><th>Status</th><th>Result</th></tr></thead><tbody>'+S.res.items.slice(0,200).map(function(x){return'<tr class="'+x.cls+'"><td>'+x.n+'</td><td>'+esc(x.o.ref)+'</td><td>'+esc(x.o.cust)+'</td><td>'+esc(x.o.status)+'</td><td>'+esc(x.cls=='ok'?'Ready':(x.dup?'Duplicate. ':'')+x.er.concat(x.wa).join(', '))+'</td></tr>'}).join('')+'</tbody></table></div>'+(S.res.items.length>200?'<p class="hint" style="color:var(--muted)">Showing the first 200 of '+S.res.items.length+' rows. All rows are checked.</p>':'')+'<div class="row" style="justify-content:flex-start;gap:10px;margin-top:16px"><button class="fc" data-a="map" type="button">Back</button><button class="add" data-a="go" type="button"'+(n?'':' disabled')+'>Import '+n+' shipment'+(n==1?'':'s')+'</button></div></div>'}
+else{var d=S.done;h+='<div class="box2" role="status"><h3>Import complete</h3><div class="kpis"><div class="kpi"><b>'+d.added+'</b><span>Added</span></div><div class="kpi"><b>'+d.dup+'</b><span>Duplicates skipped</span></div><div class="kpi"><b>'+d.err+'</b><span>Errors skipped</span></div><div class="kpi"><b>'+d.skippedWarn+'</b><span>Warnings skipped</span></div></div><p class="hint" style="color:var(--muted)">Your existing shipments were kept. Imported rows with warnings are marked for review in Shipments.</p><div class="row" style="justify-content:flex-start;gap:10px"><button class="fc" data-a="undo" type="button">Undo this import</button><button class="add" data-a="back" type="button">Import another file</button></div></div>'}
+return h}
+function exp(){return'<div class="box2"><h3>Choose what to export</h3><div class="mg"><div><label for="xt" class="hint" style="color:var(--muted)">Type</label><select id="xt">'+opts(['All','Import','Export'],X.t)+'</select></div><div><label for="xs" class="hint" style="color:var(--muted)">Status</label><select id="xs">'+opts(['All','Ordered','Documentation','Customs','In transit','Out for Delivery','Delivered','Held'],X.s)+'</select></div><div><label for="xq" class="hint" style="color:var(--muted)">Search</label><input type="text" id="xq" value="'+esc(X.q)+'" placeholder="ID, customer, cargo, port"></div><div><label for="xf" class="hint" style="color:var(--muted)">File format</label><select id="xf"><option value="csv"'+(X.fmt=='csv'?' selected':'')+'>CSV</option><option value="xlsx"'+(X.fmt=='xlsx'?' selected':'')+'>Excel (.xlsx)</option></select></div></div><div id="xl"></div></div>'}
+function upd(){var el=$('xl');if(!el)return;var L=F(),k=P.rows().filter(function(r){return X.sel[r.ref]}).length;
+el.innerHTML='<div class="row" style="justify-content:flex-start;gap:10px;margin:16px 0"><button class="add" data-a="all" type="button">Export all ('+P.rows().length+')</button><button class="fc" data-a="flt" type="button">Export filtered ('+L.length+')</button><button class="fc" data-a="sel" type="button">Export selected ('+k+')</button><button class="fc" data-a="rep" type="button">Download summary report</button></div><div class="scr" style="max-height:340px;overflow:auto"><table class="dt"><thead><tr><th><input type="checkbox" id="xa" aria-label="Select all shown"></th><th>Shipment</th><th>Customer</th><th>Type</th><th>Status</th><th>ETA</th></tr></thead><tbody>'+L.slice(0,200).map(function(r){return'<tr><td><input type="checkbox" data-r="'+esc(r.ref)+'" aria-label="Select '+esc(r.ref)+'"'+(X.sel[r.ref]?' checked':'')+'></td><td>'+esc(r.ref)+'</td><td>'+esc(r.cust)+'</td><td>'+esc(r.type)+'</td><td>'+esc(r.status)+'</td><td>'+esc(r.eta||'—')+'</td></tr>'}).join('')+'</tbody></table></div>'+(L.length>200?'<p class="hint" style="color:var(--muted)">Showing 200 of '+L.length+'. Export filtered includes all of them.</p>':'')}
+function render(){var el=$('dcw');if(!el)return;el.innerHTML='<div class="chips" style="margin:22px 0">'+[['imp','Import'],['exp','Export']].map(function(t){return'<button class="fc'+(S.tab==t[0]?' on':'')+'" data-tab="'+t[0]+'" type="button">'+t[1]+'</button>'}).join('')+'</div>'+(S.msg?'<p role="alert" style="color:#e0762b;margin:0 0 14px">'+esc(S.msg)+'</p>':'')+(S.tab=='imp'?imp():exp());if(S.tab=='exp')upd()}
+document.addEventListener('click',function(e){var dv=$('dv');if(!dv||!dv.contains(e.target))return;var b=e.target.closest('button');if(!b)return;var a=b.dataset.a;
+if(b.dataset.tab){S.tab=b.dataset.tab;S.msg='';return render()}
+if(a=='sample'){try{load(P.parse(P.MESSY))}catch(x){S.msg=String(x)}return render()}
+if(a=='back'){S.step=1;S.msg='';return render()}if(a=='map'){S.step=2;return render()}
+if(a=='check'){if(S.map.cust<0){S.msg='Match the Customer column first. It is required.';return render()}S.msg='';validate();return render()}
+if(a=='go'){doImport();return render()}if(a=='undo'){undo();return render()}
+if(a=='all')return out(P.rows(),'all-shipments');if(a=='flt')return out(F(),'filtered-shipments');if(a=='rep')return out([],'report',true);
+if(a=='sel')return out(P.rows().filter(function(r){return X.sel[r.ref]}),'selected-shipments')});
+document.addEventListener('change',function(e){var t=e.target,dv=$('dv');if(!dv||!dv.contains(t))return;
+if(t.id=='dcf'&&t.files[0]){readFile(t.files[0]).then(load).then(render,function(m){S.msg=String(m);render()});return}
+if(t.dataset&&t.dataset.f){S.map[t.dataset.f]=+t.value;return}
+if(t.id=='o-dups'){S.opt.dups=t.checked;return render()}if(t.id=='o-warn'){S.opt.warn=t.checked;return render()}
+if(t.id=='xt'){X.t=t.value;return upd()}if(t.id=='xs'){X.s=t.value;return upd()}if(t.id=='xf'){X.fmt=t.value;return}
+if(t.id=='xa'){F().slice(0,200).forEach(function(r){X.sel[r.ref]=t.checked});return upd()}
+if(t.dataset&&t.dataset.r){X.sel[t.dataset.r]=t.checked;return upd()}});
+document.addEventListener('input',function(e){if(e.target.id=='xq'){X.q=e.target.value;upd()}});
+window.PLdc=render;window.PLdc._T={S:S,X:X,load:load,validate:validate,doImport:doImport,undo:undo,csv:csv,tab:tab,summary:summary,pick:pick};
+if(location.hash=='#data')render();
+})();
+</script>
+<script>(function(){
+var P=window.PLs;if(!P)return;var $=function(i){return document.getElementById(i)},esc=P.esc,T='All';
+var STS=['Ordered','Documentation','Customs','In transit','Out for Delivery','Delivered','Held'],REGS=Object.keys(P.PORTS).map(function(k){return P.PORTS[k]}).concat(['Unassigned']);
+function trucks(){return window.PL?window.PL.trucks():[]}
+function cls(o){return o.status=='Delivered'?(o.delay>0?'late':'ontime'):(o.status=='Held'||P.late(o)>0?'overdue':'open')}
+function metrics(){var R=P.rows().filter(function(r){return T=='All'||r.type==T}),m={total:R.length,imports:0,exports:0,active:0,delivered:0,delayed:0,held:0,ontime:null,util:null,status:{},monthly:[],region:{},undated:0},del=0,ok=0;
+STS.forEach(function(s){m.status[s]=0});REGS.forEach(function(r){m.region[r]={ontime:0,late:0,open:0,overdue:0,n:0}});
+var d=new Date(P.today+'T00:00:00'),mk={};for(var k=5;k>=0;k--){var x=new Date(d.getFullYear(),d.getMonth()-k,1),key=x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2),e={key:key,label:x.toLocaleString('en',{month:'short'})+(x.getMonth()==0||k==5?' '+String(x.getFullYear()).slice(2):''),imp:0,exp:0};m.monthly.push(e);mk[key]=e}
+R.forEach(function(o){if(o.type=='Import')m.imports++;else m.exports++;if(o.status=='Delivered'){m.delivered++;del++;if(!(o.delay>0))ok++}else m.active++;if(o.status=='Held')m.held++;if(o.status!='Delivered'&&P.late(o)>0)m.delayed++;
+if(m.status[o.status]!=null)m.status[o.status]++;var rg=m.region[o.region]||m.region.Unassigned,c=cls(o);rg[c]++;rg.n++;
+if(!o.eta)m.undated++;else{var e=mk[o.eta.slice(0,7)];if(e){if(o.type=='Import')e.imp++;else e.exp++}}});
+if(del)m.ontime=Math.round(ok/del*100);var tr=trucks(),mt=tr.filter(function(t){return t.status=='Maintenance'}).length,iu=tr.filter(function(t){return t.status=='In use'}).length;if(tr.length-mt>0)m.util=Math.round(iu/(tr.length-mt)*100);return m}
+function nice(v){var s=v<=5?5:v<=10?10:Math.ceil(v/10)*10;return s}
+function monthly(m){var W=640,H=250,L=34,B=30,Tp=12,mx=nice(Math.max.apply(null,m.monthly.map(function(e){return Math.max(e.imp,e.exp)}).concat([1]))),ch=H-B-Tp,gw=(W-L-10)/6,s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Monthly imports and exports for the last 6 months">';
+for(var i=0;i<=4;i++){var y=Tp+ch-ch*i/4;s+='<line x1="'+L+'" x2="'+(W-6)+'" y1="'+y+'" y2="'+y+'" style="stroke:var(--line)"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end" style="fill:var(--muted);font-size:11px">'+Math.round(mx*i/4*10)/10+'</text>'}
+m.monthly.forEach(function(e,i){var x=L+gw*i+gw*.14,bw=gw*.34;[['imp','Imports','var(--accent)'],['exp','Exports','#3d9ad1']].forEach(function(t,j){var v=e[t[0]],h=ch*v/mx;s+='<rect class="bar" x="'+(x+j*(bw+3))+'" y="'+(Tp+ch-h)+'" width="'+bw+'" height="'+Math.max(h,v?2:0)+'" rx="3" tabindex="0" data-tip="'+esc(e.label+': '+v+' '+t[1].toLowerCase())+'" aria-label="'+esc(e.label+': '+v+' '+t[1].toLowerCase())+'" style="fill:'+t[2]+'"/>'});
+s+='<text x="'+(L+gw*i+gw/2)+'" y="'+(H-10)+'" text-anchor="middle" style="fill:var(--muted);font-size:11px">'+esc(e.label)+'</text>'});
+return s+'</svg><div class="leg"><span><i style="background:var(--accent)"></i>Imports</span><span><i style="background:#3d9ad1"></i>Exports</span></div>'}
+function donut(m){var tot=m.total,C=2*Math.PI*78,off=0,s='<svg viewBox="0 0 220 220" role="img" aria-label="Shipments by status" style="max-width:240px;margin:0 auto;display:block"><circle cx="110" cy="110" r="78" fill="none" style="stroke:var(--line)" stroke-width="28"/>';
+if(tot)STS.forEach(function(st){var n=m.status[st];if(!n)return;var len=C*n/tot;s+='<circle class="seg" cx="110" cy="110" r="78" fill="none" stroke-width="28" stroke-dasharray="'+len+' '+(C-len)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 110 110)" tabindex="0" role="button" data-st="'+esc(st)+'" data-tip="'+esc(st+': '+n+' ('+Math.round(n/tot*100)+'%). Click to view')+'" aria-label="'+esc(st+': '+n+'. Open in Shipments')+'" style="stroke:'+P.SC[st]+'"/>';off+=len});
+s+='<text x="110" y="108" text-anchor="middle" style="fill:var(--ink);font:700 30px Plus Jakarta Sans,sans-serif">'+tot+'</text><text x="110" y="128" text-anchor="middle" style="fill:var(--muted);font-size:12px">shipments</text></svg><div class="leg" style="justify-content:center">'+STS.map(function(st){return'<button class="lg" data-st="'+esc(st)+'" type="button" data-tip="'+esc('View '+st+' shipments')+'"><i style="background:'+P.SC[st]+'"></i>'+esc(st)+' '+m.status[st]+'</button>'}).join('')+'</div>';return s}
+function region(m){var mx=Math.max.apply(null,REGS.map(function(r){return m.region[r].n}).concat([1])),C={ontime:['On time','#2fbf6a'],late:['Delivered late','#f2b61b'],open:['In progress','#3d9ad1'],overdue:['Overdue or held','#e0600f']};
+var s='<div class="rg">'+REGS.filter(function(r){return m.region[r].n||r!='Unassigned'}).map(function(r){var g=m.region[r],del=g.ontime+g.late,pc=del?Math.round(g.ontime/del*100)+'%':'—';
+return'<div class="rgr"><span>'+esc(r)+'</span><div class="rgb" style="width:'+(g.n/mx*100)+'%">'+Object.keys(C).map(function(k){return g[k]?'<i tabindex="0" style="flex:'+g[k]+';background:'+C[k][1]+'" data-tip="'+esc(r+': '+g[k]+' '+C[k][0].toLowerCase())+'" aria-label="'+esc(r+': '+g[k]+' '+C[k][0].toLowerCase())+'"></i>':''}).join('')+'</div><b title="Delivered on time">'+pc+'</b><small>'+g.n+' total</small></div>'}).join('')+'</div><div class="leg">'+Object.keys(C).map(function(k){return'<span><i style="background:'+C[k][1]+'"></i>'+C[k][0]+'</span>'}).join('')+'<span>Right column: on-time delivery %</span></div>';return s}
+function demo(){if(P.rows().some(function(r){return/^DEMO-/.test(r.ref)}))return;var cs=['Asha Textiles','Kumar Pharma','Vega Auto Parts','Greenleaf Foods','Orion Steel','Meera Exports','Bluewave Chemicals'],po=['JNPT','Mundra','Chennai','Kolkata','Delhi ICD'],cg=['Cotton fabric','Vaccines','Engine parts','Frozen vegetables','Steel coils','Granite slabs','Solvents'],hs=['520811','300220','840991','071080','721070','680221','290511'],tt=['Container truck','Refrigerated','Box truck','Refrigerated','Flatbed','Flatbed','Tanker'],out=[];
+for(var i=0;i<24;i++){var im=i%2==0,k=i%7;out.push(P.mk(['DEMO-'+(100+i),cs[k],im?'Import':'Export',im?'Overseas':'India',im?'India':'Overseas',po[(i*3)%5],cg[k],hs[k],tt[k],-(14+i*7+(i%3)*2),'Delivered',i%5==0?3:i%7==0?1:0]))}
+P.setRows(out.concat(P.rows()))}
+function render(){var el=$('dbw');if(!el)return;try{var m=metrics(),hasDemo=P.rows().some(function(r){return/^DEMO-/.test(r.ref)});
+var K=[['Total shipments',m.total],['Imports',m.imports],['Exports',m.exports],['Active',m.active],['Delivered',m.delivered],['Delayed',m.delayed,'Open and past their ETA'],['Held',m.held],['On-time delivery',m.ontime==null?'—':m.ontime+'%','Delivered on or before the ETA'],['Fleet utilisation',m.util==null?'—':m.util+'%','Trucks in use, excluding those in maintenance']];
+var h='<div class="chips" style="margin:20px 0" role="group" aria-label="Show">'+['All','Import','Export'].map(function(t){return'<button class="fc'+(T==t?' on':'')+'" data-t="'+t+'" type="button">'+(t=='All'?'All shipments':t+'s')+'</button>'}).join('')+'</div>';
+if(!m.total)h+='<div class="box2" role="status"><h3>No shipments yet</h3><p class="hint" style="color:var(--muted);margin:0">Add shipments in the Data centre to see your dashboard.</p></div>';
+else{h+='<div class="kpis kp9">'+K.map(function(k){return'<div class="kpi"'+(k[2]?' title="'+esc(k[2])+'"':'')+'><b>'+k[1]+'</b><span>'+k[0]+'</span></div>'}).join('')+'</div>';
+h+='<div class="dg"><div class="box2 w2"><h3>Imports and exports by month</h3>'+monthly(m)+(m.undated?'<p class="hint" style="color:var(--muted)">'+m.undated+' shipment'+(m.undated>1?'s have':' has')+' no date and is not charted.</p>':'')+'</div><div class="box2"><h3>Shipment status</h3>'+donut(m)+'</div></div><div class="box2" style="margin-top:12px"><h3>Regional performance</h3>'+region(m)+'</div>'}
+h+='<p class="hint" style="color:var(--muted);margin-top:16px">Every figure is calculated from your shipments and fleet. '+(hasDemo?'Demo history is included.':'<button class="fc" id="dd-demo" type="button">Add 24 demo shipments (past 6 months)</button> to see the charts with more data.')+'</p><div id="dtip" class="dtip" role="tooltip" hidden></div>';var pendingPickups = rows.filter(function(r){ return r.type === 'Import' && (!r.truckId || r.status === 'Ordered'); });
+var pickupPanel = '';
+if (pendingPickups.length) {
+  pickupPanel = '<div class="box2" style="margin-bottom:14px;border-left:4px solid #2fc1b4"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:16px">🚢 Pending Pickup Requests from Fortline (' + pendingPickups.length + ')</h3><span class="pill ok">Automated Inbound</span></div><div class="scr" style="margin-top:10px">' +
+  pendingPickups.map(function(p){
+    return '<div class="row" style="justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><div><b>' + esc(p.ref) + '</b> (' + esc(p.cust) + ') · Container: ' + esc(p.cargo) + '<br><span class="hint">' + esc(p.origin) + ' → ' + esc(p.dest) + '</span></div><button class="add fc" data-assign-auto="' + esc(p.ref) + '" type="button">⚡ Assign Truck</button></div>';
+  }).join('') + '</div></div>';
+}
+h = pickupPanel + h;
+el.innerHTML=h}catch(e){el.innerHTML='<div class="box2" role="alert"><h3>The dashboard could not be drawn</h3><p class="hint" style="color:var(--muted)">Reload the page. Your data is safe.</p></div>'}}
+function tip(e,on){var t=$('dtip');if(!t)return;var n=e.target.closest&&e.target.closest('[data-tip]');if(!on||!n){t.hidden=true;return}t.textContent=n.dataset.tip;t.hidden=false;var b=$('bv').getBoundingClientRect(),x=(e.clientX!=null&&e.clientX?e.clientX:n.getBoundingClientRect().left+10)-b.left,y=(e.clientY!=null&&e.clientY?e.clientY:n.getBoundingClientRect().top)-b.top;t.style.left=Math.min(Math.max(x+12,0),b.width-170)+'px';t.style.top=(y-38)+'px'}
+['mouseover','mousemove','focusin'].forEach(function(ev){document.addEventListener(ev,function(e){if($('bv')&&!$('bv').hidden)tip(e,true)})});['mouseout','focusout'].forEach(function(ev){document.addEventListener(ev,function(e){tip(e,false)})});
+document.addEventListener('click',function(e){var bv=$('bv');if(!bv||!bv.contains(e.target))return;var t=e.target.closest('[data-t]');if(t){T=t.dataset.t;return render()}
+var s=e.target.closest('[data-st]');if(s){P.setFilter(s.dataset.st,T);location.hash='#shipments';return}if(e.target.id=='dd-demo'){demo();render()}});
+document.addEventListener('keydown',function(e){if((e.key=='Enter'||e.key==' ')&&e.target.matches&&e.target.matches('.seg')){e.preventDefault();P.setFilter(e.target.dataset.st,T);location.hash='#shipments'}});
+window.PLdash=render;window.PLdash._T={metrics:metrics,demo:demo,setT:function(t){T=t}};if(location.hash=='#dashboard')render();
+})();
+</script>
+<script>(function(){
+var P=window.PLs;if(!P)return;var $=function(i){return document.getElementById(i)},esc=P.esc;
+var KINDS=['Commercial invoice','Packing list','Bill of lading','Certificate of origin','Customs document','Other'],MAXB=10*1048576,MAXN=25;
+var EXT={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',txt:'text/plain',csv:'text/csv',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
+var D={},store=null,avail=false,pend=null,pv=null;
+function idbStore(){return new Promise(function(res){try{var r=indexedDB.open('portline-docs',1);r.onupgradeneeded=function(){r.result.createObjectStore('d',{keyPath:'id'})};r.onerror=function(){res(null)};
+r.onsuccess=function(){var db=r.result;function tx(m,f){return new Promise(function(ok,no){try{var t=db.transaction('d',m),q=f(t.objectStore('d'));t.oncomplete=function(){ok(q&&q.result)};t.onerror=t.onabort=function(){no(t.error||new Error('storage error'))}}catch(e){no(e)}})}
+res({all:function(){return tx('readonly',function(s){return s.getAll()})},put:function(x){return tx('readwrite',function(s){return s.put(x)})},del:function(id){return tx('readwrite',function(s){return s.delete(id)})}})}}catch(e){res(null)}})}
+function index(a){D={};(a||[]).forEach(function(d){(D[d.ref]=D[d.ref]||[]).push(d)});Object.keys(D).forEach(function(k){D[k].sort(function(x,y){return y.added<x.added?-1:1})})}
+function init(){if(window.PLData&&!PLData.isDemo()){avail=true;D=PLData.getDocsIndex()||{};return Promise.resolve()}return idbStore().then(function(s){store=s;avail=!!s;return s?s.all():[]}).then(function(a){index(a)},function(){avail=false})}
+function list(ref){return D[ref]||[]}
+function req(o){var b=o.type=='Import'?['Commercial invoice','Packing list','Bill of lading']:['Commercial invoice','Packing list','Certificate of origin'];if(['Customs','In transit','Out for Delivery','Delivered','Held'].indexOf(o.status)>-1)b=b.concat(['Customs document']);return b}
+function missingAll(o){var h={};list(o.ref).forEach(function(d){h[d.kind]=1});return req(o).filter(function(k){return!h[k]})}
+function due(o){return['Documentation','Customs','In transit','Out for Delivery','Held'].indexOf(o.status)>-1}
+function missing(o){return due(o)?missingAll(o):[]}
+function pill(o){var r=req(o),m=missingAll(o),have=r.length-m.length,c=!m.length?'#2fbf6a':due(o)?'#e0762b':'var(--muted)';return'<small style="display:block;color:'+c+'">Docs '+have+'/'+r.length+'</small>'}
+function clean(n){n=String(n||'file').split(/[\\/]/).pop().replace(/[\u0000-\u001f<>:"|?*]/g,'_').trim();if(n.length>120){var e=n.lastIndexOf('.');n=n.slice(0,100)+(e>-1?n.slice(e):'')}return n||'file'}
+function sniff(buf,ext){var b=new Uint8Array(buf),s=function(i,n){var r='';for(var k=i;k<i+n&&k<b.length;k++)r+=String.fromCharCode(b[k]);return r};
+if(ext=='pdf')return s(0,4)=='%PDF';if(ext=='png')return b[0]==0x89&&s(1,3)=='PNG';if(ext=='jpg'||ext=='jpeg')return b[0]==0xFF&&b[1]==0xD8&&b[2]==0xFF;if(ext=='webp')return s(0,4)=='RIFF'&&s(8,4)=='WEBP';if(ext=='xlsx'||ext=='docx')return s(0,2)=='PK';
+if(ext=='txt'||ext=='csv'){for(var i=0;i<Math.min(b.length,1024);i++)if(b[i]==0)return false;return true}return false}
+function fmt(n){return n<1024?n+' B':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1)+' MB'}
+async function addDoc(ref,kind,f){if(!avail)return{ok:0,msg:'Document storage is not available in this browser.'};if(KINDS.indexOf(kind)<0)return{ok:0,msg:'Choose a document type.'};if(!f)return{ok:0,msg:'Choose a file to upload.'};
+var name=clean(f.name),ext=(name.split('.').pop()||'').toLowerCase();if(!EXT[ext])return{ok:0,msg:'This file type is not allowed. Use PDF, PNG, JPG, WEBP, TXT, CSV, XLSX or DOCX.'};
+if(!f.size)return{ok:0,msg:'The file is empty.'};if(f.size>MAXB)return{ok:0,msg:'The file is larger than 10 MB ('+fmt(f.size)+').'};if(list(ref).length>=MAXN)return{ok:0,msg:'This shipment already has '+MAXN+' documents.'};
+if(list(ref).some(function(d){return d.name==name&&d.size==f.size&&d.kind==kind}))return{ok:0,msg:'This file is already attached as '+kind+'.'};
+try{var ok=sniff(await f.slice(0,1024).arrayBuffer(),ext);if(!ok)return{ok:0,msg:'The file contents do not match a .'+ext+' file, so it was rejected.'}}catch(e){return{ok:0,msg:'The file could not be read.'}}
+if(window.PLData&&!PLData.isDemo()){try{var saved=await PLData.uploadDoc(ref,kind,f);(D[ref]=D[ref]||[]).unshift(saved);P.log(ref,'Document added: '+kind+' ('+name+')');return{ok:1,msg:kind+' uploaded.'}}catch(e){return{ok:0,msg:(e&&e.message)||'The document could not be saved.'}}}
+var d={id:'doc'+Date.now()+Math.random().toString(36).slice(2,6),ref:ref,kind:kind,name:name,size:f.size,mime:EXT[ext],added:new Date().toISOString(),blob:f};
+try{await store.put(d)}catch(e){return{ok:0,msg:/quota/i.test(String(e&&(e.name||e.message)))?'Browser storage is full. Remove some documents and try again.':'The document could not be saved.'}}
+(D[ref]=D[ref]||[]).unshift(d);P.log(ref,'Document added: '+kind+' ('+name+')');return{ok:1,msg:kind+' uploaded.'}}
+async function rmDoc(id){var d=find(id);if(!d)return{ok:0,msg:'Document not found.'};if(window.PLData&&!PLData.isDemo()){try{await PLData.deleteDoc(id)}catch(e){return{ok:0,msg:(e&&e.message)||'The document could not be removed.'}}D[d.ref]=D[d.ref].filter(function(x){return x.id!=id});P.log(d.ref,'Document removed: '+d.kind+' ('+d.name+')');return{ok:1,msg:'Document removed.'}}try{await store.del(id)}catch(e){return{ok:0,msg:'The document could not be removed.'}}D[d.ref]=D[d.ref].filter(function(x){return x.id!=id});P.log(d.ref,'Document removed: '+d.kind+' ('+d.name+')');return{ok:1,msg:'Document removed.'}}
+function find(id){var r=null;Object.keys(D).forEach(function(k){D[k].forEach(function(d){if(d.id==id)r=d})});return r}
+function section(o){var h='<h4 class="dh">Documents</h4>';if(!avail)return h+'<p class="hint">Document storage is not available in this browser, so files cannot be attached here.</p>';
+var r=req(o),m=missingAll(o);h+='<p class="hint" style="margin:0 0 6px">Required for this '+o.type.toLowerCase()+': '+esc(r.join(', '))+'.'+(due(o)&&m.length?' <b style="color:#f2762b">'+m.length+' missing.</b>':'')+'</p>';
+KINDS.forEach(function(k){var L=list(o.ref).filter(function(d){return d.kind==k}),need=r.indexOf(k)>-1,bd=L.length?'<span class="bd" style="background:rgba(47,191,106,.18);color:#5de68f">Uploaded '+L.length+'</span>':need?'<span class="bd" style="background:'+(due(o)?'rgba(224,118,43,.2);color:#f2762b':'rgba(140,150,160,.2);color:#a9b8b8')+'">'+(due(o)?'Missing':'Needed')+'</span>':'<span class="bd" style="background:rgba(140,150,160,.15);color:#8fa3a3">Optional</span>';
+h+='<div class="dk"><div><b>'+k+'</b>'+L.map(function(d){return'<div class="df"><span>'+esc(d.name)+' <small style="color:#8fa3a3">'+fmt(d.size)+'</small></span><span><button class="b2" data-dp="'+esc(d.id)+'" type="button" aria-label="Preview '+esc(d.name)+'">Preview</button> <button class="b2" data-dd="'+esc(d.id)+'" type="button" aria-label="Download '+esc(d.name)+'">Download</button> <button class="b2" data-dr="'+esc(d.id)+'" data-ref="'+esc(o.ref)+'" type="button" aria-label="Remove '+esc(d.name)+'">'+(pend==d.id?'Confirm remove':'Remove')+'</button></span></div>'}).join('')+'</div>'+bd+'</div>'});
+h+='<div class="row" style="align-items:flex-end;justify-content:flex-start;gap:10px;margin-top:12px"><div style="flex:1;min-width:150px"><label for="d-dk">Document type</label><select id="d-dk">'+KINDS.map(function(k){return'<option>'+k+'</option>'}).join('')+'</select></div><div style="flex:2;min-width:200px"><label for="d-df">File (PDF, image, TXT, CSV, XLSX, DOCX, up to 10 MB)</label><input id="d-df" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.xlsx,.docx"></div><button class="add" data-du="'+esc(o.ref)+'" type="button">Upload</button></div>';return h}
+function refresh(ref,m){var pn=$('sdp')&&$('sdp').querySelector('.pn'),sc=pn?pn.scrollTop:0;P._D.detail(ref,m.msg,!m.ok);var p2=$('sdp').querySelector('.pn');if(p2)p2.scrollTop=sc}
+function dlp(){if(window.claude&&claude.use)return claude.use('downloads');return Promise.resolve({save:function(r){var b=r.data instanceof Blob?r.data:new Blob([r.data]),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=r.filename;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},1500);return Promise.resolve()}})}
+async function download(d){var dl=await dlp();if(!dl)return{ok:0,msg:'Downloads are not available in this view.'};try{var blob=d.blob||(window.PLData&&!PLData.isDemo()?await PLData.downloadDoc(d.id):null);if(!blob)return{ok:0,msg:'File unavailable.'};await dl.save({filename:d.name,data:blob});return{ok:1,msg:'Download started.'}}catch(e){return{ok:0,msg:e&&e.code=='declined'?'Download cancelled.':'The file could not be saved.'}}}
+function closePv(){var el=$('dpv');if(el){el.hidden=true;el.innerHTML=''}if(pv){URL.revokeObjectURL(pv);pv=null}}
+async function preview(d){var el=$('dpv');if(!el){el=document.createElement('div');el.id='dpv';el.className='ov';el.hidden=true;document.body.appendChild(el)}closePv();var blob=d.blob||(window.PLData&&!PLData.isDemo()?await PLData.downloadDoc(d.id):null);if(!blob)return;var ext=d.name.split('.').pop().toLowerCase(),body;
+if(/^(png|jpg|jpeg|webp)$/.test(ext)){pv=URL.createObjectURL(blob);body='<img class="pvi" alt="'+esc(d.name)+'" src="'+pv+'">'}
+else if(ext=='pdf'){pv=URL.createObjectURL(blob);body='<iframe class="pvf" title="'+esc(d.name)+'" src="'+pv+'"></iframe><p class="hint">If the preview is blank in this view, use Download.</p>'}
+else if(/^(txt|csv)$/.test(ext)){var t=await blob.text();body='<pre class="pvt">'+esc(t.slice(0,20000))+(t.length>20000?'\n… (first 20,000 characters shown)':'')+'</pre>'}
+else body='<p class="hint">Preview is not available for .'+esc(ext)+' files. Use Download to open it.</p>';
+el.innerHTML='<div class="pn" role="dialog" aria-modal="true" aria-label="Preview of '+esc(d.name)+'"><div class="row"><div><h3>'+esc(d.name)+'</h3><span class="hint">'+esc(d.kind)+' · '+fmt(d.size)+' · '+esc(d.ref)+'</span></div><div><button class="b2" data-dd="'+esc(d.id)+'" type="button">Download</button> <button class="b2" id="dpv-x" type="button">Close</button></div></div><div class="stage" style="height:auto;display:block;padding:12px;text-align:center">'+body+'</div></div>';el.hidden=false;var x=$('dpv-x');if(x)x.focus()}
+document.addEventListener('click',async function(e){var t=e.target;if(t.id=='dpv-x'||t.id=='dpv'){closePv();return}var b=t.closest&&t.closest('[data-dp],[data-dd],[data-dr],[data-du]');if(!b)return;
+if(b.dataset.dp){var d=find(b.dataset.dp);if(d)preview(d);return}
+if(b.dataset.dd){var d2=find(b.dataset.dd),r=d2?await download(d2):{ok:0,msg:'Document not found.'};if(!r.ok||!$('dpv').hidden){/* show errors in panel */}if(!r.ok&&d2&&$('sdp')&&!$('sdp').hidden)refresh(d2.ref,r);return}
+if(b.dataset.dr){var id=b.dataset.dr;if(pend!=id){pend=id;refresh(b.dataset.ref,{ok:1,msg:'Click Remove again to delete this document.'});return}pend=null;refresh(b.dataset.ref,await rmDoc(id));return}
+if(b.dataset.du){pend=null;var ref=b.dataset.du,f=$('d-df')&&$('d-df').files[0];refresh(ref,await addDoc(ref,$('d-dk').value,f))}});
+document.addEventListener('keydown',function(e){if(e.key=='Escape'&&$('dpv')&&!$('dpv').hidden){e.stopPropagation();closePv()}},true);
+window.PLdocs={section:section,missing:missing,pill:pill,list:list,req:req,init:init};window.PLdocs._T={addDoc:addDoc,rmDoc:rmDoc,missingAll:missingAll,clean:clean,sniff:sniff,setStore:function(s){store=s;avail=!!s;D={}},KINDS:KINDS};
+init().then(function(){if(P.render)P.render()});
+})();
+</script>
+<script>(function(){
+var $=function(i){return document.getElementById(i)},live=document.createElement('div');live.setAttribute('aria-live','polite');live.className='vh';document.body.appendChild(live);
+var NAMES={'':'Home','#home':'Home','#dashboard':'Dashboard','#shipments':'Shipments','#data':'Data centre','#fleet':'Fleet and vehicles','#driver':'Driver mode'},first=true;
+function view(){var a=['hm','bv','sv','dv','fv','drv'].map($).filter(function(e){return e&&!e.hidden});return a[0]}
+function focusHead(){var v=view(),h=v&&v.querySelector('h2');if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:false})}}
+function nav(){var h=location.hash;live.textContent='';setTimeout(function(){live.textContent=(NAMES[h]||'Page')+' page'},60);
+[['t1','#home'],['t3','#shipments'],['t4','#data'],['t5','#dashboard']].forEach(function(p){var e=$(p[0]);if(e){if(e.className.indexOf('on')>-1)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current')}});
+var t2=$('t2');if(t2){t2.setAttribute('aria-haspopup','true');if(t2.className.indexOf('on')>-1)t2.setAttribute('aria-current','page');else t2.removeAttribute('aria-current')}
+if(!first&&h!='')focusHead();first=false}
+addEventListener('hashchange',function(){setTimeout(nav,0)});setTimeout(nav,50);
+$('skip').addEventListener('click',function(e){e.preventDefault();focusHead()});
+// pressed state for filter buttons
+var pr=null;function press(){pr=null;[].forEach.call(document.querySelectorAll('.fc,.chip'),function(b){b.setAttribute('aria-pressed',b.classList.contains('on')?'true':'false')})}
+// overlays: focus in, trap, restore
+var last=null;document.addEventListener('focusin',function(e){if(!e.target.closest('.ov'))last=e.target});
+function topOv(){var a=[].filter.call(document.querySelectorAll('.ov'),function(o){return!o.hidden});return a[a.length-1]}
+var fx=null;function fix(){fx=null;var o=topOv();if(!o)return;var pn=o.querySelector('.pn');if(pn&&!pn.contains(document.activeElement)){pn.setAttribute('tabindex','-1');pn.focus({preventScroll:true})}}
+new MutationObserver(function(ms){if(!pr)pr=requestAnimationFrame(press);if(!fx)fx=requestAnimationFrame(fix);ms.forEach(function(m){if(m.type=='attributes'&&m.target.classList&&m.target.classList.contains('ov')&&m.target.hidden&&last&&document.contains(last)&&!topOv())last.focus({preventScroll:true})})}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class']});
+document.addEventListener('keydown',function(e){var o=topOv();if(!o)return;
+if(e.key=='Escape'&&o.id=='ov'){var x=o.querySelector('#x');if(x)x.click();return}
+if(e.key!='Tab')return;var f=[].filter.call(o.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'),function(n){return n.offsetParent!==null||n===document.activeElement});if(!f.length)return;
+var a=f[0],z=f[f.length-1];if(e.shiftKey&&(document.activeElement===a||!o.contains(document.activeElement))){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
+press();
+// friendly error handling
+var tc=0,tt=null;function toast(msg){if(!msg&&tc++>2)return;var t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','alert');document.body.appendChild(t)}t.textContent=msg||'Something went wrong. Your saved data is safe. If it keeps happening, reload the page.';t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true},8000)}
+window.PLToast=toast;
+addEventListener('error',function(e){if(e&&/ResizeObserver/.test(e.message||''))return;toast()});addEventListener('unhandledrejection',function(){toast()});
+// data adapter & auth boot
+function renderAuth(errMsg){var el=$('pl-auth');if(!el)return;el.innerHTML='<div class="pn" style="max-width:420px" role="dialog" aria-modal="true" aria-label="Sign in to Portline"><h3>Sign in to Portline</h3><p class="hint" style="margin:0 0 14px">Sign in with a demo account to connect to the PostgreSQL backend.</p>'+(errMsg?'<p role="alert" style="color:#f2762b;margin:0 0 10px">'+errMsg+'</p>':'')+'<form id="pl-lf"><label for="pl-em">Email</label><input id="pl-em" type="email" required value="ops@portline.demo"><label for="pl-pw">Password</label><input id="pl-pw" type="password" required value="OpsDemo!2026"><div class="row" style="margin-top:14px;justify-content:flex-start;gap:10px"><button class="add" type="submit">Sign in</button><button class="b2" type="button" data-demo="admin@portline.demo:AdminDemo!2026">Admin</button><button class="b2" type="button" data-demo="viewer@portline.demo:ViewerDemo!2026">Viewer</button></div></form></div>';el.hidden=false;
+var lf=$('pl-lf');if(lf)lf.onsubmit=async function(e){e.preventDefault();try{await PLData.login($('pl-em').value.trim(),$('pl-pw').value);el.hidden=true;el.innerHTML='';applyAuthUI();reloadModules()}catch(ex){renderAuth((ex&&ex.message)||'Sign in failed.')}};
+el.querySelectorAll('[data-demo]').forEach(function(b){b.onclick=function(){var p=b.dataset.demo.split(':');$('pl-em').value=p[0];$('pl-pw').value=p[1]}})}
+function applyAuthUI(){if(!window.PLData)return;var m=$('pl-mode'),ab=$('pl-auth-btn');if(PLData.isDemo()){if(m)m.hidden=false;if(ab)ab.hidden=true;document.documentElement.removeAttribute('data-role');return}
+if(m)m.hidden=true;var u=PLData.user();if(u){document.documentElement.setAttribute('data-role',u.role);if(ab){ab.hidden=false;ab.textContent='Sign out ('+u.role+')';ab.onclick=function(){PLData.logout();applyAuthUI();renderAuth()}}}}
+function reloadModules(){if(window.PL&&PL._reload)PL._reload();if(window.PLdocs&&PLdocs.init)PLdocs.init();if(window.PLs&&PLs._reload)PLs._reload();if(window.PLdash)PLdash();if(window.PLdc)PLdc()}
+window.PLBoot=function(){if(!window.PLData)return;PLData.init().then(function(r){applyAuthUI();if(r&&r.needsLogin){renderAuth()}else if(!PLData.isDemo()){reloadModules()}}).catch(function(){renderAuth('Could not reach the backend API.')})};
+if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
+})();</script>
+<script>
+(function(){
+  var curJobRef = null;
+  var gpsWatching = false;
+  var watchId = null;
+  var lastCoords = null;
+  var gpsStatusText = "GPS Inactive";
+
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function getActiveJobs(){
+    var s = (window.PLs && PLs.rows && PLs.rows()) || [];
+    return s.filter(function(x){ return x.status !== 'Delivered'; });
+  }
+
+  function getJob(ref){
+    var s = (window.PLs && PLs.rows && PLs.rows()) || [];
+    return s.find(function(x){ return x.ref === ref || (x.job_ref && x.job_ref === ref); });
+  }
+
+  async function postEvent(jobRef, eventType, data){
+    var payload = {
+      event_type: eventType,
+      occurred_at: new Date().toISOString(),
+      location: lastCoords ? { lat: lastCoords.lat, lng: lastCoords.lng } : { lat: 19.9975, lng: 73.7898 },
+      data: data || {}
+    };
+    if (window.PLData && !PLData.isDemo()){
+      try {
+        await PLData.recordJobEvent(jobRef, payload);
+      } catch(e){
+        console.warn("Event dispatch to API:", e);
+      }
+    }
+    if (window.PLs && PLs.log){
+      PLs.log(jobRef, "Driver milestone: " + eventType);
+    }
+  }
+
+  function toggleGPS(){
+    if (gpsWatching){
+      if (watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
+      gpsWatching = false;
+      watchId = null;
+      gpsStatusText = "GPS Inactive";
+      renderDriverUI();
+      return;
+    }
+
+    if (!navigator.geolocation){
+      gpsWatching = true;
+      lastCoords = { lat: 19.9975, lng: 73.7898, simulated: true };
+      gpsStatusText = "GPS Simulated (19.9975° N, 73.7898° E)";
+      renderDriverUI();
+      return;
+    }
+
+    gpsWatching = true;
+    gpsStatusText = "Acquiring GPS fix...";
+    renderDriverUI();
+
+    watchId = navigator.geolocation.watchPosition(
+      function(pos){
+        lastCoords = {
+          lat: Number(pos.coords.latitude.toFixed(5)),
+          lng: Number(pos.coords.longitude.toFixed(5)),
+          simulated: false
+        };
+        gpsStatusText = "Live GPS: " + lastCoords.lat + "° N, " + lastCoords.lng + "° E";
+        if (curJobRef){
+          postEvent(curJobRef, "truck.departed_pickup", { location: lastCoords });
+        }
+        renderDriverUI();
+      },
+      function(err){
+        lastCoords = { lat: 19.9975, lng: 73.7898, simulated: true };
+        gpsStatusText = "GPS Simulated (Nashik-JNPT corridor: 19.9975, 73.7898)";
+        renderDriverUI();
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+    );
+  }
+
+  async function handleMilestone(stage){
+    if (!curJobRef) return;
+    var job = getJob(curJobRef);
+    if (!job) return;
+
+    var eventTypeMap = {
+      "reached_pickup": "truck.assigned",
+      "loaded": "truck.departed_pickup",
+      "departed": "truck.departed_pickup",
+      "port_gate": "container.gated_in_port",
+      "delivered": "delivery.completed"
+    };
+
+    var statusMap = {
+      "reached_pickup": "In transit",
+      "loaded": "In transit",
+      "departed": "In transit",
+      "port_gate": "Customs",
+      "delivered": "Delivered"
+    };
+
+    var evType = eventTypeMap[stage] || "road_leg.delayed";
+    var nextStatus = statusMap[stage] || job.status;
+
+    await postEvent(curJobRef, evType, {
+      stage: stage,
+      truck_id: job.truckId,
+      truck_name: job.truckName,
+      container_no: job.cargo
+    });
+
+    if (window.PLs && PLs.rows){
+      job.status = nextStatus;
+      if (nextStatus === 'Delivered') job.actual = new Date().toISOString().split('T')[0];
+      if (window.PLData && !PLData.isDemo()){
+        PLData.syncStatus(job.ref, nextStatus, "Driver updated stage to " + stage);
+      }
+      PLs.render();
+    }
+
+    renderDriverUI();
+  }
+
+  async function handlePodUpload(file){
+    if (!curJobRef || !file) return;
+    var job = getJob(curJobRef);
+    if (!job) return;
+
+    if (window.PLData && !PLData.isDemo()){
+      try {
+        await PLData.uploadDoc(job.ref, "Proof of delivery", file);
+      } catch(e){}
+    }
+    await postEvent(curJobRef, "pod.uploaded", {
+      filename: file.name,
+      size_bytes: file.size,
+      content_type: file.type
+    });
+    if (window.PLs && PLs.log){
+      PLs.log(job.ref, "POD uploaded: " + file.name);
+    }
+    alert("Proof of Delivery uploaded successfully: " + file.name);
+    renderDriverUI();
+  }
+
+  function renderDriverUI(){
+    var container = document.getElementById("drv-ui");
+    if (!container) return;
+
+    var jobs = getActiveJobs();
+    if (!jobs.length){
+      container.innerHTML = '<div class="box2"><p class="hint">No active assignments for on-the-road driver mode. Create or assign a shipment first.</p></div>';
+      return;
+    }
+
+    if (!curJobRef || !getJob(curJobRef)){
+      curJobRef = jobs[0].ref;
+    }
+    var job = getJob(curJobRef);
+
+    var stages = [
+      { id: "reached_pickup", label: "1. Reached Pickup", icon: "📍" },
+      { id: "loaded", label: "2. Cargo Loaded", icon: "📦" },
+      { id: "departed", label: "3. Departed Pickup", icon: "🚚" },
+      { id: "port_gate", label: "4. Reached Port Gate", icon: "⚓" },
+      { id: "delivered", label: "5. Delivered", icon: "✅" }
+    ];
+
+    var html = '';
+    html += '<div class="box2" style="margin-bottom:14px">';
+    html += '  <div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">';
+    html += '    <div style="flex:1;min-width:240px">';
+    html += '      <label for="drv-job-picker" style="font-weight:600">Select Active Job / Vehicle</label>';
+    html += '      <select id="drv-job-picker" style="font-size:16px;padding:8px 12px;width:100%;border-radius:6px;border:1px solid var(--border)">';
+    jobs.forEach(function(j){
+      html += '      <option value="' + esc(j.ref) + '"' + (j.ref === curJobRef ? ' selected' : '') + '>';
+      html += esc(j.ref) + ' · ' + esc(j.cust) + ' (' + esc(j.origin) + ' → ' + esc(j.dest) + ')';
+      html += '      </option>';
+    });
+    html += '      </select>';
+    html += '    </div>';
+    html += '    <div>';
+    html += '      <button type="button" class="fc' + (gpsWatching ? ' on' : '') + '" id="drv-gps-btn" style="padding:10px 16px;font-size:14px;border-radius:6px">';
+    html += '        📡 ' + (gpsWatching ? 'Stop GPS' : 'Share GPS Location');
+    html += '      </button>';
+    html += '    </div>';
+    html += '  </div>';
+    html += '  <div style="margin-top:8px;font-size:13px;color:var(--muted)">' + esc(gpsStatusText) + '</div>';
+    html += '</div>';
+
+    if (job){
+      html += '<div class="box2" style="margin-bottom:14px">';
+      html += '  <div class="row" style="justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px">';
+      html += '    <div>';
+      html += '      <h3 style="margin:0 0 4px;font-size:20px">' + esc(job.ref) + ' · ' + esc(job.cust) + '</h3>';
+      html += '      <div style="font-size:14px;color:var(--muted)">Route: <b>' + esc(job.origin) + '</b> → <b>' + esc(job.dest) + '</b> (via ' + esc(job.port) + ')</div>';
+      html += '    </div>';
+      html += '    <span class="pill ok" style="font-size:14px;padding:4px 10px">' + esc(job.status) + '</span>';
+      html += '  </div>';
+      html += '  <div class="mg" style="margin-bottom:14px">';
+      html += '    <div><span class="hint">Cargo</span><div style="font-weight:600">' + esc(job.cargo) + '</div></div>';
+      html += '    <div><span class="hint">Weight / Pkgs</span><div style="font-weight:600">' + esc(job.weight || '—') + ' kg / ' + esc(job.pkgs || '—') + ' pkgs</div></div>';
+      html += '    <div><span class="hint">Assigned Vehicle</span><div style="font-weight:600">' + esc(job.truckName || 'Unassigned') + '</div></div>';
+      html += '    <div><span class="hint">ETA</span><div style="font-weight:600">' + esc(job.eta || '—') + '</div></div>';
+      html += '  </div>';
+
+      html += '  <h4 style="margin:16px 0 8px;font-size:16px">Stage Milestone Transitions</h4>';
+      html += '  <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));gap:10px;margin-bottom:16px">';
+      stages.forEach(function(stg){
+        html += '    <button type="button" class="add drv-stage-btn" data-stage="' + stg.id + '" style="padding:14px 10px;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:8px">';
+        html += '      <span style="font-size:22px">' + stg.icon + '</span>';
+        html += '      <span>' + stg.label + '</span>';
+        html += '    </button>';
+      });
+      html += '  </div>';
+
+      html += '  <h4 style="margin:16px 0 8px;font-size:16px">Proof of Delivery (POD)</h4>';
+      html += '  <div class="row" style="gap:10px;align-items:center">';
+      html += '    <input type="file" id="drv-pod-input" accept="image/*,.pdf" capture="environment" style="flex:1">';
+      html += '    <button type="button" class="b2" id="drv-pod-btn" style="padding:10px 16px;font-weight:600">📷 Upload POD</button>';
+      html += '  </div>';
+      html += '</div>';
+
+      html += '<div class="box2">';
+      html += '  <h4 style="margin:0 0 10px;font-size:16px">Recent Milestones & Driver History</h4>';
+      if (job.history && job.history.length){
+        html += '  <ul class="hl">';
+        job.history.slice(0, 8).forEach(function(h){
+          html += '    <li><span>' + esc(h.t ? h.t.slice(11, 19) : '') + '</span> ' + esc(h.e) + '</li>';
+        });
+        html += '  </ul>';
+      } else {
+        html += '  <p class="hint" style="color:var(--muted)">No milestones logged yet.</p>';
+      }
+      html += '</div>';
+    }
+
+    container.innerHTML = html;
+
+    var picker = document.getElementById("drv-job-picker");
+    if (picker){
+      picker.onchange = function(){
+        curJobRef = picker.value;
+        renderDriverUI();
+      };
+    }
+    var gpsBtn = document.getElementById("drv-gps-btn");
+    if (gpsBtn){
+      gpsBtn.onclick = toggleGPS;
+    }
+    var stgBtns = container.querySelectorAll(".drv-stage-btn");
+    stgBtns.forEach(function(b){
+      b.onclick = function(){
+        handleMilestone(b.dataset.stage);
+      };
+    });
+    var podBtn = document.getElementById("drv-pod-btn");
+    if (podBtn){
+      podBtn.onclick = function(){
+        var inp = document.getElementById("drv-pod-input");
+        if (inp && inp.files && inp.files[0]){
+          handlePodUpload(inp.files[0]);
+        } else {
+          alert("Please choose a file or capture a photo first.");
+        }
+      };
+    }
+  }
+
+  window.PLdriver = renderDriverUI;
+  if (location.hash === '#driver') renderDriverUI();
+})();
+</script>
+</body>
+</html>

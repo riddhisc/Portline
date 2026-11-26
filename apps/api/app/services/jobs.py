@@ -1,0 +1,480 @@
+import hashlib
+import uuid
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any, TypeVar
+
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session, selectinload
+
+from app.core.errors import AppError
+from app.models.core import (
+    Customer,
+    InboundEvent,
+    PickupRequest,
+    Shipment,
+    ShipmentLeg,
+    TrackingEvent,
+    User,
+)
+from app.repositories.core import TruckRepository
+from app.schemas.integration import (
+    AvailableTruckOut,
+    JobCreate,
+    JobLegOut,
+    JobOut,
+    PickupRequestCreate,
+    PickupRequestOut,
+    TrackingEventCreate,
+    TrackingEventOut,
+)
+from app.services.audit import log_audit
+from app.services.fleet import assign_truck, truck_public_id
+from app.services.outbox import enqueue_outbox_event
+from app.services.rules import PORTS, compute_delay, now_iso
+
+T = TypeVar("T")
+_IDEMPOTENCY_STORE: dict[str, tuple[str, Any]] = {}
+
+
+def check_and_store_idempotency(
+    key: str | None,
+    raw_body: bytes,
+    result_generator: Callable[[], T],
+) -> T:
+    if not key:
+        return result_generator()
+
+    body_hash = hashlib.sha256(raw_body).hexdigest()
+    if key in _IDEMPOTENCY_STORE:
+        stored_hash, stored_resp = _IDEMPOTENCY_STORE[key]
+        if stored_hash != body_hash:
+            raise AppError("idempotency_conflict", "Idempotency key reused with mismatched body.", 409)
+        return stored_resp  # type: ignore[no-any-return]
+
+    res = result_generator()
+    _IDEMPOTENCY_STORE[key] = (body_hash, res)
+    return res
+
+
+def get_next_job_ref(db: Session) -> str:
+    year = datetime.now(UTC).year
+    try:
+        val = db.execute(text("SELECT nextval('job_ref_seq')")).scalar()
+    except Exception:
+        # Fallback if sequence not supported in local sqlite unit test
+        count = db.scalar(select(Shipment.id))
+        val = (len(list(db.scalars(select(Shipment)))) if count else 0) + 1
+    val_int = int(val) if val is not None else 1
+    return f"JOB-{year}-{val_int:06d}"
+
+
+def serialize_job(sh: Shipment) -> JobOut:
+    t_id = truck_public_id(sh.truck) if sh.truck else ""
+    return JobOut(
+        job_ref=sh.job_ref,
+        ref=sh.ref,
+        type=sh.type,
+        status=sh.status,
+        customer_name=sh.cust,
+        origin=sh.origin,
+        destination=sh.dest,
+        port=sh.port,
+        region=sh.region,
+        cargo=sh.cargo,
+        hs=sh.hs,
+        container_no=getattr(sh, "container_no", None),
+        truck_type=sh.truck_type,
+        truck_id=t_id,
+        truck_name=sh.truck_name,
+        eta=sh.eta,
+        actual=sh.actual,
+        delay=sh.delay,
+        held_from=sh.held_from,
+        created_at=sh.created_at,
+        updated_at=sh.updated_at,
+    )
+
+
+def list_jobs(
+    db: Session,
+    status: str | None = None,
+    kind: str | None = None,
+    customer: str | None = None,
+    updated_since: datetime | None = None,
+    limit: int = 50,
+) -> list[JobOut]:
+    stmt = (
+        select(Shipment)
+        .options(selectinload(Shipment.truck), selectinload(Shipment.legs))
+        .order_by(Shipment.created_at.desc())
+    )
+    if status:
+        stmt = stmt.where(Shipment.status == status)
+    if kind:
+        stmt = stmt.where(Shipment.type == kind)
+    if customer:
+        stmt = stmt.where(Shipment.cust.ilike(f"%{customer.strip()}%"))
+    if updated_since:
+        stmt = stmt.where(Shipment.updated_at >= updated_since)
+
+    stmt = stmt.limit(limit)
+    rows = list(db.scalars(stmt))
+    return [serialize_job(r) for r in rows]
+
+
+def get_job_by_ref(db: Session, job_ref: str) -> JobOut:
+    sh = db.scalar(
+        select(Shipment)
+        .where((Shipment.job_ref == job_ref) | (Shipment.ref == job_ref))
+        .options(selectinload(Shipment.truck))
+    )
+    if not sh:
+        raise AppError("not_found", f"Job {job_ref} not found.", 404)
+    return serialize_job(sh)
+
+
+def get_job_legs(db: Session, job_ref: str) -> list[JobLegOut]:
+    sh = db.scalar(
+        select(Shipment)
+        .where((Shipment.job_ref == job_ref) | (Shipment.ref == job_ref))
+        .options(selectinload(Shipment.legs))
+    )
+    if not sh:
+        raise AppError("not_found", f"Job {job_ref} not found.", 404)
+    return [JobLegOut.model_validate(leg) for leg in sh.legs]
+
+
+def get_job_events(db: Session, job_ref: str) -> list[TrackingEventOut]:
+    sh = db.scalar(
+        select(Shipment)
+        .where((Shipment.job_ref == job_ref) | (Shipment.ref == job_ref))
+        .options(selectinload(Shipment.events))
+    )
+    if not sh:
+        raise AppError("not_found", f"Job {job_ref} not found.", 404)
+    return [TrackingEventOut.model_validate(e) for e in sh.events]
+
+
+def create_job(db: Session, body: JobCreate, actor: User | None = None) -> JobOut:
+    job_ref = get_next_job_ref(db)
+    legacy_ref = f"JOB-{uuid.uuid4().hex[:6].upper()}"
+
+    # Link/create customer
+    cust = db.query(Customer).filter(Customer.name == body.customer_name.strip()).first()
+    if not cust:
+        cust = Customer(name=body.customer_name.strip())
+        db.add(cust)
+        db.flush()
+
+    region = PORTS.get(body.port)
+    sh = Shipment(
+        ref=legacy_ref,
+        job_ref=job_ref,
+        type=body.type,
+        status="Ordered",
+        cust=body.customer_name.strip(),
+        customer_id=cust.id,
+        origin=body.origin.strip(),
+        dest=body.destination.strip(),
+        port=body.port.strip(),
+        region=region,
+        cargo=body.cargo.strip(),
+        hs=body.hs.strip(),
+        truck_type=body.truck_type,
+        eta=body.eta,
+        actual="",
+        delay=0,
+        flags=[],
+        notes=[],
+        history=[{"t": now_iso(), "e": f"Job created via API ({job_ref})"}],
+    )
+    db.add(sh)
+    db.flush()
+
+    # Create initial leg
+    leg = ShipmentLeg(
+        shipment_id=sh.id,
+        seq=1,
+        from_node=body.origin.strip(),
+        to_node=body.destination.strip(),
+        distance_km=150,
+        planned_start=datetime.now(UTC),
+    )
+    db.add(leg)
+    db.flush()
+
+    # Outbox event
+    enqueue_outbox_event(
+        db,
+        event_type="job.created",
+        job_ref=job_ref,
+        data={
+            "job_ref": job_ref,
+            "customer_name": sh.cust,
+            "type": sh.type,
+            "origin": sh.origin,
+            "destination": sh.dest,
+            "port": sh.port,
+            "container_no": body.container_no,
+            "cargo": sh.cargo,
+            "eta": sh.eta,
+        },
+    )
+
+    log_audit(db, actor, "job.create", "shipment", job_ref, None, {"job_ref": job_ref, "cust": sh.cust})
+    db.commit()
+    db.refresh(sh)
+    return serialize_job(sh)
+
+
+def assign_truck_to_job(
+    db: Session,
+    job_ref: str,
+    truck_id: str,
+    force: bool = False,
+    actor: User | None = None,
+) -> JobOut:
+    sh = db.scalar(
+        select(Shipment)
+        .where((Shipment.job_ref == job_ref) | (Shipment.ref == job_ref))
+        .options(selectinload(Shipment.truck))
+    )
+    if not sh:
+        raise AppError("not_found", f"Job {job_ref} not found.", 404)
+
+    # Use existing fleet assignment logic
+    assign_truck(db, sh.ref, truck_id, force, actor)
+    db.refresh(sh)
+
+    # Ensure leg has truck & driver linked
+    if sh.legs and sh.truck:
+        leg = sh.legs[0]
+        leg.truck_id = sh.truck.id
+        leg.driver_id = sh.truck.driver.id if sh.truck.driver else None
+
+    # Outbox event
+    enqueue_outbox_event(
+        db,
+        event_type="truck.assigned",
+        job_ref=sh.job_ref,
+        data={
+            "job_ref": sh.job_ref,
+            "truck_id": truck_public_id(sh.truck) if sh.truck else "",
+            "truck_name": sh.truck_name,
+            "truck_class": sh.truck.cat if sh.truck else "",
+            "driver_name": sh.truck.driver.name if sh.truck and sh.truck.driver else "",
+            "driver_phone": sh.truck.driver.phone if sh.truck and sh.truck.driver else "",
+            "assigned_at": now_iso(),
+        },
+    )
+    db.commit()
+    return serialize_job(sh)
+
+
+def record_tracking_event(
+    db: Session,
+    job_ref: str,
+    body: TrackingEventCreate,
+    actor: User | None = None,
+) -> TrackingEventOut:
+    sh = db.scalar(
+        select(Shipment)
+        .where((Shipment.job_ref == job_ref) | (Shipment.ref == job_ref))
+        .options(selectinload(Shipment.legs))
+    )
+    if not sh:
+        raise AppError("not_found", f"Job {job_ref} not found.", 404)
+
+    if body.idempotency_key:
+        existing = db.scalar(
+            select(TrackingEvent).where(TrackingEvent.idempotency_key == body.idempotency_key)
+        )
+        if existing:
+            return TrackingEventOut.model_validate(existing)
+
+    occurred = body.occurred_at or datetime.now(UTC)
+    leg_id = sh.legs[0].id if sh.legs else None
+
+    event = TrackingEvent(
+        shipment_id=sh.id,
+        leg_id=leg_id,
+        job_ref=sh.job_ref,
+        type=body.type,
+        occurred_at=occurred,
+        source=body.source,
+        payload=body.payload,
+        idempotency_key=body.idempotency_key,
+    )
+    db.add(event)
+
+    # Map driver/road operational events to shipment status & outbound events
+    if body.type == "truck.departed_pickup":
+        sh.status = "In transit"
+        sh.history = [{"t": now_iso(), "e": "Truck departed pickup"}] + list(sh.history or [])
+        enqueue_outbox_event(db, "truck.departed_pickup", sh.job_ref, body.payload)
+    elif body.type == "container.gated_in_port":
+        sh.status = "Delivered" if sh.type == "Export" else "Customs"
+        sh.history = [{"t": now_iso(), "e": "Container gated in at port"}] + list(sh.history or [])
+        enqueue_outbox_event(db, "container.gated_in_port", sh.job_ref, body.payload)
+    elif body.type == "delivery.completed":
+        sh.status = "Delivered"
+        sh.actual = occurred.date().isoformat()
+        sh.delay = compute_delay("Delivered", sh.actual, sh.eta)
+        sh.history = [{"t": now_iso(), "e": "Delivery completed"}] + list(sh.history or [])
+        enqueue_outbox_event(db, "delivery.completed", sh.job_ref, body.payload)
+    elif body.type == "pod.uploaded":
+        sh.history = [{"t": now_iso(), "e": "Proof of Delivery uploaded"}] + list(sh.history or [])
+        enqueue_outbox_event(db, "pod.uploaded", sh.job_ref, body.payload)
+
+    db.commit()
+    db.refresh(event)
+    return TrackingEventOut.model_validate(event)
+
+
+def list_available_trucks(
+    db: Session,
+    region: str | None = None,
+    truck_class: str | None = None,
+) -> list[AvailableTruckOut]:
+    repo = TruckRepository(db)
+    trucks = repo.list_all()
+    available: list[AvailableTruckOut] = []
+    for t in trucks:
+        if t.status != "Available" or t.assign is not None:
+            continue
+        if region and t.region != region:
+            continue
+        if truck_class and t.cat != truck_class:
+            continue
+        drv = t.driver
+        available.append(
+            AvailableTruckOut(
+                id=truck_public_id(t),
+                name=t.name,
+                cat=t.cat,
+                cap=t.cap,
+                region=t.region,
+                status=t.status,
+                driver_name=drv.name if drv else "",
+                driver_phone=drv.phone if drv else "",
+            )
+        )
+    return available
+
+
+def create_pickup_request(
+    db: Session,
+    body: PickupRequestCreate,
+    actor: User | None = None,
+) -> PickupRequestOut:
+    sh = db.scalar(
+        select(Shipment).where((Shipment.job_ref == body.job_ref) | (Shipment.ref == body.job_ref))
+    )
+    if not sh:
+        raise AppError("not_found", f"Job {body.job_ref} not found.", 404)
+
+    req = PickupRequest(
+        job_ref=sh.job_ref,
+        container_no=body.container_no.strip(),
+        from_node=body.from_node.strip(),
+        to_address=body.to_address.strip(),
+        status="pending",
+        requested_by_system=body.requested_by_system,
+        requested_at=datetime.now(UTC),
+    )
+    db.add(req)
+    sh.history = [
+        {"t": now_iso(), "e": f"Pickup requested for container {body.container_no}"}
+    ] + list(sh.history or [])
+    log_audit(
+        db,
+        actor,
+        "pickup_request.create",
+        "pickup_request",
+        sh.job_ref,
+        None,
+        {"container_no": req.container_no, "from_node": req.from_node},
+    )
+    db.commit()
+    db.refresh(req)
+    return PickupRequestOut.model_validate(req)
+
+
+def handle_inbound_fortline_event(db: Session, payload: dict[str, Any]) -> dict[str, Any]:
+    event_id_str = payload.get("event_id")
+    event_type = payload.get("event_type")
+    job_ref = payload.get("job_ref")
+    data = payload.get("data") or {}
+
+    if not event_id_str or not event_type or not job_ref:
+        raise AppError("invalid_event", "Missing required envelope fields.", 422)
+
+    event_id = uuid.UUID(event_id_str)
+
+    # Dedupe by event_id
+    existing = db.scalar(select(InboundEvent).where(InboundEvent.event_id == event_id))
+    if existing:
+        return {"status": "deduplicated", "event_id": str(event_id), "status_code": existing.status}
+
+    inbound = InboundEvent(
+        event_id=event_id,
+        event_type=event_type,
+        job_ref=job_ref,
+        payload=payload,
+        status="processed",
+        received_at=datetime.now(UTC),
+    )
+    db.add(inbound)
+
+    sh = db.scalar(
+        select(Shipment).where((Shipment.job_ref == job_ref) | (Shipment.ref == job_ref))
+    )
+    if not sh:
+        inbound.status = "ignored"
+        inbound.error = f"Shipment/Job {job_ref} not found."
+        db.commit()
+        return {"status": "ignored", "reason": inbound.error}
+
+    # Handle domain logic for inbound events
+    if event_type == "container.released":
+        container_no = data.get("container_no") or getattr(sh, "container_no", "BOX-1")
+        pickup = PickupRequest(
+            job_ref=sh.job_ref,
+            container_no=container_no,
+            from_node=data.get("terminal_node") or sh.port,
+            to_address=sh.dest,
+            status="pending",
+            requested_by_system="fortline",
+            requested_at=datetime.now(UTC),
+        )
+        db.add(pickup)
+        sh.history = [
+            {"t": now_iso(), "e": f"Container {container_no} released by Fortline. Pickup request created."}
+        ] + list(sh.history or [])
+    elif event_type == "shipment.held":
+        sh.held_from = sh.status
+        sh.status = "Held"
+        reason = data.get("reason", "Customs / carrier hold")
+        sh.history = [
+            {"t": now_iso(), "e": f"Shipment held from Fortline: {reason}"}
+        ] + list(sh.history or [])
+    elif event_type == "shipment.customs_cleared":
+        if sh.status == "Held" or sh.status == "Customs":
+            sh.status = "In transit" if sh.truck_id else "Ordered"
+            sh.held_from = None
+        sh.history = [{"t": now_iso(), "e": "Customs cleared notification from Fortline"}] + list(
+            sh.history or []
+        )
+
+    log_audit(
+        db,
+        None,
+        f"inbound.{event_type}",
+        "shipment",
+        sh.job_ref,
+        None,
+        {"event_id": str(event_id), "event_type": event_type},
+    )
+    db.commit()
+    return {"status": "processed", "event_id": str(event_id), "job_ref": sh.job_ref}

@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-portline}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-portline}
+      POSTGRES_DB: ${POSTGRES_DB:-portline}
+    ports:
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-portline} -d ${POSTGRES_DB:-portline}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-portline}:${POSTGRES_PASSWORD:-portline}@postgres:5432/${POSTGRES_DB:-portline}
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-secret-change-in-production-32chars}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      STORAGE_DIR: /data/documents
+    ports:
+      - "${API_HOST_PORT:-8001}:8000"
+    volumes:
+      - docdata:/data/documents
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "${WEB_HOST_PORT:-8080}:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  docdata:
