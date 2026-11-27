@@ -116,3 +116,61 @@ def test_parity_with_legacy_js() -> None:
     assert js_out["expCustoms"] == required_docs("Export", "Customs")
     assert js_out["ports"] == [normalize_port(p) for p in ["Nhava Sheva", "Madras", "Haldia", "Dry Port X"]]
     assert compute_delay("Delivered", "2026-11-26", "2026-11-23") == 3
+
+
+def test_india_domain_logistics_validators() -> None:
+    from datetime import UTC, datetime
+
+    from app.services.rules import (
+        DOC_KINDS,
+        calculate_eway_validity,
+        validate_container_no,
+        validate_eway_bill_no,
+        validate_gstin,
+        validate_vehicle_reg,
+    )
+
+    # ISO 6346 container check digit
+    assert validate_container_no("MSKU9012345") is False  # check digit mismatch
+    # Calculate known valid container: CSQU3054383 -> check digit 3
+    # C=13, S=30, Q=28, U=32 -> 13*1 + 30*2 + 28*4 + 32*8 = 13 + 60 + 112 + 256 = 441
+    # 3*16 + 0*32 + 5*64 + 4*128 + 3*256 + 8*512 = 48 + 0 + 320 + 512 + 768 + 4096 = 5744
+    # Total = 6185 % 11 = 3 -> 3 matches!
+    assert validate_container_no("CSQU3054383") is True
+    assert validate_container_no("INVALID123") is False
+
+    # Vehicle registration (Standard State & Bharat series)
+    assert validate_vehicle_reg("MH12AB1234") is True
+    assert validate_vehicle_reg("MH-04-E-4567") is True
+    assert validate_vehicle_reg("DL 01 A 9999") is True
+    assert validate_vehicle_reg("22 BH 1234 AA") is True
+    assert validate_vehicle_reg("21BH9999Z") is True
+    assert validate_vehicle_reg("INVALID_REG") is False
+
+    # GSTIN check digit (Modulo 36)
+    # Valid sample GSTIN: 27AABCU9603R1ZN
+    assert validate_gstin("27AABCU9603R1ZN") is True
+    assert validate_gstin("27AABCU9603R1ZZ") is False
+    assert validate_gstin("BAD_GSTIN") is False
+
+    # E-way bill number & distance validity calculation
+    assert validate_eway_bill_no("121000123456") is True
+    assert validate_eway_bill_no("12345") is False
+    now = datetime(2026, 3, 30, 10, 0, tzinfo=UTC)
+    # 150 km @ 200km/day -> 1 day
+    v1 = calculate_eway_validity(150, now, 200)
+    assert (v1 - now).days == 1
+    # 450 km @ 200km/day -> 3 days
+    v3 = calculate_eway_validity(450, now, 200)
+    assert (v3 - now).days == 3
+
+    # Document kinds
+    for expected_doc in [
+        "Lorry receipt",
+        "E-way bill",
+        "Shipping bill",
+        "Bill of entry",
+        "Proof of delivery",
+    ]:
+        assert expected_doc in DOC_KINDS
+

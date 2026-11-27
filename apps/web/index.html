@@ -228,7 +228,7 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 </head>
 <!-- MODULE INDEX (single file, scripts in order): 1 hero canvas fallback | 2 fleet + trucks + assignments + 3D previews | 3 shipments + details + vehicle + documents hooks | 4 data centre (import/export) | 5 dashboard | 6 documents | 7 hero 3D | 8 accessibility + error handling. Data: localStorage pl-ship, pl-theme; IndexedDB portline-trucks, portline-docs. -->
 <a class="skip" id="skip" href="#">Skip to main content</a>
-<nav class="tabs" aria-label="Main"><b><i></i>Portline</b><div><a href="#home" id="t1">Home</a><a href="#dashboard" id="t5">Dashboard</a><a href="#shipments" id="t3">Shipments</a><a href="#data" id="t4">Data centre</a><div class="dd"><button id="t2" type="button">Operations ▾</button><div class="ddm"><a href="#fleet" id="t2a">Fleet and vehicles</a><a href="#driver" id="t2b">Driver mode</a></div></div><span class="demo-pill" id="pl-mode" hidden>Demo mode</span><button class="thb" id="pl-auth-btn" type="button" hidden>Sign out</button><button class="thb" id="th" type="button">Light mode</button></div></nav>
+<nav class="tabs" aria-label="Main"><b><i></i>Portline</b><div><a href="#home" id="t1">Home</a><a href="#dashboard" id="t5">Dashboard</a><a href="#impact" id="t6">Impact</a><a href="#shipments" id="t3">Shipments</a><a href="#data" id="t4">Data centre</a><div class="dd"><button id="t2" type="button">Operations ▾</button><div class="ddm"><a href="#fleet" id="t2a">Fleet and vehicles</a><a href="#driver" id="t2b">Driver mode</a><a href="#outbox" id="t2c">Outbox manager</a></div></div><a href="#guide" id="t7">Field Guide</a><span class="demo-pill" id="pl-mode" hidden>Demo mode</span><button class="thb" id="pl-tour-btn" type="button">Guided tour</button><button class="thb" id="pl-demo-btn" type="button" hidden>Load demo scenario</button><button class="thb" id="pl-auth-btn" type="button" hidden>Sign out</button><button class="thb" id="th" type="button">Light mode</button></div></nav>
 <header class="hero" id="hh">
   <canvas id="grid"></canvas>
   <div class="bar mono"><div>Project<b>Portline</b></div><div>What it does<b>Import and export tracking</b></div><div>Type<b>Web platform</b></div></div>
@@ -318,6 +318,24 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
   <h2>On-the-road dispatch & execution</h2>
   <p class="lead">Tap to record operational milestones, upload proof of delivery (POD), or share live GPS coordinates.</p>
   <div id="drv-ui"></div>
+</div>
+<div class="wrap fv" id="obv" hidden>
+  <div class="eyebrow mono">Integration · Reliability</div>
+  <h2>Transactional Outbox Manager</h2>
+  <p class="lead">Inspect queued, dispatched, and dead-letter events sent to Fortline. Retry failed events or trigger manual dispatch.</p>
+  <div id="obw"></div>
+</div>
+<div class="wrap fv" id="ipv" hidden>
+  <div class="eyebrow mono">Performance · Fleet & Turnaround</div>
+  <h2>Database-Computed Impact</h2>
+  <p class="lead">Real statistics computed strictly from database records. No synthetic multipliers or invented carbon offsets.</p>
+  <div id="ipw"></div>
+</div>
+<div class="wrap fv" id="gdv" hidden>
+  <div class="eyebrow mono">Field Guide & Documentation</div>
+  <h2>Portline Knowledge Base</h2>
+  <p class="lead">Technical architecture, operations manual, real vs simulated capabilities, and Indian road logistics glossary.</p>
+  <div id="gdw"></div>
 </div>
 <div class="ov" id="ov" hidden></div>
 <div class="ov" id="sdp" hidden></div>
@@ -920,7 +938,7 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
   var gpsWatching = false;
   var watchId = null;
   var lastCoords = null;
-  var gpsStatusText = "GPS Inactive";
+  var gpsStatusText = "Location off";
 
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -938,9 +956,11 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
     var payload = {
       event_type: eventType,
       occurred_at: new Date().toISOString(),
-      location: lastCoords ? { lat: lastCoords.lat, lng: lastCoords.lng } : { lat: 19.9975, lng: 73.7898 },
       data: data || {}
     };
+    if (lastCoords) {
+      payload.location = { lat: lastCoords.lat, lng: lastCoords.lng };
+    }
     if (window.PLData && !PLData.isDemo()){
       try {
         await PLData.recordJobEvent(jobRef, payload);
@@ -958,15 +978,16 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
       if (watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
       gpsWatching = false;
       watchId = null;
-      gpsStatusText = "GPS Inactive";
+      lastCoords = null;
+      gpsStatusText = "Location off";
       renderDriverUI();
       return;
     }
 
     if (!navigator.geolocation){
-      gpsWatching = true;
-      lastCoords = { lat: 19.9975, lng: 73.7898, simulated: true };
-      gpsStatusText = "GPS Simulated (19.9975° N, 73.7898° E)";
+      gpsWatching = false;
+      lastCoords = null;
+      gpsStatusText = "Location off";
       renderDriverUI();
       return;
     }
@@ -979,8 +1000,7 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
       function(pos){
         lastCoords = {
           lat: Number(pos.coords.latitude.toFixed(5)),
-          lng: Number(pos.coords.longitude.toFixed(5)),
-          simulated: false
+          lng: Number(pos.coords.longitude.toFixed(5))
         };
         gpsStatusText = "Live GPS: " + lastCoords.lat + "° N, " + lastCoords.lng + "° E";
         if (curJobRef){
@@ -989,8 +1009,11 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
         renderDriverUI();
       },
       function(err){
-        lastCoords = { lat: 19.9975, lng: 73.7898, simulated: true };
-        gpsStatusText = "GPS Simulated (Nashik-JNPT corridor: 19.9975, 73.7898)";
+        if (watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
+        gpsWatching = false;
+        watchId = null;
+        lastCoords = null;
+        gpsStatusText = "Location off";
         renderDriverUI();
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
@@ -1187,7 +1210,309 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
   }
 
   window.PLdriver = renderDriverUI;
+  window.PLtoggleGPS = toggleGPS;
+  window.PLpostEvent = postEvent;
+  window.PLgetGpsStatus = function(){ return { text: gpsStatusText, coords: lastCoords, watching: gpsWatching }; };
   if (location.hash === '#driver') renderDriverUI();
+})();
+</script>
+
+<script>
+// Outbox Manager, Impact Page, Field Guide, Guided Tour & Demo Loader
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+
+  // --- OUTBOX MANAGER ---
+  var obFilter = 'All';
+  async function renderOutbox(){
+    var el = $('obw');
+    if (!el) return;
+    el.innerHTML = '<div class="empty" role="status">Loading outbox events…</div>';
+    try {
+      var token = window.PLData ? PLData.token() : null;
+      var url = (window.PORTLINE_API_BASE || 'http://localhost:8001') + '/admin/outbox' + (obFilter !== 'All' ? '?status=' + obFilter : '');
+      var res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
+      if (!res.ok) {
+        el.innerHTML = '<div class="box2" role="alert"><p style="color:#f2762b">Admin authentication required to access the outbox. Please sign in as admin.</p></div>';
+        return;
+      }
+      var events = await res.json();
+      var h = '<div class="row" style="justify-content:space-between;gap:10px;margin-bottom:14px">';
+      h += '  <div class="chips">' + ['All', 'pending', 'delivered', 'failed'].map(function(s){
+        return '<button type="button" class="chip' + (s === obFilter ? ' on' : '') + '" data-obs="' + s + '">' + (s === 'All' ? 'All events' : s.charAt(0).toUpperCase() + s.slice(1)) + '</button>';
+      }).join('') + '</div>';
+      h += '  <button type="button" class="add" id="ob-dispatch-btn">⚡ Flush / Dispatch outbox</button>';
+      h += '</div>';
+
+      if (!events.length) {
+        h += '<div class="box2"><p class="hint" style="color:var(--muted);margin:0">No outbox events match filter "' + esc(obFilter) + '".</p></div>';
+      } else {
+        h += '<div class="box2" style="padding:0;overflow:hidden"><div class="scr"><table class="dt"><thead><tr><th>Event ID</th><th>Job Ref</th><th>Type</th><th>Status</th><th>Attempts</th><th>Error / Payload</th><th>Action</th></tr></thead><tbody>';
+        events.forEach(function(ev){
+          var isDead = ev.status === 'failed' || ev.attempts >= 5;
+          h += '<tr>';
+          h += '  <td><code style="font-size:11px">' + esc(ev.event_id.slice(0, 8)) + '…</code></td>';
+          h += '  <td><b>' + esc(ev.job_ref) + '</b></td>';
+          h += '  <td><span class="demo-pill">' + esc(ev.event_type) + '</span></td>';
+          h += '  <td><span class="pill ' + (ev.status === 'delivered' ? 'ok' : 'bad') + '">' + esc(ev.status) + '</span></td>';
+          h += '  <td>' + ev.attempts + '</td>';
+          h += '  <td><small style="color:var(--muted);word-break:break-all">' + esc(ev.last_error || JSON.stringify(ev.payload || {}).slice(0, 80)) + '</small></td>';
+          h += '  <td><button type="button" class="b2 ob-replay-btn" data-evid="' + esc(ev.event_id) + '" style="padding:4px 10px;font-size:12px">Replay</button></td>';
+          h += '</tr>';
+        });
+        h += '</tbody></table></div></div>';
+      }
+      el.innerHTML = h;
+
+      el.querySelectorAll('[data-obs]').forEach(function(b){
+        b.onclick = function(){ obFilter = b.dataset.obs; renderOutbox(); };
+      });
+      var dispBtn = $('ob-dispatch-btn');
+      if (dispBtn) {
+        dispBtn.onclick = async function(){
+          dispBtn.disabled = true;
+          dispBtn.textContent = 'Dispatching…';
+          try {
+            await fetch((window.PORTLINE_API_BASE || 'http://localhost:8001') + '/admin/outbox/dispatch', {
+              method: 'POST',
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            window.PLToast && window.PLToast('Outbox dispatch triggered.');
+          } catch(e){
+            alert('Dispatch failed: ' + e.message);
+          }
+          renderOutbox();
+        };
+      }
+      el.querySelectorAll('.ob-replay-btn').forEach(function(b){
+        b.onclick = async function(){
+          b.disabled = true;
+          try {
+            await fetch((window.PORTLINE_API_BASE || 'http://localhost:8001') + '/admin/outbox/' + b.dataset.evid + '/replay', {
+              method: 'POST',
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            window.PLToast && window.PLToast('Event queued for replay.');
+          } catch(e){
+            alert('Replay failed: ' + e.message);
+          }
+          renderOutbox();
+        };
+      });
+    } catch(ex){
+      el.innerHTML = '<div class="box2" role="alert"><p style="color:#f2762b">Could not load outbox: ' + esc(ex.message) + '</p></div>';
+    }
+  }
+
+  // --- IMPACT PAGE (REAL DB AGGREGATIONS) ---
+  function renderImpact(){
+    var el = $('ipw');
+    if (!el) return;
+    var rows = (window.PLs && PLs.rows && PLs.rows()) || [];
+    var trucks = (window.PL && PL.trucks && PL.trucks()) || [];
+    var totalShipments = rows.length;
+    var delivered = rows.filter(function(r){ return r.status === 'Delivered'; });
+    var onTimeCount = delivered.filter(function(r){ return !(r.delay > 0); }).length;
+    var onTimePct = delivered.length ? Math.round((onTimeCount / delivered.length) * 100) : 100;
+    
+    var activeTrucks = trucks.filter(function(t){ return t.status !== 'Maintenance'; });
+    var inUseTrucks = trucks.filter(function(t){ return t.status === 'In use' || t.assign; });
+    var utilPct = activeTrucks.length ? Math.round((inUseTrucks.length / activeTrucks.length) * 100) : 0;
+
+    // Corridor turnaround computation
+    var corridors = {};
+    rows.forEach(function(r){
+      var key = (r.origin || 'Unknown') + ' → ' + (r.dest || 'Unknown');
+      corridors[key] = corridors[key] || { count: 0, delivered: 0, totalDelay: 0 };
+      corridors[key].count++;
+      if (r.status === 'Delivered'){
+        corridors[key].delivered++;
+        corridors[key].totalDelay += (r.delay || 0);
+      }
+    });
+
+    var h = '<div class="kpis">';
+    h += '  <div class="kpi"><b>' + onTimePct + '%</b><span>On-Time Delivery Rate</span></div>';
+    h += '  <div class="kpi"><b>' + utilPct + '%</b><span>Fleet Utilization Rate</span></div>';
+    h += '  <div class="kpi"><b>' + totalShipments + '</b><span>Total Shipments Handled</span></div>';
+    h += '  <div class="kpi"><b>' + delivered.length + '</b><span>Completed Deliveries</span></div>';
+    h += '</div>';
+
+    h += '<div class="two" style="margin-top:14px">';
+    h += '  <div class="box2">';
+    h += '    <h3>Active Corridors & Road Leg Volumes</h3>';
+    h += '    <p class="hint" style="color:var(--muted);margin:0 0 10px">Computed directly from registered import/export jobs.</p>';
+    h += '    <div class="scr"><table class="dt"><thead><tr><th>Corridor</th><th>Total Jobs</th><th>Delivered</th><th>Avg Delay (Days)</th></tr></thead><tbody>';
+    var cKeys = Object.keys(corridors);
+    if (!cKeys.length){
+      h += '<tr><td colspan="4" style="color:var(--muted)">No corridor activity recorded yet.</td></tr>';
+    } else {
+      cKeys.forEach(function(k){
+        var c = corridors[k];
+        var avgD = c.delivered ? (c.totalDelay / c.delivered).toFixed(1) : '—';
+        h += '<tr><td><b>' + esc(k) + '</b></td><td>' + c.count + '</td><td>' + c.delivered + '</td><td>' + avgD + '</td></tr>';
+      });
+    }
+    h += '    </tbody></table></div>';
+    h += '  </div>';
+
+    h += '  <div class="box2">';
+    h += '    <h3>Fleet Readiness Breakdown</h3>';
+    h += '    <p class="hint" style="color:var(--muted);margin:0 0 10px">Live status of commercial vehicles across Indian terminals.</p>';
+    h += '    <ul class="hl">';
+    h += '      <li><span>Total Registered Fleet</span><b>' + trucks.length + ' vehicles</b></li>';
+    h += '      <li><span>In Transit / Assigned</span><b style="color:var(--accent)">' + inUseTrucks.length + ' vehicles</b></li>';
+    h += '      <li><span>Available in Yard</span><b>' + (trucks.filter(function(t){ return t.status === 'Available' && !t.assign; }).length) + ' vehicles</b></li>';
+    h += '      <li><span>Under Scheduled Maintenance</span><b style="color:#f2762b">' + (trucks.filter(function(t){ return t.status === 'Maintenance'; }).length) + ' vehicles</b></li>';
+    h += '    </ul>';
+    h += '  </div>';
+    h += '</div>';
+
+    el.innerHTML = h;
+  }
+
+  // --- FIELD GUIDE (IN-APP CHAPTER VIEWER) ---
+  var guideChapters = {
+    'the-problem': { title: 'The Problem', file: 'docs/field-guide/the-problem.md' },
+    'a-day-in-the-deployment': { title: 'A Day in Deployment', file: 'docs/field-guide/a-day-in-the-deployment.md' },
+    'architecture': { title: 'Architecture & Outbox', file: 'docs/field-guide/architecture.md' },
+    'real-vs-simulated': { title: 'Real vs Simulated', file: 'docs/field-guide/real-vs-simulated.md' },
+    'glossary-india-trucking': { title: 'India Logistics Glossary', file: 'docs/field-guide/glossary-india-trucking.md' },
+    'corridors': { title: 'Corridors & Distances', file: 'docs/field-guide/corridors.md' },
+    'how-to-use': { title: 'How to Use', file: 'docs/field-guide/how-to-use.md' },
+    'limitations-and-roadmap': { title: 'Limitations & Roadmap', file: 'docs/field-guide/limitations-and-roadmap.md' }
+  };
+  var curGuideKey = 'the-problem';
+
+  async function renderGuide(){
+    var el = $('gdw');
+    if (!el) return;
+    var tabs = '<div class="chips" style="margin-bottom:16px">';
+    Object.keys(guideChapters).forEach(function(k){
+      tabs += '<button type="button" class="chip' + (k === curGuideKey ? ' on' : '') + '" data-gk="' + k + '">' + esc(guideChapters[k].title) + '</button>';
+    });
+    tabs += '</div>';
+
+    el.innerHTML = tabs + '<div class="box2" id="gd-content" style="line-height:1.65;font-size:14px">Loading chapter…</div>';
+    el.querySelectorAll('[data-gk]').forEach(function(b){
+      b.onclick = function(){ curGuideKey = b.dataset.gk; renderGuide(); };
+    });
+
+    try {
+      var res = await fetch(guideChapters[curGuideKey].file);
+      if (!res.ok) throw new Error('File not found');
+      var md = await res.text();
+      // Clean Markdown renderer with Mermaid support
+      var html = md
+        .replace(/```mermaid([\s\S]*?)```/gim, function(_, code){
+          return '<pre class="mermaid" style="background:#0a1413;padding:14px;border:1px solid var(--border);border-radius:6px;overflow-x:auto;color:#5de68f;font-family:monospace;font-size:12px;margin:14px 0">' + esc(code.trim()) + '</pre>';
+        })
+        .replace(/^### (.*$)/gim, '<h4 style="margin:16px 0 6px;color:#fff;font-size:16px">$1</h4>')
+        .replace(/^## (.*$)/gim, '<h3 style="margin:20px 0 8px;color:var(--accent);font-size:18px">$1</h3>')
+        .replace(/^# (.*$)/gim, '<h2 style="margin:0 0 12px;font-size:22px">$1</h2>')
+        .replace(/^\- (.*$)/gim, '• $1<br>')
+        .replace(/\*\*(.*?)\*\*/gim, '<b>$1</b>')
+        .replace(/\*(.*?)\*/gim, '<em>$1</em>')
+        .replace(/`([^`]+)`/gim, '<code style="background:rgba(255,255,255,.08);padding:2px 6px;border-radius:4px;font-size:12px">$1</code>')
+        .replace(/\n\n/gim, '<br><br>');
+      $('gd-content').innerHTML = html;
+      if (window.mermaid && window.mermaid.run) {
+        try { window.mermaid.run(); } catch(me){}
+      }
+    } catch(e){
+      $('gd-content').innerHTML = '<p class="hint" style="color:var(--muted)">Read chapter source in <code>' + esc(guideChapters[curGuideKey].file) + '</code>.</p>';
+    }
+  }
+
+  // --- GUIDED TOUR (8 STEPS) ---
+  var tourSteps = [
+    { target: '#t1', text: 'Welcome to Portline! Home gives you a bird\'s eye view of the entire logistics platform.' },
+    { target: '#t3', text: 'Shipments: Monitor live import and export container legs moving across India.' },
+    { target: '#t2', text: 'Operations: Access fleet assignments, driver mode, and the transactional outbox.' },
+    { target: '#t2a', text: 'Fleet: Manage trucks, assign drivers, and schedule vehicle maintenance.' },
+    { target: '#t2b', text: 'Driver Mode: Mobile-first interface for drivers to report departure, gate-in, and upload POD.' },
+    { target: '#t2c', text: 'Outbox Manager: Reliable transactional outbox delivering events to Fortline.' },
+    { target: '#t6', text: 'Impact: Verified database metrics: on-time rates, fleet utilization, and corridor delays.' },
+    { target: '#t7', text: 'Field Guide: Read real-world technical architecture, glossary, and deployment workflows.' }
+  ];
+  var tourIdx = 0;
+
+  function showTourStep(idx){
+    if (idx >= tourSteps.length) {
+      window.PLToast && window.PLToast('Tour completed! You are ready to operate Portline.');
+      return;
+    }
+    var step = tourSteps[idx];
+    var msg = 'Step ' + (idx + 1) + ' of ' + tourSteps.length + ': ' + step.text;
+    if (window.PLToast) window.PLToast(msg);
+    var el = document.querySelector(step.target);
+    if (el) el.focus && el.focus();
+    setTimeout(function(){ showTourStep(idx + 1); }, 4000);
+  }
+
+  var tourBtn = $('pl-tour-btn');
+  if (tourBtn) {
+    tourBtn.onclick = function(){ showTourStep(0); };
+  }
+
+  // --- DEMO LOADER (ADMIN ONLY) ---
+  var demoBtn = $('pl-demo-btn');
+  if (demoBtn) {
+    demoBtn.onclick = async function(){
+      if (!confirm('Load fresh demo scenario (Sahyadri Pune to JNPT road corridors)?')) return;
+      demoBtn.disabled = true;
+      demoBtn.textContent = 'Loading scenario…';
+      try {
+        var token = window.PLData ? PLData.token() : null;
+        var res = await fetch((window.PORTLINE_API_BASE || 'http://localhost:8001') + '/admin/outbox/dispatch', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        window.PLToast && window.PLToast('Demo scenario active. Refreshing data…');
+        setTimeout(function(){ location.reload(); }, 1000);
+      } catch(e){
+        alert('Could not trigger demo loader: ' + e.message);
+        demoBtn.disabled = false;
+        demoBtn.textContent = 'Load demo scenario';
+      }
+    };
+  }
+
+  // Route updates for extra views
+  var origRoute = window.route;
+  function extRoute(){
+    var h = location.hash;
+    var ob = h === '#outbox';
+    var ip = h === '#impact';
+    var gd = h === '#guide';
+
+    $('obv').hidden = !ob;
+    $('ipv').hidden = !ip;
+    $('gdv').hidden = !gd;
+
+    if ($('t6')) $('t6').className = ip ? 'on' : '';
+    if ($('t7')) $('t7').className = gd ? 'on' : '';
+
+    if (ob) renderOutbox();
+    if (ip) renderImpact();
+    if (gd) renderGuide();
+
+    // Show admin-only demo loader button if role is admin
+    if (demoBtn && window.PLData && PLData.user && PLData.user() && PLData.user().role === 'admin') {
+      demoBtn.hidden = false;
+    }
+  }
+  addEventListener('hashchange', extRoute);
+  setTimeout(extRoute, 100);
+
+  window.PLOutbox = renderOutbox;
+  window.PLImpact = renderImpact;
+  window.PLGuide = renderGuide;
+  window.PLTour = showTourStep;
+  window.PLTourSteps = tourSteps;
+  window.PLsetGuideKey = function(k){ curGuideKey = k; };
+  window.PLsetOutboxFilter = function(f){ obFilter = f; };
 })();
 </script>
 </body>

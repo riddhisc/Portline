@@ -29,6 +29,11 @@ DOC_KINDS: list[str] = [
     "Bill of lading",
     "Certificate of origin",
     "Customs document",
+    "Lorry receipt",
+    "E-way bill",
+    "Shipping bill",
+    "Bill of entry",
+    "Proof of delivery",
     "Other",
 ]
 
@@ -302,3 +307,84 @@ def validate_maintenance_input(
             f"Release {truck_name} from {assign_ref or 'its shipment'} before starting maintenance."
         )
     return errors
+
+
+# --- India Domain Logistics Validators ---
+
+_ISO6346_LETTER_VALS: dict[str, int] = {
+    "A": 10, "B": 12, "C": 13, "D": 14, "E": 15, "F": 16, "G": 17, "H": 18, "I": 19, "J": 20,
+    "K": 21, "L": 23, "M": 24, "N": 25, "O": 26, "P": 27, "Q": 28, "R": 29, "S": 30, "T": 31,
+    "U": 32, "V": 34, "W": 35, "X": 36, "Y": 37, "Z": 38
+}
+
+
+def validate_container_no(container_no: str) -> bool:
+    """Validate ISO 6346 container number (4 letters + 7 digits including check digit)."""
+    raw = (container_no or "").strip().upper()
+    if not re.match(r"^[A-Z]{4}\d{7}$", raw):
+        return False
+    
+    total = 0
+    for idx in range(10):
+        char = raw[idx]
+        val = int(char) if char.isdigit() else _ISO6346_LETTER_VALS.get(char, 0)
+        total += val * (2 ** idx)
+    
+    check_digit = total % 11
+    if check_digit == 10:
+        check_digit = 0
+    return int(raw[10]) == check_digit
+
+
+_STANDARD_VEHICLE_RE = re.compile(r"^[A-Z]{2}[ -]?[0-9]{1,2}[ -]?[A-Z]{1,3}[ -]?[0-9]{4}$")
+_BHARAT_SERIES_RE = re.compile(r"^[0-9]{2}[ -]?BH[ -]?[0-9]{4}[ -]?[A-Z]{1,2}$")
+
+
+def validate_vehicle_reg(reg_no: str) -> bool:
+    """Validate Indian motor vehicle registration (standard state format or BH Bharat series)."""
+    clean = (reg_no or "").strip().upper()
+    return bool(_STANDARD_VEHICLE_RE.match(clean) or _BHARAT_SERIES_RE.match(clean))
+
+
+_GSTIN_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+_GSTIN_MAP = {c: i for i, c in enumerate(_GSTIN_CHARS)}
+
+
+def validate_gstin(gstin: str) -> bool:
+    """Validate Indian 15-character Goods and Services Tax Identification Number (GSTIN) with Modulo 36 check digit."""
+    code = (gstin or "").strip().upper()
+    if not re.match(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$", code):
+        return False
+    
+    factor = 1
+    total = 0
+    for i in range(14):
+        char = code[i]
+        val = _GSTIN_MAP[char]
+        product = val * factor
+        quotient, remainder = divmod(product, 36)
+        total += quotient + remainder
+        factor = 2 if factor == 1 else 1
+
+    check_code = (36 - (total % 36)) % 36
+    expected_char = _GSTIN_CHARS[check_code]
+    return code[14] == expected_char
+
+
+def calculate_eway_validity(
+    distance_km: float,
+    generated_at: datetime,
+    km_per_day: int = 200,
+) -> datetime:
+    """Calculate E-way bill expiry date based on distance (standard cargo default: 200 km/day)."""
+    import math
+    from datetime import timedelta
+    days = max(1, math.ceil(distance_km / max(1, km_per_day)))
+    return generated_at + timedelta(days=days)
+
+
+def validate_eway_bill_no(eway_no: str) -> bool:
+    """Validate standard 12-digit Indian E-Way Bill Number."""
+    clean = re.sub(r"[\s-]", "", str(eway_no or ""))
+    return bool(re.match(r"^\d{12}$", clean))
+

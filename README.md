@@ -1,0 +1,84 @@
+# Portline — Road Logistics & Fleet Execution Engine
+
+Portline is a modern road logistics and container tracking platform designed for Indian transport corridors. It manages road haulage, truck and driver assignment, container gate-in at major ports (JNPT, Mundra, Chennai, Kolkata, Delhi ICD), Lorry Receipts (LR), distance-based E-Way Bills, and Proof of Delivery (POD).
+
+Portline is the foundational road-leg provider for **Fortline** (ocean, customs, documents, and multimodal exception desk).
+
+---
+
+## Architecture & System Boundary
+
+```mermaid
+flowchart LR
+    subgraph Portline ["Portline (This System)"]
+        API["FastAPI Backend (8001)"]
+        WEB["Vanilla JS Web UI (8080)"]
+        DB[("PostgreSQL 16")]
+        OUTBOX["Transactional Outbox"]
+        API --- DB
+        OUTBOX --- DB
+        WEB --- API
+    end
+
+    subgraph Fortline ["Fortline (Parent System)"]
+        F_API["Fortline Core API (8002)"]
+        F_DESK["Exception Desk & AI"]
+    end
+
+    OUTBOX -->|Signed HMAC Webhook (job.created, truck.assigned, pod.uploaded)| F_API
+    F_API -->|Signed Inbound Webhook (container.released, shipment.held)| API
+```
+
+### Responsibility Split
+- **Portline owns**: Road leg, trucks, driver mobile mode, live milestones, physical POD uploads, and local transport compliance (LR, GSTIN, E-Way Bill).
+- **Fortline owns**: Ocean vessel tracking, customs clearance, multimodal exception management, document review, and AI assistants.
+
+---
+
+## Real vs. Simulated Transparency
+
+| Component | Status | Details |
+|---|---|---|
+| **Portline Core API** | **REAL** | FastAPI, real relational database schemas, OpenAPI 3.1 contract. |
+| **Driver Mode & Geolocation**| **REAL** | Real browser Geolocation API. If permission is off/denied, records verified milestone with `location: null` and displays "Location off". **Never invents fake coordinates.** |
+| **Transactional Outbox** | **REAL** | Exponential backoff retry, replay dead-letters, atomic write with job mutations. |
+| **India Domain Logic** | **REAL** | ISO 6346 container check digit, GSTIN modulo 36 check digit, vehicle registration regex (standard + BH series), and distance-based E-Way bill validity. |
+| **Port Customs / FASTag** | *Simulated* | ICEGATE customs clearance and highway FASTag passes are triggered synthetically or via Fortline events. |
+
+---
+
+## Demo Credentials & Access
+
+| Role | Email | Password | Permissions |
+|---|---|---|---|
+| **Admin** | `admin@portline.demo` | `AdminDemo!2026` | Full CRUD, Outbox manager, API client rotation, Demo loader. |
+| **Operations** | `ops@portline.demo` | `OpsDemo!2026` | Job dispatch, fleet allocation, maintenance logging. |
+| **Viewer** | `viewer@portline.demo` | `ViewerDemo!2026` | Read-only access to shipments, fleet, and impact metrics. |
+
+---
+
+## Quickstart
+
+### 1. Run with Docker Compose
+```bash
+docker compose up -d
+```
+- Web UI: [http://localhost:8080](http://localhost:8080)
+- API Docs: [http://localhost:8001/docs](http://localhost:8001/docs)
+- Health Check: [http://localhost:8001/health](http://localhost:8001/health)
+
+### 2. Run Tests
+```bash
+# Python backend tests (20 passed)
+docker compose exec api pytest -v
+
+# Legacy test suite (121 checks passed)
+node legacy/tests/run.js
+```
+
+---
+
+## API & Integration Contract
+- **Contract Schema**: `contracts/openapi.json`
+- **Postman / Bruno Collection**: `docs/api-collection/portline_postman_collection.json`
+- **Field Guide**: Browse `docs/field-guide/` or view in-app via the `#guide` navigation link.

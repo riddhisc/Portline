@@ -1,0 +1,339 @@
+{
+  "info": {
+    "name": "Portline API",
+    "_postman_id": "7f8b8812-70b1-4b71-b0db-6a750c3d9dfb",
+    "description": "Portline Road Leg Core API - JSON and Webhook endpoints",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8001",
+      "type": "string"
+    },
+    {
+      "key": "apiKey",
+      "value": "pl_live_fortline_test_key_001",
+      "type": "string"
+    },
+    {
+      "key": "inboundSecret",
+      "value": "whsec_fortline_inbound_secret_001",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "System & Contract",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Ready Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ready"
+          }
+        },
+        {
+          "name": "Contract Version",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/contract-version"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Sign In",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@portline.internal\",\n  \"password\": \"PortlineAdmin#2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Jobs & Road Leg",
+      "item": [
+        {
+          "name": "List Jobs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{apiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Job by Ref",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{apiKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/jobs/JOB-2026-000001"
+          }
+        },
+        {
+          "name": "Create Job",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": \"Tata Motors Logistics\",\n  \"direction\": \"Export\",\n  \"origin\": \"Pune Chakan MIDC\",\n  \"destination\": \"JNPT Port Terminal 4\",\n  \"port\": \"JNPT\",\n  \"container_no\": \"MSKU9012345\",\n  \"cargo\": \"Auto Parts (Transmission Gears)\",\n  \"weight_kg\": 18500,\n  \"truck_type\": \"Container truck\"\n}"
+            },
+            "url": "{{baseUrl}}/api/jobs"
+          }
+        },
+        {
+          "name": "Assign Truck to Job",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"truck_id\": \"s0\",\n  \"driver_name\": \"Ramesh Patil\",\n  \"driver_phone\": \"+91 98200 11001\"\n}"
+            },
+            "url": "{{baseUrl}}/api/jobs/JOB-2026-000001/assign-truck"
+          }
+        },
+        {
+          "name": "Post Driver Milestone Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stage\": \"truck.departed_pickup\",\n  \"occurred_at\": \"2026-03-30T10:00:00Z\",\n  \"location\": null,\n  \"eta_destination\": \"2026-03-30T18:00:00Z\"\n}"
+            },
+            "url": "{{baseUrl}}/api/jobs/JOB-2026-000001/events"
+          }
+        },
+        {
+          "name": "Available Trucks for Corridor",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{apiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/trucks/available?region=Mumbai / JNPT&truck_type=Container truck",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trucks", "available"],
+              "query": [
+                {
+                  "key": "region",
+                  "value": "Mumbai / JNPT"
+                },
+                {
+                  "key": "truck_type",
+                  "value": "Container truck"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Pickup Request (Fortline Import)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"job_ref\": \"JOB-2026-000001\",\n  \"port\": \"JNPT\",\n  \"container_no\": \"MSKU9012345\",\n  \"delivery_address\": \"Chakan Industrial Area, Pune 410501\",\n  \"pickup_window_start\": \"2026-04-01T08:00:00Z\",\n  \"pickup_window_end\": \"2026-04-01T16:00:00Z\",\n  \"consignee_contact\": \"+91 98200 44556\"\n}"
+            },
+            "url": "{{baseUrl}}/api/pickup-requests"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Webhook (Fortline Inbound)",
+      "item": [
+        {
+          "name": "Post Inbound Event with HMAC",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Portline-Signature",
+                "value": "t=1774864800,v1=compute_hex_hmac_sha256"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"schema_version\": \"1\",\n  \"event_id\": \"11111111-2222-3333-4444-555555555555\",\n  \"job_ref\": \"JOB-2026-000001\",\n  \"event_type\": \"container.released\",\n  \"occurred_at\": \"2026-03-30T14:30:00Z\",\n  \"source\": \"fortline\",\n  \"data\": {\n    \"container_no\": \"MSKU9012345\",\n    \"terminal\": \"JNPT BMCT\",\n    \"free_days_remaining\": 5\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/events/inbound"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin Management",
+      "item": [
+        {
+          "name": "List Outbox Events",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/outbox"
+          }
+        },
+        {
+          "name": "Dispatch Pending Outbox",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/outbox/dispatch"
+          }
+        },
+        {
+          "name": "Replay Outbox Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/outbox/00000000-0000-0000-0000-000000000000/replay"
+          }
+        },
+        {
+          "name": "List API Clients",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/clients"
+          }
+        },
+        {
+          "name": "Create API Client",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"fortline-staging\",\n  \"webhook_url\": \"http://fortline-api:8002/api/webhooks/portline\",\n  \"scopes\": [\"jobs:read\", \"jobs:write\", \"events:write\"]\n}"
+            },
+            "url": "{{baseUrl}}/admin/clients"
+          }
+        }
+      ]
+    }
+  ]
+}

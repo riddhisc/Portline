@@ -42,7 +42,7 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
     ports:
-      - "${WEB_HOST_PORT:-8080}:80"
+      - "${WEB_HOST_PORT:-8080}:8080"
     depends_on:
       - api
 

@@ -3,10 +3,10 @@ import time
 import uuid
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models.core import ApiClient, OutboxEvent, PickupRequest, Shipment
+from app.models.core import ApiClient, AuditLog, OutboxEvent, PickupRequest, Shipment
 from app.services.security_hmac import compute_signature, generate_credentials, hash_key
 
 
@@ -280,8 +280,13 @@ def test_inbound_fortline_events_handling(client: tuple[TestClient, Session]) ->
     db.add(fortline_client)
     db.commit()
 
-    # Find an existing shipment from seed
-    shipment_obj = db.scalar(select(Shipment))
+    # Find an existing non-delivered shipment from seed
+    shipment_obj = db.scalar(select(Shipment).where(Shipment.status != "Delivered"))
+    if not shipment_obj:
+        shipment_obj = db.scalar(select(Shipment))
+        assert shipment_obj is not None
+        shipment_obj.status = "In transit"
+        db.commit()
     assert shipment_obj is not None
     target_job_ref = shipment_obj.job_ref
 
@@ -389,6 +394,18 @@ def test_driver_mode_and_available_trucks(client: tuple[TestClient, Session]) ->
     events = res_events.json()
     assert any(e["event_type"] == "truck.departed_pickup" for e in events)
 
+    # 4. Driver posts milestone WITHOUT location (Location permission off/denied)
+    no_loc_payload = json.dumps({
+        "event_type": "container.gated_in_port",
+        "note": "Driver arrived at port gate - location permission disabled",
+    }).encode("utf-8")
+    headers_no_loc = _make_auth_headers(api_key, inbound_sec, no_loc_payload)
+    res_no_loc = tc.post(f"/api/jobs/{shipment.job_ref}/events", headers=headers_no_loc, content=no_loc_payload)
+    assert res_no_loc.status_code == 201
+    ev_no_loc = res_no_loc.json()
+    assert ev_no_loc["event_type"] == "container.gated_in_port"
+    assert ev_no_loc.get("location") is None
+
 
 def test_performance_sanity_limits(client: tuple[TestClient, Session]) -> None:
     tc, db = client
@@ -411,3 +428,128 @@ def test_performance_sanity_limits(client: tuple[TestClient, Session]) -> None:
     elapsed_ms = (time.perf_counter() - start_time) * 1000
     assert res.status_code == 200
     assert elapsed_ms < 500, f"List jobs took {elapsed_ms:.2f}ms"
+
+
+def test_transaction_failure_leaves_no_outbox_event(client: tuple[TestClient, Session]) -> None:
+    """Requirement: Failed transaction produces no outbox event."""
+    tc, db = client
+    api_key, inbound_sec, wh_sec = generate_credentials()
+    api_client = ApiClient(
+        name="rollback-test-client",
+        api_key_hash=hash_key(api_key),
+        inbound_secret=inbound_sec,
+        webhook_url="",
+        webhook_secret=wh_sec,
+        scopes=["jobs:read", "jobs:write"],
+        active=True,
+    )
+    db.add(api_client)
+    db.commit()
+
+    initial_outbox_count = db.scalar(select(func.count(OutboxEvent.id))) or 0
+
+    # Submit invalid job payload (e.g., negative weight)
+    invalid_payload = json.dumps({
+        "customer_name": "Rollback Test Co",
+        "weight_kg": -100,  # Fails validation
+    }).encode("utf-8")
+    headers = _make_auth_headers(api_key, inbound_sec, invalid_payload)
+    res = tc.post("/api/jobs", headers=headers, content=invalid_payload)
+    assert res.status_code in {400, 422}
+
+    # Verify outbox table has no new entries
+    final_outbox_count = db.scalar(select(func.count(OutboxEvent.id))) or 0
+    assert final_outbox_count == initial_outbox_count
+
+
+def test_out_of_order_inbound_events_never_move_status_backward(client: tuple[TestClient, Session]) -> None:
+    """Requirement: Inbound events applied by occurred_at and late older event never moves status backwards."""
+    tc, db = client
+    api_key, inbound_sec, wh_sec = generate_credentials()
+    api_client = ApiClient(
+        name="inbound-order-client",
+        api_key_hash=hash_key(api_key),
+        inbound_secret=inbound_sec,
+        webhook_url="",
+        webhook_secret=wh_sec,
+        scopes=["jobs:read", "jobs:write", "events:write"],
+        active=True,
+    )
+    db.add(api_client)
+    db.commit()
+
+    # Create job and advance to Delivered
+    job_payload = json.dumps({
+        "customer_name": "Delivered Order Test Co",
+        "origin": "Pune Warehouse",
+        "destination": "JNPT Port Gate 2",
+        "port": "JNPT",
+    }).encode("utf-8")
+    headers = _make_auth_headers(api_key, inbound_sec, job_payload)
+    res = tc.post("/api/jobs", headers=headers, content=job_payload)
+    assert res.status_code == 201
+    job_ref = res.json()["job_ref"]
+
+    # Mark as Delivered directly
+    sh = db.scalar(select(Shipment).where(Shipment.job_ref == job_ref))
+    assert sh is not None
+    sh.status = "Delivered"
+    db.commit()
+
+    # Send older inbound event: shipment.held with occurred_at in the past
+    older_event = {
+        "schema_version": "1",
+        "event_id": str(uuid.uuid4()),
+        "job_ref": job_ref,
+        "event_type": "shipment.held",
+        "occurred_at": "2026-01-01T00:00:00Z",
+        "source": "fortline",
+        "data": {"reason": "Stale customs notice"}
+    }
+    raw_event = json.dumps(older_event).encode("utf-8")
+    event_headers = _make_auth_headers(api_key, inbound_sec, raw_event)
+    res_inbound = tc.post("/api/integrations/fortline/events", headers=event_headers, content=raw_event)
+    assert res_inbound.status_code == 200
+
+    # Ensure status did not regress from Delivered back to Held
+    db.refresh(sh)
+    assert sh.status == "Delivered"
+
+
+def test_write_endpoints_create_audit_log(client: tuple[TestClient, Session]) -> None:
+    """Requirement: Every write endpoint creates an audit log entry."""
+    tc, db = client
+    api_key, inbound_sec, wh_sec = generate_credentials()
+    api_client = ApiClient(
+        name="audit-test-client",
+        api_key_hash=hash_key(api_key),
+        inbound_secret=inbound_sec,
+        webhook_url="",
+        webhook_secret=wh_sec,
+        scopes=["jobs:read", "jobs:write"],
+        active=True,
+    )
+    db.add(api_client)
+    db.commit()
+
+    # 1. Write: Create job
+    job_payload = json.dumps({
+        "customer_name": "Audit Logging Test",
+        "origin": "Mumbai MIDC",
+        "destination": "JNPT CFS",
+        "port": "JNPT",
+    }).encode("utf-8")
+    headers = _make_auth_headers(api_key, inbound_sec, job_payload)
+    res = tc.post("/api/jobs", headers=headers, content=job_payload)
+    assert res.status_code == 201
+    job_ref = res.json()["job_ref"]
+
+    # Check audit log for job.create
+    audit_entry = db.scalar(
+        select(AuditLog)
+        .where(AuditLog.entity_id == job_ref)
+        .order_by(AuditLog.at.desc())
+    )
+    assert audit_entry is not None
+    assert audit_entry.action == "job.create"
+

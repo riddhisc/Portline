@@ -437,6 +437,10 @@ def handle_inbound_fortline_event(db: Session, payload: dict[str, Any]) -> dict[
         return {"status": "ignored", "reason": inbound.error}
 
     # Handle domain logic for inbound events
+    # Ensure out-of-order events don't move delivered or advanced state backwards
+    occurred_at_str = payload.get("occurred_at")
+    occurred_at = datetime.fromisoformat(occurred_at_str.replace("Z", "+00:00")) if occurred_at_str else datetime.now(UTC)
+
     if event_type == "container.released":
         container_no = data.get("container_no") or getattr(sh, "container_no", "BOX-1")
         pickup = PickupRequest(
@@ -446,26 +450,28 @@ def handle_inbound_fortline_event(db: Session, payload: dict[str, Any]) -> dict[
             to_address=sh.dest,
             status="pending",
             requested_by_system="fortline",
-            requested_at=datetime.now(UTC),
+            requested_at=occurred_at,
         )
         db.add(pickup)
         sh.history = [
             {"t": now_iso(), "e": f"Container {container_no} released by Fortline. Pickup request created."}
         ] + list(sh.history or [])
     elif event_type == "shipment.held":
-        sh.held_from = sh.status
-        sh.status = "Held"
-        reason = data.get("reason", "Customs / carrier hold")
-        sh.history = [
-            {"t": now_iso(), "e": f"Shipment held from Fortline: {reason}"}
-        ] + list(sh.history or [])
+        if sh.status != "Delivered":
+            sh.held_from = sh.status
+            sh.status = "Held"
+            reason = data.get("reason", "Customs / carrier hold")
+            sh.history = [
+                {"t": now_iso(), "e": f"Shipment held from Fortline: {reason}"}
+            ] + list(sh.history or [])
     elif event_type == "shipment.customs_cleared":
-        if sh.status == "Held" or sh.status == "Customs":
-            sh.status = "In transit" if sh.truck_id else "Ordered"
-            sh.held_from = None
-        sh.history = [{"t": now_iso(), "e": "Customs cleared notification from Fortline"}] + list(
-            sh.history or []
-        )
+        if sh.status != "Delivered":
+            if sh.status in {"Held", "Customs", "Documentation", "Ordered"}:
+                sh.status = "In transit" if sh.truck_id else "Ordered"
+                sh.held_from = None
+            sh.history = [{"t": now_iso(), "e": "Customs cleared notification from Fortline"}] + list(
+                sh.history or []
+            )
 
     log_audit(
         db,
