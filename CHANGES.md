@@ -18,6 +18,12 @@ Scope: review of the repo as uploaded, fixes for what was wrong, **no change to 
 | 10 | Docs claimed 10 retries and an always-running dispatcher | Now true: 5 by default, configurable |
 | 11 | Dockerfile shipped dev tools and always seeded demo users | `INSTALL_DEV` build arg, `SKIP_SEED`, nginx security headers, `host.docker.internal` mapping |
 
+## Added after you ran it in the browser (2026-11-28)
+| # | Problem | Fix |
+|---|---|---|
+| 12 | **Dashboard showed "The dashboard could not be drawn".** The new "Pending Pickup Requests from Fortline" panel used a variable (`rows`) that does not exist in the dashboard code; a catch-all hid the error. Reproduced by running the real page code against the real API; no other undefined variables exist in the page scripts | `P.rows()` instead of `rows`; the panel now says "Imports waiting for a truck" (it lists every undelivered import without a truck, not only ones Fortline raised) |
+| 13 | The existing UI tests check `legacy/index.html`, so this was never caught | New regression test in `legacy/tests/ui-smoke.test.js` (fails on the old page, passes now) and `scripts/lint_web_scripts.py` (CI step) that fails on undefined variables |
+
 ## Verified (real runs in a clean environment)
 - Backend: **93 passed on PostgreSQL 16**, 92 passed + 1 skipped on SQLite
 - `ruff` and `mypy` clean (33 source files)

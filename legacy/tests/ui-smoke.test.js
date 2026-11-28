@@ -241,6 +241,15 @@ const chk = (n, c) => {
   global.PLTour(8);
   chk('Guided tour: completes cleanly', lastToast.includes('Tour completed!'));
 
+  // 6. Dashboard regression (the page showed "The dashboard could not be drawn" because the
+  //    Fortline pickup panel used an undefined variable; the render error was swallowed by a catch).
+  el('dbw');
+  global.PLdash();
+  const dash = el('dbw').innerHTML;
+  chk('Dashboard: renders without the "could not be drawn" fallback', !dash.includes('could not be drawn'));
+  chk('Dashboard: shows KPIs, status chart and regional performance', dash.includes('Total shipments') && dash.includes('Regional performance') && dash.includes('<svg'));
+  chk('Dashboard: lists imports waiting for a truck with an assign button', dash.includes('Imports waiting for a truck') && dash.includes('data-assign-auto'));
+
   console.log(ok ? '\nALL PASS' : '\nSOME FAIL');
   process.exit(ok ? 0 : 1);
 })();

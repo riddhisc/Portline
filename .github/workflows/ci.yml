@@ -125,3 +125,7 @@ jobs:
       - name: Verify contracts/openapi.json is up-to-date
         run: |
           python scripts/generate_openapi.py --check
+
+      - name: Lint web scripts (undefined variables)
+        run: |
+          python3 scripts/lint_web_scripts.py
