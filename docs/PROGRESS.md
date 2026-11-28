@@ -68,3 +68,10 @@ CURRENT_PHASE: P6 (COMPLETE)
 - Run backend tests: `docker compose exec api pytest -v`
 - Run legacy tests: `node legacy/tests/run.js`
 - Web UI: Open `http://localhost:8080/` (Sign in with `ops@portline.demo` / `OpsDemo!2026`, admin credentials `admin@portline.demo` / `AdminDemo!2026`, or driver mode at `#driver`).
+
+- **Post-review fixes (2026-11-27):** see [CHANGES.md](../CHANGES.md) and [ADR 0006](adr/0006-webhook-api-key-and-outbox-worker.md).
+  - Per-client `webhook_api_key` replaces the hardcoded `outbound` header; missing key = refuse and keep the event.
+  - Automatic outbox worker (`OUTBOX_WORKER_ENABLED`), no silent drop when there is no subscriber.
+  - Fresh-database bug fixed: seeded jobs now use the same `job_ref` generator as the API.
+  - Backend tests verified on **PostgreSQL 16** (93 passed incl. migration test) and SQLite (92 passed, 1 skipped).
+  - BH registration rule corrected (exactly two series letters, no I or O).

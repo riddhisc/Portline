@@ -16,6 +16,16 @@ class Settings(BaseSettings):
     storage_dir: str = "./storage/documents"
     log_level: str = "INFO"
 
+    # Fortline webhook delivery (outbound events). The API key must equal the key configured in
+    # Fortline (PORTLINE_INBOUND_API_KEY). Never hardcode it; it is stored per API client.
+    fortline_webhook_url: str = ""
+    fortline_webhook_api_key: str = ""
+
+    # Background outbox worker (delivers queued events without manual calls)
+    outbox_worker_enabled: bool = False
+    outbox_worker_interval_seconds: int = 5
+    outbox_max_attempts: int = 5
+
     seed_admin_email: str = "admin@portline.demo"
     seed_admin_password: str = "AdminDemo!2026"
     seed_ops_email: str = "ops@portline.demo"

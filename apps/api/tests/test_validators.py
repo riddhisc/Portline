@@ -80,13 +80,19 @@ def test_gstin_validation(gstin: str, expected: bool) -> None:
         ("KA05MJ9999", True),
         # Bharat (BH) series registration
         ("22 BH 1234 AA", True),
-        ("21BH9999Z", True),
-        ("23-BH-0001-A", True),
+        ("22BH1234AA", True),
+        ("23-BH-0001-JK", True),
+        ("21BH9999ZZ", True),
         # Invalid registrations
         ("MH04A123", False),       # only 3 digits
         ("MH04AB12345", False),     # 5 digits
         ("22BH12345A", False),      # 5 digits for BH series
         ("BH1234AA", False),        # missing 2-digit year prefix
+        ("21BH9999Z", False),       # BH series needs exactly two series letters
+        ("23-BH-0001-A", False),    # one series letter only
+        ("22BH1234AAA", False),     # three series letters
+        ("22BH1234IA", False),      # letter I is not issued in the BH series
+        ("22BH1234AO", False),      # letter O is not issued in the BH series
         ("INVALID123", False),
         ("", False),
     ],

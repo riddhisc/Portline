@@ -271,6 +271,9 @@ class ApiClient(Base, TimestampMixin):
     inbound_secret: Mapped[str] = mapped_column(String(255), nullable=False)
     webhook_url: Mapped[str] = mapped_column(String(512), nullable=False, default="")
     webhook_secret: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    # Key Portline presents to the client's webhook (X-Api-Key). Stored in clear because it must be
+    # sent; empty means "not configured" and delivery is refused (never a hardcoded fallback).
+    webhook_api_key: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     scopes: Mapped[list[str]] = mapped_column(JSONType, nullable=False, default=list)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

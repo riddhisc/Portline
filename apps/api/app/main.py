@@ -1,6 +1,9 @@
+import asyncio
+import contextlib
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -15,16 +18,56 @@ from app.core.errors import (
     validation_error_handler,
 )
 from app.core.logging import configure_logging, request_id_ctx
+from app.db.session import get_session_factory
 from app.routers import admin_api, auth, documents, health, integrations, jobs, shipments, trucks
+from app.services.outbox import dispatch_outbox_events
 
 logger = logging.getLogger("portline.api")
+
+
+def run_outbox_tick() -> int:
+    """One worker pass: deliver due outbox events using a fresh DB session."""
+    db = get_session_factory()()
+    try:
+        return dispatch_outbox_events(db)
+    finally:
+        db.close()
+
+
+async def _outbox_worker_loop(interval: float) -> None:
+    logger.info("Outbox worker started (interval %.1fs)", interval)
+    while True:
+        try:
+            await asyncio.to_thread(run_outbox_tick)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # never let the worker die
+            logger.exception("Outbox worker tick failed")
+        await asyncio.sleep(interval)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    task: asyncio.Task[None] | None = None
+    if settings.outbox_worker_enabled:
+        task = asyncio.create_task(
+            _outbox_worker_loop(max(1.0, float(settings.outbox_worker_interval_seconds)))
+        )
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
 
-    app = FastAPI(title=settings.app_name, version="0.1.0")
+    app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 
     app.add_middleware(
         CORSMiddleware,

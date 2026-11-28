@@ -26,7 +26,7 @@ $$\text{Signature} = \text{HMAC-SHA256}(\text{client\_inbound\_secret}, \text{ti
 
 ### 1.2 Idempotency
 All mutating POST requests accept an optional `Idempotency-Key` header (UUID or unique client identifier):
-- Requests submitted with an active idempotency key cache their response for 24 hours.
+- Requests submitted with an idempotency key return the stored response when repeated with the same body (409 if the body differs). **Current limitation:** the store is in process memory, so it is cleared on restart, has no expiry yet and is not shared between API replicas. Move it to a database table before scaling out.
 - A replayed request with an **identical payload** immediately returns the cached response with the original status code and body.
 - A replayed request with a **mismatched payload** returns `409 Conflict` (`idempotency_conflict`).
 

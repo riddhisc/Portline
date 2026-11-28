@@ -10,7 +10,7 @@ Portline operates as a production road-leg execution engine. To maintain full tr
 | **Fortline Integration Link** | **REAL** | Real API link: real HTTP webhook delivery, HMAC-SHA256 signing, real payload validation, and transactional outbox. |
 | **Driver Mode & Milestones** | **REAL** | Real HTTP updates, real camera POD uploads, real browser Geolocation API. (No fake GPS fallback; records "Location off" if denied). |
 | **Transactional Outbox** | **REAL** | Atomic event creation with business state, exponential backoff, replay endpoints, and dead-letter queue. |
-| **India Domain Validators** | **REAL** | Real ISO 6346 check digit, GSTIN modulo 36 check digit, and vehicle registration regex algorithms. |
+| **India Domain Validators** | **REAL, not yet enforced** | Working ISO 6346 check digit, GSTIN modulo 36 checksum, vehicle registration (standard and BH series) and e-way bill validity functions with tests. They are not yet applied to incoming job or shipment data, so an invalid container number is currently accepted. |
 | **Port Gate Customs Systems** | *Simulated* | Indian Customs ICEGATE / Port Terminal Operating Systems (TOS) are simulated via Fortline webhooks. |
 | **FASTag Toll Feeds** | *Simulated* | National Electronic Toll Collection (NETC) FASTag toll booth passes are simulated. |
 | **Ocean AIS Vessel Coordinates** | *Simulated* | Deep sea vessel GPS tracks outside port limits are simulated. |

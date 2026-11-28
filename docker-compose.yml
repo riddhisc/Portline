@@ -24,6 +24,14 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-insecure-secret-change-in-production-32chars}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
       STORAGE_DIR: /data/documents
+      # Fortline webhook delivery. FORTLINE_WEBHOOK_API_KEY must equal PORTLINE_INBOUND_API_KEY in Fortline.
+      FORTLINE_WEBHOOK_URL: ${FORTLINE_WEBHOOK_URL:-}
+      FORTLINE_WEBHOOK_API_KEY: ${FORTLINE_WEBHOOK_API_KEY:-}
+      OUTBOX_WORKER_ENABLED: ${OUTBOX_WORKER_ENABLED:-true}
+      OUTBOX_WORKER_INTERVAL_SECONDS: ${OUTBOX_WORKER_INTERVAL_SECONDS:-5}
+      SKIP_SEED: ${SKIP_SEED:-false}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "${API_HOST_PORT:-8001}:8000"
     volumes:

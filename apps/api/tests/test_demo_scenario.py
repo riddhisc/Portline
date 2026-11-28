@@ -5,16 +5,22 @@
 - Confirms idempotency: running twice does not duplicate jobs or records
 """
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.core import AuditLog, OutboxEvent, Shipment, TrackingEvent
 from app.seed import seed_sahyadri_jobs
+from app.services import outbox as outbox_svc
 
 
-def test_demo_scenario_creation_and_idempotency(client: tuple[TestClient, Session]) -> None:
+def test_demo_scenario_creation_and_idempotency(
+    client: tuple[TestClient, Session], monkeypatch: pytest.MonkeyPatch
+) -> None:
     _, db_session = client
+    # No real network from tests: the seed dispatches the outbox at the end.
+    monkeypatch.setattr(outbox_svc, "_post", lambda url, body, headers: None)
     # 1. Run demo scenario first time
     seed_sahyadri_jobs(db_session)
 

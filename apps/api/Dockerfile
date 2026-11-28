@@ -13,9 +13,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
+# INSTALL_DEV=true (default) keeps pytest/ruff/mypy in the image so `docker exec ... pytest` works
+# locally. For production build with:  --build-arg INSTALL_DEV=false
+ARG INSTALL_DEV=true
 COPY pyproject.toml .
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir ".[dev]"
+    && if [ "$INSTALL_DEV" = "true" ]; then pip install --no-cache-dir ".[dev]"; \
+       else pip install --no-cache-dir .; fi
 
 # Stage 2: Minimal Runtime
 FROM python:3.12-slim AS runner
@@ -46,4 +50,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
 
-CMD ["sh", "-c", "alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# SKIP_SEED=true skips the demo users/data (use it for any public deployment).
+CMD ["sh", "-c", "alembic upgrade head && ( [ \"$SKIP_SEED\" = \"true\" ] || python -m app.seed ) && uvicorn app.main:app --host 0.0.0.0 --port 8000"]

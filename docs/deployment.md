@@ -14,12 +14,17 @@ This guide documents deploying Portline on free or low-cost cloud hosting provid
 
 #### 2. Backend API (FastAPI)
 - **Render** / **Railway** / **Fly.io**:
-  - Deploy using `apps/api/Dockerfile`.
-  - Environment variables:
-    - `DATABASE_URL`: Connection string to PostgreSQL.
-    - `PORTLINE_SECRET_KEY`: Random 64-character hex key for HMAC signing and JWT auth.
-    - `PORTLINE_ENV`: `production`.
-    - `CORS_ORIGINS`: Comma-separated allowed frontend domains.
+  - Deploy using `apps/api/Dockerfile`. For production build without test tooling:
+    `--build-arg INSTALL_DEV=false`.
+  - Environment variables (these are the names the code reads; see `apps/api/app/core/config.py`):
+    - `DATABASE_URL`: PostgreSQL connection string (`postgresql+psycopg://...`).
+    - `JWT_SECRET`: long random secret (at least 32 characters) for user tokens. **Never deploy with the default.**
+    - `CORS_ORIGINS`: comma-separated allowed frontend origins.
+    - `SKIP_SEED=true`: skips the demo users (`admin@portline.demo` etc. have published passwords) on a public deployment. Or set `SEED_ADMIN_PASSWORD`, `SEED_OPS_PASSWORD`, `SEED_VIEWER_PASSWORD`.
+    - `OUTBOX_WORKER_ENABLED=true` and `OUTBOX_WORKER_INTERVAL_SECONDS`: automatic event delivery.
+    - `FORTLINE_WEBHOOK_URL` and `FORTLINE_WEBHOOK_API_KEY`: where and with which key events are delivered to Fortline. The key must equal `PORTLINE_INBOUND_API_KEY` in Fortline.
+  - Migrations run automatically on start (`alembic upgrade head`). To roll back one step: `alembic downgrade -1`.
+  - Run a single worker process: the outbox worker runs inside the API process, and several replicas would each deliver events (receivers deduplicate by `event_id`, so this is safe but wasteful).
 
 #### 3. Frontend Web Client
 - **Cloudflare Pages** / **Vercel** / **Netlify**:

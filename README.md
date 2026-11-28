@@ -67,12 +67,23 @@ docker compose up -d
 - API Docs: [http://localhost:8001/docs](http://localhost:8001/docs)
 - Health Check: [http://localhost:8001/health](http://localhost:8001/health)
 
-### 2. Run Tests
+### 2. Connect Fortline (optional)
+Set the same key on both sides before starting (Fortline's name for it is `PORTLINE_INBOUND_API_KEY`):
 ```bash
-# Python backend tests (20 passed)
+export FORTLINE_WEBHOOK_API_KEY=<long random value>
+export FORTLINE_WEBHOOK_URL=http://host.docker.internal:8002/api/integrations/portline/events
+docker compose up -d
+docker compose exec api python -m app.seed --scenario sahyadri-jobs   # creates the fortline client
+```
+On an existing database use `docker compose exec api python -m app.cli webhook-key --client fortline --key <value>`.
+Details: [docs/fortline-integration.md](docs/fortline-integration.md).
+
+### 3. Run Tests
+```bash
+# Python backend tests (SQLite by default; set TEST_DATABASE_URL to run them on PostgreSQL)
 docker compose exec api pytest -v
 
-# Legacy test suite (121 checks passed)
+# Legacy and UI smoke suites (138 checks)
 node legacy/tests/run.js
 ```
 

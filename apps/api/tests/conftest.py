@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
@@ -31,6 +31,10 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[tuple[T
     engine = create_engine(test_db_url, connect_args=connect_args)
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    if engine.dialect.name == "postgresql":
+        # Created by Alembic migration 0002 in real deployments; create_all does not know about it.
+        with engine.begin() as conn:
+            conn.execute(text("CREATE SEQUENCE IF NOT EXISTS job_ref_seq START WITH 1 INCREMENT BY 1"))
     TestingSession = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
     db = TestingSession()

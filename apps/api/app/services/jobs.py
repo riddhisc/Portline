@@ -58,14 +58,22 @@ def check_and_store_idempotency(
 
 
 def get_next_job_ref(db: Session) -> str:
+    """JOB-YYYY-NNNNNN. PostgreSQL uses the job_ref_seq sequence (created by migration 0002).
+
+    A missing sequence on PostgreSQL is a deployment error and is raised, not swallowed (catching
+    it would also leave the transaction aborted). SQLite (unit tests only) derives the next number
+    from the highest existing job_ref so it can never collide after deletions.
+    """
     year = datetime.now(UTC).year
-    try:
+    bind = db.get_bind()
+    if bind.dialect.name == "postgresql":
         val = db.execute(text("SELECT nextval('job_ref_seq')")).scalar()
-    except Exception:
-        # Fallback if sequence not supported in local sqlite unit test
-        count = db.scalar(select(Shipment.id))
-        val = (len(list(db.scalars(select(Shipment)))) if count else 0) + 1
-    val_int = int(val) if val is not None else 1
+        val_int = int(val) if val is not None else 1
+    else:
+        db.flush()  # sessions use autoflush=False: make pending shipments visible to the query
+        refs = db.scalars(select(Shipment.job_ref).where(Shipment.job_ref.is_not(None))).all()
+        numbers = [int(r.rsplit("-", 1)[-1]) for r in refs if r and r.rsplit("-", 1)[-1].isdigit()]
+        val_int = (max(numbers) if numbers else 0) + 1
     return f"JOB-{year}-{val_int:06d}"
 
 

@@ -64,9 +64,40 @@ All events exchanged between Portline and Fortline utilize the unified envelope 
 
 Portline guarantees **at-least-once delivery** of all outbound events using the Transactional Outbox pattern:
 1. Every state mutation (e.g. creating a job, assigning a vehicle, driver recording gate-in) writes the state change and an `outbox_events` record within a **single database transaction**.
-2. A background dispatcher polls pending outbox entries, signs each request using the client's `webhook_secret`, and sends HTTP POST to Fortline's configured `webhook_url`.
-3. Retries use exponential backoff up to 10 attempts before dead-lettering.
-4. Replay tools are available to administrators at `POST /api/admin/outbox/{event_id}/replay`.
+2. A background worker (enabled with `OUTBOX_WORKER_ENABLED=true`, every `OUTBOX_WORKER_INTERVAL_SECONDS`, default 5) picks up due events and sends each as an HTTP POST to the client's `webhook_url` with these headers:
+   - `X-Api-Key`: the client's **`webhook_api_key`** (see below). Portline never sends a hardcoded or default key.
+   - `X-Signature: t=<unix>,v1=<hex>`: HMAC-SHA256 over `"<t>." + raw body`, using the client's `webhook_secret`.
+   - `Idempotency-Key`: the event's `event_id`, and `X-Request-ID: outbox-<event_id>` for tracing.
+3. An event is marked `delivered` only after a 2xx response. If there is **no subscriber** or the subscriber has **no `webhook_api_key`**, the event stays `pending` with a clear `last_error` (it is never silently marked delivered, and a configuration problem does not use up delivery attempts).
+4. Transient failures retry with exponential backoff plus jitter (about 4s, 8s, 16s, 32s) and move to `dead_letter` after `OUTBOX_MAX_ATTEMPTS` (default 5).
+5. Administrators can inspect and replay events in the Outbox Manager (`#outbox`) or with `POST /api/admin/outbox/{event_id}/replay`. Receivers deduplicate by `event_id`, so a retry or replay is safe.
+
+### 3.1 Connecting Fortline: the three secrets
+
+Each API client (e.g. `fortline`) has separate credentials, so each can be rotated on its own:
+
+| Credential | Direction | Where it is used |
+|---|---|---|
+| `api_key` (+ `inbound_secret`) | Fortline -> Portline | Fortline presents `X-Api-Key` and signs requests with `inbound_secret`. Portline stores only a hash of the key. |
+| `webhook_secret` | Portline -> Fortline | Signs the events Portline sends. Fortline verifies with it. |
+| **`webhook_api_key`** | Portline -> Fortline | Sent as `X-Api-Key` on every webhook delivery. Must equal the key Fortline expects (Fortline: `PORTLINE_INBOUND_API_KEY`). |
+
+Set it with environment variables before seeding:
+
+```bash
+FORTLINE_WEBHOOK_URL=http://host.docker.internal:8002/api/integrations/portline/events
+FORTLINE_WEBHOOK_API_KEY=<same value as PORTLINE_INBOUND_API_KEY in Fortline>
+python -m app.seed --scenario sahyadri-jobs        # creates the client with these values
+```
+
+or on an existing database with the admin CLI (no API change):
+
+```bash
+python -m app.cli webhook-key --client fortline --key <value>      # or --generate
+python -m app.cli webhook-url --client fortline --url <url>
+```
+
+Rotating a client with `POST /api/admin/clients/{id}/rotate` does **not** change `webhook_api_key` (the rotate response is part of the frozen contract); change it with the CLI and update Fortline at the same time.
 
 ---
 

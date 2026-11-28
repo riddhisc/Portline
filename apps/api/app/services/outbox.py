@@ -1,5 +1,6 @@
 import json
 import logging
+import random
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -9,10 +10,15 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.models.core import ApiClient, OutboxEvent
 from app.services.security_hmac import compute_signature
 
 logger = logging.getLogger("portline.outbox")
+
+# A missing key is a configuration problem, not a transient network failure: the event stays
+# pending (never dead-lettered, never silently "delivered") and is retried after this delay.
+CONFIG_RETRY_SECONDS = 60
 
 
 def enqueue_outbox_event(
@@ -47,7 +53,29 @@ def enqueue_outbox_event(
     return outbox
 
 
+def _post(url: str, body: bytes, headers: dict[str, str]) -> httpx.Response:
+    """Single HTTP call, isolated so tests can replace it."""
+    with httpx.Client(timeout=5.0) as client:
+        resp = client.post(url, content=body, headers=headers)
+        resp.raise_for_status()
+        return resp
+
+
+def backoff_seconds(attempts: int) -> float:
+    """Exponential backoff with +/-20% jitter: ~4s, 8s, 16s, 32s ..."""
+    base = float((2**attempts) * 2)
+    return base * random.uniform(0.8, 1.2)
+
+
 def dispatch_outbox_events(db: Session, limit: int = 50) -> int:
+    """Deliver due outbox events to every active client that has a webhook URL.
+
+    Guarantees: at-least-once delivery (receivers dedupe by event_id); an event is only marked
+    delivered after a 2xx from every subscriber; with no subscriber, or a subscriber without a
+    configured webhook_api_key, the event stays pending instead of being dropped.
+    Returns the number of events delivered in this call.
+    """
+    settings = get_settings()
     now = datetime.now(UTC)
     events = list(
         db.scalars(
@@ -61,49 +89,64 @@ def dispatch_outbox_events(db: Session, limit: int = 50) -> int:
         return 0
 
     clients = list(db.scalars(select(ApiClient).where(ApiClient.active.is_(True))))
-    # Target clients with valid webhook_url
     webhook_clients = [c for c in clients if c.webhook_url]
 
     delivered_count = 0
     for ev in events:
         if not webhook_clients:
-            # If no webhook subscriber configured yet, mark delivered to avoid infinite queueing
-            ev.status = "delivered"
-            ev.delivered_at = now
-            delivered_count += 1
+            # Nobody to deliver to yet: keep the event, do not pretend it was delivered.
+            ev.last_error = "No active API client with a webhook_url is configured."
+            ev.next_attempt_at = now + timedelta(seconds=CONFIG_RETRY_SECONDS)
             continue
 
-        success_all = True
         body_bytes = json.dumps(ev.payload, separators=(",", ":")).encode("utf-8")
         ts = int(time.time())
+        success_all = True
+        transient_failure = False
+        errors: list[str] = []
 
         for c in webhook_clients:
+            if not c.webhook_api_key:
+                success_all = False
+                errors.append(
+                    f"Client '{c.name}' has no webhook_api_key configured; delivery refused."
+                )
+                continue
             sig = compute_signature(c.webhook_secret, ts, body_bytes)
             headers = {
                 "Content-Type": "application/json",
+                "X-Api-Key": c.webhook_api_key,
                 "X-Signature": f"t={ts},v1={sig}",
-                "X-Api-Key": "outbound",
+                "Idempotency-Key": str(ev.event_id),
+                "X-Request-ID": f"outbox-{ev.event_id}",
             }
             try:
-                with httpx.Client(timeout=5.0) as client:
-                    resp = client.post(c.webhook_url, content=body_bytes, headers=headers)
-                    resp.raise_for_status()
+                _post(c.webhook_url, body_bytes, headers)
             except Exception as exc:
                 success_all = False
-                ev.last_error = f"Error sending to {c.name}: {exc}"
+                transient_failure = True
+                errors.append(f"Error sending to {c.name}: {exc}")
                 logger.warning("Failed outbox delivery for %s: %s", ev.event_id, exc)
 
-        ev.attempts += 1
         if success_all:
+            ev.attempts += 1
             ev.status = "delivered"
             ev.delivered_at = datetime.now(UTC)
+            ev.last_error = None
             delivered_count += 1
+            continue
+
+        ev.last_error = " | ".join(errors)
+        if not transient_failure:
+            # Pure configuration problem: do not burn attempts or dead-letter.
+            ev.next_attempt_at = now + timedelta(seconds=CONFIG_RETRY_SECONDS)
+            continue
+
+        ev.attempts += 1
+        if ev.attempts >= settings.outbox_max_attempts:
+            ev.status = "dead_letter"
         else:
-            if ev.attempts >= 5:
-                ev.status = "dead_letter"
-            else:
-                backoff_seconds = (2 ** ev.attempts) * 2
-                ev.next_attempt_at = datetime.now(UTC) + timedelta(seconds=backoff_seconds)
+            ev.next_attempt_at = datetime.now(UTC) + timedelta(seconds=backoff_seconds(ev.attempts))
 
     db.commit()
     return delivered_count

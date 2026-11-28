@@ -15,7 +15,11 @@ from app.schemas.integration import JobCreate, TrackingEventCreate
 from app.services import jobs as job_svc
 from app.services.outbox import dispatch_outbox_events
 from app.services.rules import PORTS, compute_delay, now_iso
-from app.services.security_hmac import generate_credentials, hash_key
+from app.services.security_hmac import (
+    generate_credentials,
+    generate_webhook_api_key,
+    hash_key,
+)
 
 
 def _svg(color: str, cat: str) -> str:
@@ -129,8 +133,7 @@ def seed_database(db: Session) -> None:
             db.add(Driver(truck_id=truck.id, name=d_name, phone=d_phone, license=d_lic))
 
     today = date.today()
-    existing_count = db.query(Shipment).count()
-    for idx, (ref, cust_name, stype, origin, dest, port, cargo, hs, ttype, eta_off, status, delay) in enumerate(LEGACY_SHIPMENTS, start=1):
+    for ref, cust_name, stype, origin, dest, port, cargo, hs, ttype, eta_off, status, delay in LEGACY_SHIPMENTS:
         if not db.query(Shipment).filter(Shipment.ref == ref).first():
             cust = db.query(Customer).filter(Customer.name == cust_name).first()
             if not cust:
@@ -143,7 +146,10 @@ def seed_database(db: Session) -> None:
                 if status == "Delivered"
                 else ""
             )
-            job_ref_val = f"JOB-2026-{existing_count + idx:06d}"
+            # Same generator as the API (PostgreSQL sequence) so seeded and API-created jobs never
+            # collide: a fresh database seeded with hand-made refs made the first POST /jobs fail
+            # with a duplicate key.
+            job_ref_val = job_svc.get_next_job_ref(db)
             db.add(
                 Shipment(
                     ref=ref,
@@ -173,7 +179,14 @@ def seed_database(db: Session) -> None:
 def seed_sahyadri_jobs(db: Session) -> tuple[str, str, str]:
     seed_database(db)
 
-    # Create fortline client if missing
+    # Create the fortline client if missing. The webhook URL and the key Portline presents to
+    # Fortline come from the environment (FORTLINE_WEBHOOK_URL / FORTLINE_WEBHOOK_API_KEY) so they
+    # match Fortline's configuration; otherwise a key is generated and printed once.
+    settings = get_settings()
+    webhook_url = (
+        settings.fortline_webhook_url
+        or "http://host.docker.internal:8002/api/integrations/portline/events"
+    )
     existing_client = db.scalar(select(ApiClient).where(ApiClient.name == "fortline"))
     if not existing_client:
         api_key, in_sec, wh_sec = generate_credentials()
@@ -181,15 +194,26 @@ def seed_sahyadri_jobs(db: Session) -> tuple[str, str, str]:
             name="fortline",
             api_key_hash=hash_key(api_key),
             inbound_secret=in_sec,
-            webhook_url="http://fortline:8001/api/integrations/portline/events",
+            webhook_url=webhook_url,
             webhook_secret=wh_sec,
+            webhook_api_key=settings.fortline_webhook_api_key or generate_webhook_api_key(),
             scopes=["jobs:read", "jobs:write", "events:write"],
             active=True,
         )
         db.add(client)
         db.commit()
     else:
-        api_key, in_sec, wh_sec = "(already seeded)", existing_client.inbound_secret, existing_client.webhook_secret
+        api_key, in_sec, wh_sec = (
+            "(already seeded)",
+            existing_client.inbound_secret,
+            existing_client.webhook_secret,
+        )
+        # Upgrade path: set the key/URL from the environment on an existing client.
+        if settings.fortline_webhook_api_key:
+            existing_client.webhook_api_key = settings.fortline_webhook_api_key
+        if settings.fortline_webhook_url:
+            existing_client.webhook_url = settings.fortline_webhook_url
+        db.commit()
 
     # Create 3 active road jobs through the service layer
     sample_jobs = [
@@ -270,6 +294,10 @@ def main() -> None:
             print(f"API_KEY:        {k}")
             print(f"INBOUND_SECRET: {in_s}")
             print(f"WEBHOOK_SECRET: {wh_s}")
+            client = db.scalar(select(ApiClient).where(ApiClient.name == "fortline"))
+            if client and client.webhook_api_key:
+                print("WEBHOOK_API_KEY (set this as PORTLINE_INBOUND_API_KEY in Fortline):")
+                print(f"                {client.webhook_api_key}")
             print("=======================================================\n")
         else:
             seed_database(db)

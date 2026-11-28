@@ -44,6 +44,10 @@ def generate_credentials() -> tuple[str, str, str]:
     return api_key, inbound_secret, webhook_secret
 
 
+def generate_webhook_api_key() -> str:
+    return f"pl_whk_{secrets.token_urlsafe(32)}"
+
+
 def compute_signature(secret: str, timestamp: int, payload: bytes) -> str:
     msg = f"{timestamp}.".encode() + payload
     return hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()

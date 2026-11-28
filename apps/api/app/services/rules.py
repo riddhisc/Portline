@@ -337,7 +337,9 @@ def validate_container_no(container_no: str) -> bool:
 
 
 _STANDARD_VEHICLE_RE = re.compile(r"^[A-Z]{2}[ -]?[0-9]{1,2}[ -]?[A-Z]{1,3}[ -]?[0-9]{4}$")
-_BHARAT_SERIES_RE = re.compile(r"^[0-9]{2}[ -]?BH[ -]?[0-9]{4}[ -]?[A-Z]{1,2}$")
+# Bharat (BH) series: YY BH #### XX. Exactly two series letters; I and O are not issued.
+# (Verify against the current MoRTH notification before relying on this for production.)
+_BHARAT_SERIES_RE = re.compile(r"^[0-9]{2}[ -]?BH[ -]?[0-9]{4}[ -]?[A-HJ-NP-Z]{2}$")
 
 
 def validate_vehicle_reg(reg_no: str) -> bool:

@@ -1,0 +1,42 @@
+# CHANGES: verification and fixes pass (2026-11-27)
+
+Scope: review of the repo as uploaded, fixes for what was wrong, **no change to `contracts/`**
+(byte-identical to the upload).
+
+## Fixed
+| # | Problem found | Fix |
+|---|---|---|
+| 1 | Outbox worker sent a hardcoded `X-Api-Key: outbound`; Fortline now rejects it | New per-client `webhook_api_key` (migration `0003`, seed, CLI). Missing key = no request, event stays `pending`, clear `last_error`, no attempt consumed |
+| 2 | Events with no subscriber were marked `delivered` and lost | They stay `pending` |
+| 3 | Nothing ran the dispatcher automatically | Background worker in the API (`OUTBOX_WORKER_ENABLED`, interval and max attempts configurable); backoff now has jitter; every delivery carries `Idempotency-Key` and `X-Request-ID` |
+| 4 | **Fresh database bug:** seeded jobs got hand-made `JOB-2026-0000NN` numbers, so the first `POST /api/jobs` hit a duplicate key | Seed uses the same generator as the API; generator no longer swallows PostgreSQL errors |
+| 5 | Tests never ran on PostgreSQL (`TEST_DATABASE_URL` unset everywhere, CI included) | CI sets it; added a migration test (upgrade, downgrade -1, upgrade) |
+| 6 | `test_parity_with_legacy_js` hung where Node exists (timers kept Node alive) and was silently skipped in Docker | `process.exit(0)`, 60 s timeout, explicit `pytest.skip` |
+| 7 | BH plate rule accepted one trailing letter | Exactly two letters, no I or O; tests corrected |
+| 8 | CI "OpenAPI freshness" step could not run (wrong import path, BOM, missing script) | `scripts/generate_openapi.py` with `--check` |
+| 9 | Deployment guide named env vars the code does not read (`PORTLINE_SECRET_KEY`, `PORTLINE_ENV`) | Corrected to `JWT_SECRET`, `SKIP_SEED`, etc. |
+| 10 | Docs claimed 10 retries and an always-running dispatcher | Now true: 5 by default, configurable |
+| 11 | Dockerfile shipped dev tools and always seeded demo users | `INSTALL_DEV` build arg, `SKIP_SEED`, nginx security headers, `host.docker.internal` mapping |
+
+## Verified (real runs in a clean environment)
+- Backend: **93 passed on PostgreSQL 16**, 92 passed + 1 skipped on SQLite
+- `ruff` and `mypy` clean (33 source files)
+- Legacy + UI smoke: 138 checks pass
+- Contracts folder identical to the upload
+
+## NOT verified / needs you
+1. **Docker was not available to me.** Run `docker compose down && docker compose build --no-cache && docker compose up -d` and check `docker compose ps`.
+2. **Contract drift (decision needed).** `contracts/openapi.json` (38 paths, UTF-8 BOM) is older than the code (76 paths: `/api` aliases; optional fields `weight_kg`, `cargo_description` on `JobCreate`; `event_type`, `location`, `note`, `odometer_km` on tracking events). All differences are additive. Regenerate with `python scripts/generate_openapi.py`, add a note to `contracts/CHANGELOG.md`, re-sync Fortline and re-run its contract tests. Until then CI's freshness job will (correctly) fail.
+3. **Known limitations** (listed in `docs/field-guide/limitations-and-roadmap.md`): in-memory idempotency store, India validators not enforced on input, worker runs inside the API process, secrets stored in clear text.
+4. **Not done here:** deployment, screenshots, demo video, browser check that the Mermaid diagram renders.
+
+## To connect Fortline (same value on both sides)
+```bash
+# Portline
+export FORTLINE_WEBHOOK_API_KEY=<long random value>
+export FORTLINE_WEBHOOK_URL=http://host.docker.internal:8002/api/integrations/portline/events
+docker compose up -d --build
+docker compose exec api python -m app.cli webhook-key --client fortline --key "$FORTLINE_WEBHOOK_API_KEY"
+# Fortline .env
+PORTLINE_INBOUND_API_KEY=<same value>
+```

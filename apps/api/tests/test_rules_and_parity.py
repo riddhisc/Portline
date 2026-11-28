@@ -3,6 +3,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from app.services.rules import (
     apply_status_transition,
     clean_filename,
@@ -81,7 +83,7 @@ def test_parity_with_legacy_js() -> None:
     parents = Path(__file__).resolve().parents
     legacy_html = (parents[3] / "legacy" / "index.html") if len(parents) > 3 else Path("/nonexistent")
     if not legacy_html.exists() or not shutil.which("node"):
-        return
+        pytest.skip("legacy/index.html or node not available (parity check not run)")
 
     node_script = """
     const fs = require('fs');
@@ -103,12 +105,14 @@ def test_parity_with_legacy_js() -> None:
       ports: ['Nhava Sheva', 'Madras', 'Haldia', 'Dry Port X'].map(PLs.np),
     };
     console.log(JSON.stringify(out));
+    process.exit(0);  // the legacy scripts start timers that would keep node alive forever
     """
     proc = subprocess.run(
         ["node", "-e", node_script, str(legacy_html)],
         capture_output=True,
         text=True,
         check=True,
+        timeout=60,
     )
     js_out = json.loads(proc.stdout.strip().splitlines()[-1])
     assert js_out["impOrdered"] == required_docs("Import", "Ordered")
@@ -144,7 +148,8 @@ def test_india_domain_logistics_validators() -> None:
     assert validate_vehicle_reg("MH-04-E-4567") is True
     assert validate_vehicle_reg("DL 01 A 9999") is True
     assert validate_vehicle_reg("22 BH 1234 AA") is True
-    assert validate_vehicle_reg("21BH9999Z") is True
+    assert validate_vehicle_reg("21BH9999ZZ") is True
+    assert validate_vehicle_reg("21BH9999Z") is False  # BH series needs two series letters
     assert validate_vehicle_reg("INVALID_REG") is False
 
     # GSTIN check digit (Modulo 36)

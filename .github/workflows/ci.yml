@@ -84,6 +84,8 @@ jobs:
       - name: Run Pytest
         env:
           DATABASE_URL: postgresql+psycopg://portline:portline_test_password@localhost:5432/portline_test
+          # tests/conftest.py reads TEST_DATABASE_URL; without it the tests silently use SQLite
+          TEST_DATABASE_URL: postgresql+psycopg://portline:portline_test_password@localhost:5432/portline_test
         run: |
           cd apps/api
           pytest -v --cov=app --cov-report=term-missing
@@ -122,15 +124,4 @@ jobs:
 
       - name: Verify contracts/openapi.json is up-to-date
         run: |
-          python -c "
-          import json, sys
-          from apps.api.app.main import app
-          from fastapi.openapi.utils import get_openapi
-          fresh = get_openapi(title=app.title, version=app.version, routes=app.routes)
-          with open('contracts/openapi.json', 'r') as f:
-              committed = json.load(f)
-          if fresh.get('paths') != committed.get('paths'):
-              print('ERROR: contracts/openapi.json is out-of-date with FastAPI routes! Run python scripts/generate_openapi.py.')
-              sys.exit(1)
-          print('OpenAPI contract is fresh.')
-          "
+          python scripts/generate_openapi.py --check
