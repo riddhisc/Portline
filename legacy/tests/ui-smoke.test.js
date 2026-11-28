@@ -250,6 +250,12 @@ const chk = (n, c) => {
   chk('Dashboard: shows KPIs, status chart and regional performance', dash.includes('Total shipments') && dash.includes('Regional performance') && dash.includes('<svg'));
   chk('Dashboard: lists imports waiting for a truck with an assign button', dash.includes('Imports waiting for a truck') && dash.includes('data-assign-auto'));
 
+  // 7. Home page: no leftover template copy, and the road/ocean explanation is present
+  chk('Home page: no placeholder, CMS or "coming soon" template copy',
+    !/Placeholder text|Placeholder name|\bCMS\b|More coming soon/.test(html));
+  chk('Home page: explains how Portline and Fortline work together',
+    html.includes('id="together"') && html.includes('Portline: the road leg') && html.includes('Fortline: ocean and customs'));
+
   console.log(ok ? '\nALL PASS' : '\nSOME FAIL');
   process.exit(ok ? 0 : 1);
 })();

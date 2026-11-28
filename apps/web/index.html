@@ -245,7 +245,7 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
   <section id="about">
     <div class="eyebrow mono">About the project</div>
     <h2>All your imports<br>and exports<br>in one place</h2>
-    <p class="lead">Portline helps businesses that import and export goods. See every shipment, its customs status and its paperwork on one simple screen, so nothing gets lost between the supplier and the customer. (Placeholder text, to be replaced with your details.)</p>
+    <p class="lead">Portline helps businesses that import and export goods. See every shipment, its customs status and its paperwork on one simple screen, so nothing gets lost between the supplier and the customer.</p>
     <div class="cols">
       <div class="card"><span class="n mono">01</span><h3>Import</h3><p>Know where your incoming goods are, from the port to your warehouse.</p></div>
       <div class="card"><span class="n mono">02</span><h3>Export</h3><p>Plan orders going abroad, keep documents ready and confirm they arrived.</p></div>
@@ -264,26 +264,22 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
     </div>
   </section>
 
-  <section id="mood">
-    <div class="eyebrow mono">Look and feel</div>
-    <h2>Calm colours,<br>clear lines.</h2>
-    <p class="lead">Deep green, one bright mint accent, and a simple grid that echoes roads and routes.</p>
-    <div class="board">
-      <div class="t t1 frame"><div class="gridbg"></div>
-        <svg viewBox="0 0 60 60"><path fill="#143836" d="M0 56V32Q0 20 12 20h20v13H17v23zM22 56V40q0-8 8-8h30V8H26q-9 0-9 9v3H4v-4Q4 0 22 0h38v45H35v11z"/></svg>
-        <p>Goods moving,<br>made simple.</p></div>
-      <div class="t t2"><div class="box gridbg"></div><div class="tr"><span class="mono">Always on the move</span></div></div>
-      <div class="t t3"><div class="img"></div><h4>See everything. Decide faster.</h4><span class="mono" style="color:#4f6664">Better results</span></div>
-      <div class="t t4"><div class="cont"><i></i></div><span class="mono">Shipping container</span></div>
-      <div class="pal"><span style="background:#143836;color:#fff">#143836</span><span style="background:#1f4f4d;color:#fff">#1F4F4D</span><span style="background:#5de68f;color:#143836">#5DE68F</span><span style="background:#d5d8dc;color:#143836">#D5D8DC</span><span style="background:#eef0f4;color:#143836">#EEF0F4</span></div>
-      <div class="t t5"><div class="dots"></div><p>Import<em>.</em>Export</p></div>
+  <section id="together">
+    <div class="eyebrow mono">Road and ocean</div>
+    <h2>One journey,<br>two connected systems</h2>
+    <p class="lead">Portline runs the road leg: the job, the truck, the driver and the delivery. Fortline runs the ocean and customs leg. They talk to each other through a real, signed API, so a container never falls between the two.</p>
+    <div class="cols">
+      <div class="card"><span class="n mono">01</span><h3>Portline: the road leg</h3><p>Create a job, assign a truck and driver, and follow pickup and delivery. Drivers update status and proof of delivery from their phone.</p></div>
+      <div class="card"><span class="n mono">02</span><h3>The handoff</h3><p>When a container reaches the port, Portline sends a signed event to Fortline. For imports, Fortline asks Portline for a pickup once the container is released.</p></div>
+      <div class="card"><span class="n mono">03</span><h3>Fortline: ocean and customs</h3><p>Documents, customs and vessel status, plus exceptions and AI checks. Status flows back, so the whole journey shows up in one place.</p></div>
     </div>
+    <p class="hint" style="color:var(--muted);margin-top:18px">What is real and what is simulated: the link between the two systems is a real API. Customs, FASTag tolls and vessel positions are simulated. <a href="#guide">Read the Field Guide</a>.</p>
   </section>
 
   <div class="cta frame">
-    <h2>More coming soon</h2>
-    <p class="lead">This is the introduction. Your project details and CMS will connect from here.</p>
-    <a class="btn" href="#about">Back to top</a>
+    <h2>See it working</h2>
+    <p class="lead">Open the dashboard, take the guided tour, or read how the two systems fit together.</p>
+    <a class="btn" href="#dashboard">Open dashboard</a> <a class="btn" href="#guide">Read the Field Guide</a>
   </div>
 </main>
 
@@ -293,7 +289,7 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
   <p class="lead">A supporting view of the vehicles that carry your shipments: which are in use, which are free and where more are needed. Open any truck to update it.</p>
   <div id="adm"></div><div class="tool"><div class="chips" id="chips"></div><button type="button" class="add" id="addb">+ Add trucks</button></div><div class="chips" id="chips2" style="margin:-6px 0 18px"></div>
   <div class="tg" id="tg"></div>
-  <p class="hint" style="color:var(--muted);margin-top:18px">Sample trucks and demo job demand are shown. Changes are saved in this browser only for now. Shared storage comes with your CMS.</p>
+  <p class="hint" style="color:var(--muted);margin-top:18px">Sample trucks and demo job demand are shown. When you are signed in, changes are saved to the Portline database; in demo mode they stay in this browser only.</p>
 </div>
 <div class="wrap fv" id="sv" hidden>
   <div class="eyebrow mono">Shipments</div>
@@ -340,7 +336,7 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 <div class="ov" id="ov" hidden></div>
 <div class="ov" id="sdp" hidden></div>
 <div class="ov" id="pl-auth" hidden></div>
-<footer class="mono">© 2026 Portline · Placeholder name and copy</footer>
+<footer class="mono">© 2026 Portline · Road logistics for Indian import and export · Synthetic demo data</footer>
 
 <script>
 (function(){
