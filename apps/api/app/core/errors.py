@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -45,4 +47,13 @@ async def unhandled_error_handler(_request: Request, _exc: Exception) -> JSONRes
     return JSONResponse(
         status_code=500,
         content=error_body("internal_error", "An unexpected error occurred."),
+    )
+
+
+async def data_error_handler(_request: Request, exc: Exception) -> JSONResponse:
+    """A value the database cannot store (too long, wrong format) is the caller's problem: 422, not 500."""
+    logging.getLogger("portline.api").warning("Rejected value the database cannot store: %s", type(exc).__name__)
+    return JSONResponse(
+        status_code=422,
+        content=error_body("invalid_value", "A value is too long or in the wrong format for its field."),
     )

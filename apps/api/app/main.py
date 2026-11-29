@@ -8,11 +8,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import DataError
 
 from app.core.config import get_settings
 from app.core.errors import (
     AppError,
     app_error_handler,
+    data_error_handler,
     http_error_handler,
     unhandled_error_handler,
     validation_error_handler,
@@ -95,6 +97,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(AppError, app_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(HTTPException, http_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(RequestValidationError, validation_error_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(DataError, data_error_handler)
     app.add_exception_handler(Exception, unhandled_error_handler)
 
     # Mount routers with both /api prefix and root for full proxy & direct compatibility

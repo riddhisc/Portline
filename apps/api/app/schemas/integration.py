@@ -1,8 +1,8 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class ContractVersionOut(BaseModel):
@@ -104,6 +104,34 @@ class JobCreate(BaseModel):
             if "cargo_description" in data and ("cargo" not in data or not data["cargo"]):
                 data["cargo"] = data["cargo_description"]
         return data
+
+    @field_validator("eta")
+    @classmethod
+    def normalize_eta(cls, value: str | None) -> str | None:
+        """The ETA is stored as a plain date (YYYY-MM-DD, a 16-character column).
+
+        Accept a date or an ISO 8601 date-time (for example 2026-12-05T10:30:00Z, which is what other
+        systems usually send) and keep the date part. Anything else is a 422, never a database error.
+        """
+        if value is None or not value.strip():
+            return None
+        text = value.strip()
+        try:
+            if len(text) == 10:
+                return date.fromisoformat(text).isoformat()
+            return datetime.fromisoformat(text.replace("Z", "+00:00")).date().isoformat()
+        except ValueError as exc:
+            raise ValueError("eta must be a date (YYYY-MM-DD) or an ISO 8601 date-time") from exc
+
+    @field_validator("hs", "cargo", "truck_type")
+    @classmethod
+    def limit_text_length(cls, value: str, info: Any) -> str:
+        # Mirror the database column sizes so a too-long value is a 422, not a 500.
+        limits = {"hs": 32, "cargo": 255, "truck_type": 64}
+        limit = limits[info.field_name]
+        if len(value) > limit:
+            raise ValueError(f"{info.field_name} must be at most {limit} characters")
+        return value
 
 
 class JobAssignTruckRequest(BaseModel):
