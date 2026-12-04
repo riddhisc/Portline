@@ -23,6 +23,8 @@ This guide documents deploying Portline on free or low-cost cloud hosting provid
     - `SKIP_SEED=true`: skips the demo users (`admin@portline.demo` etc. have published passwords) on a public deployment. Or set `SEED_ADMIN_PASSWORD`, `SEED_OPS_PASSWORD`, `SEED_VIEWER_PASSWORD`.
     - `OUTBOX_WORKER_ENABLED=true` and `OUTBOX_WORKER_INTERVAL_SECONDS`: automatic event delivery.
     - `FORTLINE_WEBHOOK_URL` and `FORTLINE_WEBHOOK_API_KEY`: where and with which key events are delivered to Fortline. The key must equal `PORTLINE_INBOUND_API_KEY` in Fortline.
+  - **No shell on free tiers:** set `FORTLINE_CLIENT_API_KEY`, `FORTLINE_CLIENT_INBOUND_SECRET` and `FORTLINE_CLIENT_WEBHOOK_SECRET` (24+ characters each, random) together with `FORTLINE_WEBHOOK_URL` and `FORTLINE_WEBHOOK_API_KEY`. At every start the API creates or updates the `fortline` client from them (changing a value rotates it). Set all of them or none.
+  - **Neon:** use the direct (non-pooled) connection string, in the form `postgresql+psycopg://USER:PASSWORD@HOST/DB?sslmode=require`.
   - Migrations run automatically on start (`alembic upgrade head`). To roll back one step: `alembic downgrade -1`.
   - Run a single worker process: the outbox worker runs inside the API process, and several replicas would each deliver events (receivers deduplicate by `event_id`, so this is safe but wasteful).
 

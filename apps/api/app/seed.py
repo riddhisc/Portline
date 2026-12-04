@@ -176,6 +176,58 @@ def seed_database(db: Session) -> None:
     db.commit()
 
 
+MIN_SECRET_LENGTH = 24
+
+
+def ensure_fortline_client_from_env(db: Session) -> str:
+    """Create or update the "fortline" API client from environment variables.
+
+    Needed on hosts without a shell (free tiers), where `python -m app.cli` cannot be run. All three
+    FORTLINE_CLIENT_* values plus FORTLINE_WEBHOOK_URL and FORTLINE_WEBHOOK_API_KEY must be set, and
+    every secret must be at least 24 characters. If none of the three FORTLINE_CLIENT_* values is set
+    this does nothing. Runs at every start, so changing a variable rotates that credential.
+    Returns "not configured", "created" or "updated". Never prints secret values.
+    """
+    s = get_settings()
+    client_values = {
+        "FORTLINE_CLIENT_API_KEY": s.fortline_client_api_key,
+        "FORTLINE_CLIENT_INBOUND_SECRET": s.fortline_client_inbound_secret,
+        "FORTLINE_CLIENT_WEBHOOK_SECRET": s.fortline_client_webhook_secret,
+    }
+    if not any(client_values.values()):
+        return "not configured"
+    required = {
+        **client_values,
+        "FORTLINE_WEBHOOK_URL": s.fortline_webhook_url,
+        "FORTLINE_WEBHOOK_API_KEY": s.fortline_webhook_api_key,
+    }
+    missing = [name for name, value in required.items() if not value]
+    if missing:
+        raise ValueError(f"Incomplete Fortline client configuration, missing: {', '.join(missing)}")
+    too_short = [
+        name
+        for name, value in required.items()
+        if name != "FORTLINE_WEBHOOK_URL" and len(value) < MIN_SECRET_LENGTH
+    ]
+    if too_short:
+        raise ValueError(f"These values must be at least {MIN_SECRET_LENGTH} characters: {', '.join(too_short)}")
+
+    client = db.scalar(select(ApiClient).where(ApiClient.name == "fortline"))
+    action = "updated"
+    if client is None:
+        client = ApiClient(name="fortline", scopes=["jobs:read", "jobs:write", "events:write"], active=True)
+        db.add(client)
+        action = "created"
+    client.api_key_hash = hash_key(s.fortline_client_api_key)
+    client.inbound_secret = s.fortline_client_inbound_secret
+    client.webhook_secret = s.fortline_client_webhook_secret
+    client.webhook_url = s.fortline_webhook_url
+    client.webhook_api_key = s.fortline_webhook_api_key
+    client.active = True
+    db.commit()
+    return action
+
+
 def seed_sahyadri_jobs(db: Session) -> tuple[str, str, str]:
     seed_database(db)
 
@@ -302,6 +354,7 @@ def main() -> None:
         else:
             seed_database(db)
             print("Seeded users, 8 trucks, and 12 shipments.")
+            print(f"Fortline API client from environment: {ensure_fortline_client_from_env(db)}")
     finally:
         db.close()
 

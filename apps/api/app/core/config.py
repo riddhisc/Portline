@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     # Fortline (PORTLINE_INBOUND_API_KEY). Never hardcode it; it is stored per API client.
     fortline_webhook_url: str = ""
     fortline_webhook_api_key: str = ""
+    # For hosts without a shell (free tiers): provision the "fortline" API client entirely from
+    # environment variables at startup. Set all three (24+ characters each) or none.
+    fortline_client_api_key: str = ""
+    fortline_client_inbound_secret: str = ""
+    fortline_client_webhook_secret: str = ""
 
     # Background outbox worker (delivers queued events without manual calls)
     outbox_worker_enabled: bool = False
