@@ -1,0 +1,50 @@
+services:
+  - type: web
+    name: portline-api
+    runtime: docker
+    rootDir: apps/api
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: INSTALL_DEV
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_OPS_PASSWORD
+        sync: false
+      - key: SEED_VIEWER_PASSWORD
+        sync: false
+      - key: OUTBOX_WORKER_ENABLED
+        value: "true"
+      - key: OUTBOX_MAX_ATTEMPTS
+        value: "10"
+      - key: FORTLINE_WEBHOOK_URL
+        sync: false
+      - key: FORTLINE_WEBHOOK_API_KEY
+        sync: false
+      - key: FORTLINE_CLIENT_API_KEY
+        sync: false
+      - key: FORTLINE_CLIENT_INBOUND_SECRET
+        sync: false
+      - key: FORTLINE_CLIENT_WEBHOOK_SECRET
+        sync: false
+
+  - type: web
+    name: portline-web
+    runtime: static
+    rootDir: apps/web
+    buildCommand: >-
+      printf 'window.PORTLINE_CONFIG = { API_URL: "%s" };\n' "$API_URL" > config.js
+    staticPublishPath: .
+    envVars:
+      - key: API_URL
+        sync: false

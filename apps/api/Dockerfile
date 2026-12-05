@@ -13,9 +13,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
-# INSTALL_DEV=true (default) keeps pytest/ruff/mypy in the image so `docker exec ... pytest` works
-# locally. For production build with:  --build-arg INSTALL_DEV=false
-ARG INSTALL_DEV=true
+# Production images omit test and lint tooling. Local Compose opts into the dev image explicitly.
+ARG INSTALL_DEV=false
 COPY pyproject.toml .
 RUN pip install --no-cache-dir --upgrade pip \
     && if [ "$INSTALL_DEV" = "true" ]; then pip install --no-cache-dir ".[dev]"; \

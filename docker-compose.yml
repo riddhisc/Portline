@@ -19,6 +19,8 @@ services:
     build:
       context: ./apps/api
       dockerfile: Dockerfile
+      args:
+        INSTALL_DEV: "true"
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-portline}:${POSTGRES_PASSWORD:-portline}@postgres:5432/${POSTGRES_DB:-portline}
       JWT_SECRET: ${JWT_SECRET:-dev-insecure-secret-change-in-production-32chars}
