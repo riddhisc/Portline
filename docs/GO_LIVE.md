@@ -1,0 +1,114 @@
+# Portline Go-Live: Render + Neon Free Tier
+
+This is a click-by-click guide for the repository `riddhisc/Portline`, branch `main`.
+It does not require a credit card, but free-tier availability and quotas can change.
+
+## 1. Create the two Neon projects
+
+1. Open [Neon](https://neon.tech) and sign in with GitHub.
+2. Click **New project** and create `portline-prod`.
+3. Choose a nearby region, keep the free plan, and copy the **direct** connection string.
+4. Create a second free project named `fortline-prod` for the Fortline application.
+5. Keep the two projects separate. Portline's `DATABASE_URL` must point to `portline-prod`; Fortline's database variable must point to `fortline-prod`.
+6. In each copied Neon string, replace only the scheme:
+
+   ```text
+   postgresql://USER:PASSWORD@HOST/DB?sslmode=require
+   postgresql+psycopg://USER:PASSWORD@HOST/DB?sslmode=require
+   ```
+
+   Use the **direct** connection string, not the pooled string. Preserve the password, host, database name, and `sslmode=require` query parameter.
+
+## 2. Create the Render Blueprint
+
+1. Open [Render](https://render.com), sign in with GitHub, and choose the free workspace.
+2. Click **New** → **Blueprint**.
+3. Select the GitHub repository `riddhisc/Portline` and branch `main`.
+4. Confirm that Render found the repository-root `render.yaml`.
+5. Review the two resources before applying: Docker web service `portline-api` and static site `portline-web`. Both are free-plan resources; no Render Postgres resource is created because Neon is the database.
+6. Click **Apply**. Render will create the resources and show the environment-variable forms marked **Sync** or **Generate**.
+
+## 3. Fill the Portline API variables
+
+Enter these before the first deploy. Never paste secrets into Git, issues, screenshots, or this document.
+
+| Variable | Value source | Required value |
+| --- | --- | --- |
+| `PORT` | Blueprint | `8000`; the image listens on `$PORT` |
+| `INSTALL_DEV` | Blueprint | `false`; production image omits test/lint tools |
+| `DATABASE_URL` | Neon `portline-prod` | Direct string rewritten to `postgresql+psycopg://...` |
+| `JWT_SECRET` | Render **Generate value** or a local password generator | A new long random value; never the development default |
+| `CORS_ORIGINS` | The deployed `portline-web` URL | The exact `https://...onrender.com` frontend origin, with no trailing slash |
+| `SEED_ADMIN_PASSWORD` | You | A new strong password for `admin@portline.demo` |
+| `SEED_OPS_PASSWORD` | You | A new strong password for `ops@portline.demo` |
+| `SEED_VIEWER_PASSWORD` | You | A new strong password for `viewer@portline.demo` |
+| `OUTBOX_WORKER_ENABLED` | Blueprint | `true` |
+| `OUTBOX_MAX_ATTEMPTS` | Blueprint | `10` |
+| `FORTLINE_WEBHOOK_URL` | Fortline deployment | Fortline's Portline inbound-events URL |
+| `FORTLINE_WEBHOOK_API_KEY` | Fortline deployment | The value Fortline accepts as `PORTLINE_INBOUND_API_KEY` |
+| `FORTLINE_CLIENT_API_KEY` | You / shared with Fortline | A random value of at least 24 characters |
+| `FORTLINE_CLIENT_INBOUND_SECRET` | You / shared with Fortline | A random value of at least 24 characters |
+| `FORTLINE_CLIENT_WEBHOOK_SECRET` | You / shared with Fortline | A random value of at least 24 characters |
+
+Set all five `FORTLINE_*` values together, or leave all five blank. On startup, Portline creates or updates the `fortline` API client from them. The three client secrets and the webhook API key must be at least 24 characters. Use the same corresponding values in Fortline's configuration.
+
+## 4. Fill the static site variable
+
+1. Open the `portline-web` service's **Environment** page.
+2. Set `API_URL` to the public Portline API URL, for example `https://portline-api.onrender.com/api`.
+3. Save. The Blueprint build command writes `config.js` as `window.PORTLINE_CONFIG = { API_URL: "<value>" };` and publishes `apps/web` as-is.
+4. Copy the final `portline-web` URL back into the API's `CORS_ORIGINS` value if Render assigned a different hostname, then redeploy the API.
+
+## 5. Deploy in this order
+
+1. Create both Neon projects and save both direct connection strings in the private paste sheet below.
+2. Deploy the Fortline service, if it is being used, and record its public inbound-events URL and API-key mapping.
+3. Apply this repository's Render Blueprint.
+4. Set the API variables, especially Neon, JWT, seed passwords, CORS, and the five Fortline values.
+5. Deploy `portline-api` and wait for the health check to pass.
+6. Set `portline-web`'s `API_URL` to the API URL plus `/api` and deploy the static site.
+7. Update `CORS_ORIGINS` with the final web URL and redeploy the API if necessary.
+
+## 6. Test the live deployment
+
+1. Open `https://<api-host>/health`; expect `{"status":"ok"}` and HTTP 200.
+2. Open `https://<api-host>/ready`; expect HTTP 200 and migration `0003_webhook_api_key`.
+3. Open the web URL and sign in with `admin@portline.demo` and the password entered in `SEED_ADMIN_PASSWORD`.
+4. Create one test job, verify it appears in the job list, and remove or clearly label it as a test.
+5. In browser developer tools, confirm the API request has no CORS error and the response includes the web origin.
+6. If Fortline is configured, confirm the `fortline` client exists on the Portline side and inspect the outbox for delivery or a retry status.
+
+## 7. Free-tier behavior and limits
+
+- Render free web services sleep after about 15 minutes without traffic and commonly take about a minute to wake. The first request can time out or be slow; retry after the service wakes.
+- There is no shell on the free Render service. Migrations and seeding therefore run from the container start command, and Fortline client provisioning must use environment variables.
+- Local disk is ephemeral and can be wiped on restart or redeploy. Do not treat uploaded documents as durable storage; use object storage before production use.
+- Neon free projects have their own storage, compute, connection, and inactivity limits. Check Neon’s current dashboard limits before promising availability.
+- A single API process is the intended free-tier shape. The outbox worker runs inside that process; multiple replicas would be wasteful.
+- This guide does not claim high availability, zero-downtime deploys, guaranteed wake latency, or production-grade document retention.
+- No card is required by this guide, but provider signup rules, quotas, and free-tier eligibility are controlled by Render and Neon and may change.
+
+## Private paste sheet
+
+Keep this section blank in Git. Fill it in a password manager or a private copy only.
+
+```text
+Neon Portline direct URL (rewritten):
+Neon Fortline direct URL (rewritten):
+Render API URL:
+Render web URL:
+CORS_ORIGINS:
+JWT_SECRET:
+SEED_ADMIN_PASSWORD:
+SEED_OPS_PASSWORD:
+SEED_VIEWER_PASSWORD:
+FORTLINE_WEBHOOK_URL:
+FORTLINE_WEBHOOK_API_KEY:
+FORTLINE_CLIENT_API_KEY:
+FORTLINE_CLIENT_INBOUND_SECRET:
+FORTLINE_CLIENT_WEBHOOK_SECRET:
+Fortline PORTLINE_INBOUND_API_KEY mapping:
+Fortline database URL location:
+Deployment date:
+Operator:
+```

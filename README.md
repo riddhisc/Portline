@@ -78,6 +78,14 @@ docker compose exec api python -m app.seed --scenario sahyadri-jobs   # creates 
 On an existing database use `docker compose exec api python -m app.cli webhook-key --client fortline --key <value>`.
 Details: [docs/fortline-integration.md](docs/fortline-integration.md).
 
+## Live demo
+
+- Web: `<PORTLINE_WEB_URL>`
+- API: `<PORTLINE_API_URL>`
+- API health: `<PORTLINE_API_URL>/health`
+
+Replace these placeholders only in a private deployment note or release announcement; do not commit credentials.
+
 ### 3. Run Tests
 ```bash
 # Python backend tests (SQLite by default; set TEST_DATABASE_URL to run them on PostgreSQL)
