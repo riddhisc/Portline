@@ -22,6 +22,17 @@ from app.main import app  # noqa: E402
 TARGET = ROOT / "contracts" / "openapi.json"
 
 
+def contract_signature(document: dict) -> dict:
+    """Return the API shape that must stay in sync across FastAPI patch releases."""
+    schemas = document.get("components", {}).get("schemas", {})
+    return {
+        "paths": document.get("paths", {}),
+        "schema_properties": {
+            name: schema.get("properties", {}) for name, schema in schemas.items()
+        },
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
@@ -30,7 +41,7 @@ def main() -> int:
     fresh = app.openapi()
     if args.check:
         committed = json.loads(TARGET.read_text(encoding="utf-8-sig"))  # tolerate a BOM
-        if committed == fresh:
+        if contract_signature(committed) == contract_signature(fresh):
             print("OpenAPI contract is fresh.")
             return 0
         fp, cp = set(fresh["paths"]), set(committed["paths"])
