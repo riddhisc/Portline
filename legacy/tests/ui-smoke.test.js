@@ -117,10 +117,14 @@ Object.assign(global, {
 });
 
 let ok = true;
+global.__sync = [];
 const chk = (n, c) => {
   console.log(c ? 'PASS' : 'FAIL', n);
   if (!c) ok = false;
 };
+
+// voice-core.js is a separate script on the page; load it the same way before the inline scripts boot
+new Function(fs.readFileSync(path.join(__dirname, '..', '..', 'apps', 'web', 'voice-core.js'), 'utf8'))();
 
 (async () => {
   let bootErr = null;
@@ -141,6 +145,9 @@ const chk = (n, c) => {
   global.PLData = {
     token: () => 'test-admin-jwt',
     isDemo: () => false,
+    getTrucks: () => [],
+    getShipments: () => [],
+    syncStatus: (ref, st) => { global.__sync.push([ref, st]); },
     recordJobEvent: async (jobRef, payload) => {
       fetchLog.push({ url: '/api/jobs/' + jobRef + '/events', payload });
     }
@@ -230,6 +237,56 @@ const chk = (n, c) => {
   await global.PLpostEvent('JOB-2026-000001', 'truck.departed_pickup', { stage: 'departed' });
   const eventCall = fetchLog.find(f => f.url.includes('/events'));
   chk('Driver mode: milestone event has no fake coordinates when location denied', eventCall && !eventCall.payload.location);
+
+  // 4b. A GPS fix is not a milestone (it used to post "truck.departed_pickup" on every fix)
+  global.__sync = [];
+  fetchLog = [];
+  global.PLtoggleGPS();
+  geoWatchCallback({ coords: { latitude: 19.0123456, longitude: 72.8654321 } });
+  chk('Driver mode: a GPS fix does not post a milestone event', !fetchLog.some(f => f.url.includes('/events')));
+  chk('Driver mode: the latest fix is kept for the next milestone', global.PLgetGpsStatus().coords && global.PLgetGpsStatus().coords.lat === 19.01235);
+  await global.PLpostEvent('JOB-2026-000001', 'truck.departed_pickup', {});
+  const withLoc = fetchLog.find(f => f.url.includes('/events'));
+  chk('Driver mode: coordinates ride along with the next real milestone', withLoc && withLoc.payload.location && withLoc.payload.location.lng === 72.86543);
+  global.PLtoggleGPS();
+
+  // 4c. Hands-free voice: confirmation first, nothing sent without it, honest failure, no duplicates
+  el('drv-ui');
+  global.PLdriver();
+  const target = global.PLs.rows().filter(r => r.status !== 'Delivered')[0];
+  let vh = el('drv-ui').innerHTML;
+  chk('Voice: driver screen offers hands-free controls', vh.includes('Hands-free updates') && vh.includes('drv-mic-btn') && vh.includes('Type instead'));
+  const eventsSent = () => fetchLog.filter(f => f.url.includes('/events'));
+  fetchLog = [];
+  await global.PLvoiceHandle('departed pickup');
+  vh = el('drv-ui').innerHTML;
+  chk('Voice: asks for confirmation and shows the job before doing anything',
+    vh.includes('drv-voice-confirm') && vh.includes('Departed pickup') && vh.includes(target.job_ref || target.ref) && eventsSent().length === 0);
+  await global.PLvoiceHandle('confirm');
+  const sent = eventsSent();
+  chk('Voice: after "confirm" exactly one event is sent, marked as voice',
+    sent.length === 1 && sent[0].payload.data.via === 'voice' && sent[0].payload.data.stage === 'departed');
+  chk('Voice: the status is synced only after confirmation', global.__sync.length === 1 && global.__sync[0][0] === target.ref && global.__sync[0][1] === 'In transit');
+  await global.PLvoiceHandle('departed pickup');
+  await global.PLvoiceHandle('confirm');
+  chk('Voice: the same step repeated within a minute is not sent twice', eventsSent().length === 1);
+
+  const realRecord = global.PLData.recordJobEvent;
+  global.PLData.recordJobEvent = async () => { throw new Error('offline'); };
+  await global.PLvoiceHandle('reached port gate');
+  await global.PLvoiceHandle('confirm');
+  vh = el('drv-ui').innerHTML;
+  chk('Voice: a server failure is reported and nothing is recorded',
+    vh.includes('Nothing was recorded') && global.__sync.length === 1);
+  global.PLData.recordJobEvent = realRecord;
+  fetchLog = [];
+  await global.PLvoiceHandle('reached port gate');
+  await global.PLvoiceHandle('confirm');
+  chk('Voice: after a failure the same step can be retried at once',
+    eventsSent().length === 1 && global.__sync.length === 2 && global.__sync[1][1] === 'Customs');
+  fetchLog = [];
+  await global.PLvoiceHandle('not delivered yet');
+  chk('Voice: a negative sentence is refused and nothing is sent', eventsSent().length === 0 && el('drv-ui').innerHTML.includes('Nothing was recorded'));
 
   // 5. Guided Tour Tests (8 steps)
   chk('Guided tour: defines exactly 8 steps', global.PLTourSteps && global.PLTourSteps.length === 8);

@@ -387,6 +387,7 @@ tick();
 
 <script src="config.js"></script>
 <script src="data-adapter.js"></script>
+<script src="voice-core.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -935,6 +936,8 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
   var watchId = null;
   var lastCoords = null;
   var gpsStatusText = "Location off";
+  var drvNote = "";
+  var voice = { listening: false, speaking: false, heard: "", say: "", note: "", pending: null, choices: null, replies: true, session: null, rec: null };
 
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -957,16 +960,19 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
     if (lastCoords) {
       payload.location = { lat: lastCoords.lat, lng: lastCoords.lng };
     }
+    var ok = true;
     if (window.PLData && !PLData.isDemo()){
       try {
         await PLData.recordJobEvent(jobRef, payload);
       } catch(e){
+        ok = false;
         console.warn("Event dispatch to API:", e);
       }
     }
-    if (window.PLs && PLs.log){
+    if (ok && window.PLs && PLs.log){
       PLs.log(jobRef, "Driver milestone: " + eventType);
     }
+    return ok;
   }
 
   function toggleGPS(){
@@ -999,9 +1005,9 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
           lng: Number(pos.coords.longitude.toFixed(5))
         };
         gpsStatusText = "Live GPS: " + lastCoords.lat + "° N, " + lastCoords.lng + "° E";
-        if (curJobRef){
-          postEvent(curJobRef, "truck.departed_pickup", { location: lastCoords });
-        }
+        // A location fix is not a milestone. It used to post "truck.departed_pickup" on every fix, which
+        // flooded the outbox and told Fortline the truck had departed. The latest coordinates are attached
+        // to the next real milestone event by postEvent instead.
         renderDriverUI();
       },
       function(err){
@@ -1016,10 +1022,10 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
     );
   }
 
-  async function handleMilestone(stage){
-    if (!curJobRef) return;
+  async function handleMilestone(stage, via, transcript){
+    if (!curJobRef) return false;
     var job = getJob(curJobRef);
-    if (!job) return;
+    if (!job) return false;
 
     var eventTypeMap = {
       "reached_pickup": "truck.assigned",
@@ -1040,12 +1046,15 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
     var evType = eventTypeMap[stage] || "road_leg.delayed";
     var nextStatus = statusMap[stage] || job.status;
 
-    await postEvent(curJobRef, evType, {
-      stage: stage,
-      truck_id: job.truckId,
-      truck_name: job.truckName,
-      container_no: job.cargo
-    });
+    var evData = { stage: stage, truck_id: job.truckId, truck_name: job.truckName, container_no: job.cargo };
+    if (via === "voice"){ evData.via = "voice"; evData.transcript = String(transcript || "").slice(0, 200); }
+    var sent = await postEvent(curJobRef, evType, evData);
+    if (!sent){
+      drvNote = "Could not reach the server. Nothing was recorded.";
+      renderDriverUI();
+      return false;
+    }
+    drvNote = "";
 
     if (window.PLs && PLs.rows){
       job.status = nextStatus;
@@ -1053,10 +1062,11 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
       if (window.PLData && !PLData.isDemo()){
         PLData.syncStatus(job.ref, nextStatus, "Driver updated stage to " + stage);
       }
-      PLs.render();
+      if (window.PLship) PLship();
     }
 
     renderDriverUI();
+    return true;
   }
 
   async function handlePodUpload(file){
@@ -1079,6 +1089,168 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
     }
     alert("Proof of Delivery uploaded successfully: " + file.name);
     renderDriverUI();
+  }
+
+  // ---------- Hands-free voice (logic lives in voice-core.js; this is the browser glue) ----------
+  function ensureVoiceSession(){
+    if (voice.session || !window.PLVoice) return;
+    voice.session = PLVoice.createSession({
+      jobs: function(){
+        return getActiveJobs().map(function(j){ return { ref: j.ref, job_ref: j.job_ref, cust: j.cust, origin: j.origin, dest: j.dest, status: j.status }; });
+      },
+      current: function(){ return curJobRef; }
+    });
+  }
+
+  function speechRecognitionCtor(){ return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+
+  function speak(text){
+    if (!voice.replies || !text || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-IN";
+      u.onstart = function(){ voice.speaking = true; };
+      u.onend = function(){ voice.speaking = false; };
+      u.onerror = function(){ voice.speaking = false; };
+      window.speechSynthesis.speak(u);
+    } catch(e){ voice.speaking = false; }
+  }
+  function stopSpeaking(){
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e){}
+    voice.speaking = false;
+  }
+
+  function recognitionErrorText(code){
+    if (code === "not-allowed" || code === "service-not-allowed") return "Microphone permission was denied. Allow it in the browser address bar, or type your command.";
+    if (code === "no-speech") return "I heard nothing. Tap the microphone and try again.";
+    if (code === "network") return "Speech recognition needs an internet connection in this browser. You can type your command instead.";
+    if (code === "audio-capture") return "No microphone was found. You can type your command instead.";
+    if (code === "aborted") return "";
+    return "Speech recognition problem (" + code + "). You can type your command instead.";
+  }
+
+  async function handleVoiceText(text){
+    ensureVoiceSession();
+    if (!voice.session) return;
+    var res = voice.session.handle(text);
+    voice.heard = text;
+    voice.say = res.say;
+    voice.pending = res.pending;
+    voice.choices = res.choices;
+    voice.note = "";
+    if (res.execute){
+      curJobRef = res.execute.ref;           // same path as tapping the button, so both behave identically
+      var ok = await handleMilestone(res.execute.stage, "voice", res.execute.transcript);
+      voice.pending = null;
+      voice.choices = null;
+      if (ok){
+        voice.say = 'Recorded "' + res.execute.stageLabel + '" for ' + res.execute.label + '.';
+        speak("Recorded " + res.execute.stageLabel + ".");
+      } else {
+        voice.session.undoLast();            // nothing was recorded, so allow an immediate retry
+        voice.say = "I could not reach the server. Nothing was recorded.";
+        speak(voice.say);
+      }
+      renderDriverUI();
+      return;
+    }
+    renderDriverUI();
+    speak(res.speak || res.say);
+  }
+
+  function toggleListening(){
+    if (voice.listening){
+      try { if (voice.rec) voice.rec.stop(); } catch(e){}
+      return;
+    }
+    var SR = speechRecognitionCtor();
+    if (!SR){
+      voice.note = "Voice input is not available in this browser. Type your command instead.";
+      renderDriverUI();
+      return;
+    }
+    stopSpeaking();
+    voice.note = "";
+    var rec = new SR();
+    rec.lang = "en-IN";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    var finalText = "";
+    rec.onstart = function(){ voice.listening = true; voice.heard = ""; renderDriverUI(); };
+    rec.onresult = function(ev){
+      var interim = "";
+      for (var i = ev.resultIndex; i < ev.results.length; i++){
+        var r = ev.results[i];
+        if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript;
+      }
+      var el = document.getElementById("drv-voice-heard");
+      if (el) el.innerHTML = "Heard: <b>" + esc(finalText + interim) + "</b>";
+    };
+    rec.onerror = function(ev){ voice.note = recognitionErrorText(ev && ev.error); };
+    rec.onend = function(){
+      voice.listening = false;
+      var t = finalText.trim();
+      if (t){ handleVoiceText(t); return; }
+      if (!voice.note) voice.say = "I did not catch that. Tap the microphone and try again.";
+      renderDriverUI();
+    };
+    voice.rec = rec;
+    try { rec.start(); } catch(e){ voice.note = "Could not start the microphone."; renderDriverUI(); }
+  }
+
+  function voiceHtml(){
+    if (!window.PLVoice) return "";
+    var canListen = !!speechRecognitionCtor();
+    var h = '<div class="box2" id="drv-voice" style="margin-bottom:14px">';
+    h += '<div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">';
+    h += '<div><h4 style="margin:0 0 4px;font-size:16px">\ud83c\udf99 Hands-free updates</h4>';
+    h += '<div class="hint" id="drv-voice-state" role="status" aria-live="polite">' + esc(voice.listening ? "Listening..." : (canListen ? "Tap the microphone and say a step. I will ask you to confirm." : "Voice input is not available in this browser. Type your command instead.")) + '</div></div>';
+    h += '<button type="button" class="fc' + (voice.listening ? " on" : "") + '" id="drv-mic-btn" style="padding:12px 18px;font-size:15px;border-radius:6px"' + (canListen ? "" : " disabled") + '>' + (voice.listening ? "\u25a0 Stop listening" : "\ud83c\udf99 Tap to speak") + '</button>';
+    h += '</div>';
+    h += '<div id="drv-voice-heard" aria-live="polite" style="margin-top:8px;font-size:14px">' + (voice.heard ? "Heard: <b>" + esc(voice.heard) + "</b>" : "") + '</div>';
+    if (voice.say) h += '<div style="margin-top:6px;font-size:14px">' + esc(voice.say) + '</div>';
+    if (voice.note) h += '<div role="alert" style="margin-top:6px;font-size:13px;color:#b00020">' + esc(voice.note) + '</div>';
+    if (voice.pending){
+      h += '<div class="row" style="gap:10px;margin-top:10px">';
+      h += '<button type="button" class="add" id="drv-voice-confirm" style="padding:12px 18px;font-weight:600">Confirm</button>';
+      h += '<button type="button" class="b2" id="drv-voice-cancel" style="padding:12px 18px;font-weight:600">Cancel</button>';
+      h += '</div>';
+    }
+    if (voice.choices && voice.choices.length){
+      h += '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">';
+      voice.choices.forEach(function(c, i){ h += '<button type="button" class="b2 drv-voice-choice" data-i="' + i + '" style="padding:10px 14px">' + esc(c.label) + '</button>'; });
+      h += '</div>';
+    }
+    h += '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">Type instead</summary>';
+    h += '<div class="row" style="gap:8px;margin-top:6px"><input id="drv-voice-text" type="text" placeholder="e.g. departed pickup" aria-label="Type a command" style="flex:1;padding:8px;border-radius:6px;border:1px solid var(--border)">';
+    h += '<button type="button" class="b2" id="drv-voice-send" style="padding:8px 14px">Send</button></div></details>';
+    h += '<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="drv-voice-replies"' + (voice.replies ? " checked" : "") + '> Speak replies</label>';
+    h += '<p class="hint" style="margin:8px 0 0;font-size:12px">Say: reached pickup, cargo loaded, departed pickup, reached port gate, delivered. Browser speech recognition, demo quality; your browser may send audio to its speech service.</p>';
+    h += '</div>';
+    if (drvNote) h += '<div class="box2" role="alert" style="margin-bottom:14px;color:#b00020">' + esc(drvNote) + '</div>';
+    return h;
+  }
+
+  function bindVoice(){
+    var mic = document.getElementById("drv-mic-btn");
+    if (mic) mic.onclick = toggleListening;
+    var ok = document.getElementById("drv-voice-confirm");
+    if (ok) ok.onclick = function(){ handleVoiceText("confirm"); };
+    var no = document.getElementById("drv-voice-cancel");
+    if (no) no.onclick = function(){ handleVoiceText("cancel"); };
+    document.querySelectorAll(".drv-voice-choice").forEach(function(b){
+      b.onclick = function(){ handleVoiceText(["first", "second", "third"][Number(b.dataset.i)] || "first"); };
+    });
+    var send = document.getElementById("drv-voice-send");
+    var inp = document.getElementById("drv-voice-text");
+    if (send && inp){
+      send.onclick = function(){ if (inp.value.trim()){ var t = inp.value; inp.value = ""; handleVoiceText(t); } };
+      inp.onkeydown = function(e){ if (e.key === "Enter"){ e.preventDefault(); send.onclick(); } };
+    }
+    var rep = document.getElementById("drv-voice-replies");
+    if (rep) rep.onchange = function(){ voice.replies = rep.checked; if (!rep.checked) stopSpeaking(); };
   }
 
   function renderDriverUI(){
@@ -1125,6 +1297,7 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
     html += '  </div>';
     html += '  <div style="margin-top:8px;font-size:13px;color:var(--muted)">' + esc(gpsStatusText) + '</div>';
     html += '</div>';
+    html += voiceHtml();
 
     if (job){
       html += '<div class="box2" style="margin-bottom:14px">';
@@ -1186,6 +1359,7 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
     if (gpsBtn){
       gpsBtn.onclick = toggleGPS;
     }
+    bindVoice();
     var stgBtns = container.querySelectorAll(".drv-stage-btn");
     stgBtns.forEach(function(b){
       b.onclick = function(){
@@ -1207,6 +1381,7 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
 
   window.PLdriver = renderDriverUI;
   window.PLtoggleGPS = toggleGPS;
+  window.PLvoiceHandle = handleVoiceText;
   window.PLpostEvent = postEvent;
   window.PLgetGpsStatus = function(){ return { text: gpsStatusText, coords: lastCoords, watching: gpsWatching }; };
   if (location.hash === '#driver') renderDriverUI();

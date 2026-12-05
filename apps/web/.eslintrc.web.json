@@ -4,7 +4,7 @@
   "parserOptions": { "ecmaVersion": 2021, "sourceType": "script" },
   "globals": {
     "PL": "readonly", "PLs": "readonly", "PLdc": "readonly", "PLdash": "readonly", "PLdocs": "readonly",
-    "PLship": "readonly", "PLData": "readonly", "PLToast": "writable", "PORTLINE_CONFIG": "readonly",
+    "PLship": "readonly", "PLData": "readonly", "PLVoice": "readonly", "PLToast": "writable", "PORTLINE_CONFIG": "readonly",
     "XLSX": "readonly", "mermaid": "readonly", "THREE": "readonly", "claude": "readonly"
   },
   "rules": { "no-undef": "error" }
