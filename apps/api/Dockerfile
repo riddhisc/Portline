@@ -50,4 +50,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
 
 # SKIP_SEED=true skips the demo users/data (use it for any public deployment).
-CMD ["sh", "-c", "alembic upgrade head && ( [ \"$SKIP_SEED\" = \"true\" ] || python -m app.seed ) && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "alembic upgrade head && ( [ \"$SKIP_SEED\" = \"true\" ] || python -m app.seed ) && uvicorn app.main:app --host 0.0.0.0 --port \"${PORT:-8000}\""]
