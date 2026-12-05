@@ -39,6 +39,9 @@ jobs:
         run: |
           cd apps/api
           pip install pip-audit
+          # The editable local package is not published to PyPI, so pip-audit cannot audit it.
+          # Keep this advisory until the API is published or audited from a lockfile; dependency
+          # vulnerabilities still appear in the log without making unrelated CI red.
           pip-audit || true
 
   test-backend:
