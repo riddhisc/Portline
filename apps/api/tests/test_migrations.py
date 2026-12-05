@@ -4,10 +4,10 @@ import os
 from pathlib import Path
 
 import pytest
-from alembic.config import Config
 from sqlalchemy import create_engine, inspect, text
 
 from alembic import command
+from alembic.config import Config
 from app.core.config import get_settings
 
 PG_URL = os.environ.get("TEST_DATABASE_URL", "")
