@@ -15,3 +15,9 @@ build/
 .coverage
 htmlcov/
 *.egg-info/
+*.pem
+*.key
+golive.txt
+secrets/
+*.db
+*.sqlite
