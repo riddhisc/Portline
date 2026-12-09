@@ -6,6 +6,25 @@ Portline is the foundational road-leg provider for **Fortline** (ocean, customs,
 
 ---
 
+<!-- overview -->
+![How Portline works: job steps on the road leg, the transactional outbox, and signed events to Fortline](docs/images/portline-overview.svg)
+
+## Try it live
+
+| | |
+| --- | --- |
+| Web app | https://portline-web.onrender.com |
+| API health check | https://portline-api.onrender.com/health |
+| Read-only login | `viewer@portline.demo` / `ViewerDemo!2026` |
+
+> The demo runs on free hosting, so the first request after a quiet period can take about a minute while the service wakes up. All data is synthetic. The hosted admin and ops passwords are private; the Admin and Ops accounts listed in the local setup below exist only on a local Docker install.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [UI design: colours, layout and usability](docs/UI_DESIGN.md)
+- [Go-live guide (Render + Neon)](docs/GO_LIVE.md)
+
 ## Architecture & System Boundary
 
 ```mermaid
@@ -25,8 +44,8 @@ flowchart LR
         F_DESK["Exception Desk & AI"]
     end
 
-    OUTBOX -->|Signed HMAC Webhook (job.created, truck.assigned, pod.uploaded)| F_API
-    F_API -->|Signed Inbound Webhook (container.released, shipment.held)| API
+    OUTBOX -->|"Signed HMAC Webhook (job.created, truck.assigned, pod.uploaded)"| F_API
+    F_API -->|"Signed Inbound Webhook (container.released, shipment.held)"| API
 ```
 
 ### Responsibility Split
@@ -42,7 +61,7 @@ flowchart LR
 | **Portline Core API** | **REAL** | FastAPI, real relational database schemas, OpenAPI 3.1 contract. |
 | **Driver Mode & Geolocation**| **REAL** | Real browser Geolocation API. If permission is off/denied, records verified milestone with `location: null` and displays "Location off". **Never invents fake coordinates.** |
 | **Transactional Outbox** | **REAL** | Exponential backoff retry, replay dead-letters, atomic write with job mutations. |
-| **India Domain Logic** | **REAL** | ISO 6346 container check digit, GSTIN modulo 36 check digit, vehicle registration regex (standard + BH series), and distance-based E-Way bill validity. |
+| **India Domain Logic** | Implemented and unit-tested; not yet enforced on form input | ISO 6346 container check digit, GSTIN modulo 36 check digit, vehicle registration regex (standard + BH series), and distance-based E-Way bill validity. |
 | **Port Customs / FASTag** | *Simulated* | ICEGATE customs clearance and highway FASTag passes are triggered synthetically or via Fortline events. |
 
 ---

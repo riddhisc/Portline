@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="t d" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title id="t">How Portline works</title>
+  <desc id="d">Portline tracks the road leg of an import or export job and sends signed events to Fortline through a transactional outbox.</desc>
+  <defs>
+    <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#16a34a"/></marker>
+    <marker id="arrT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0f766e"/></marker>
+  </defs>
+  <rect x="0" y="0" width="1200" height="560" rx="18" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="40" y="52" font-size="26" font-weight="700" fill="#0f172a">Portline: the road leg of an import/export job</text>
+  <text x="40" y="78" font-size="15" fill="#475569">Trucks, drivers and delivery status for Indian corridors, shared with Fortline through signed events.</text>
+
+  <rect x="40" y="100" width="700" height="300" rx="16" fill="#ffffff" stroke="#22c55e" stroke-width="2"/>
+  <text x="64" y="130" font-size="13" font-weight="700" letter-spacing="1.5" fill="#15803d">PORTLINE  |  ROAD LEG</text>
+  <line x1="126" y1="192" x2="670" y2="192" stroke="#bbf7d0" stroke-width="4"/>
+  <g font-size="13" font-weight="700" fill="#14532d">
+    <rect x="64" y="160" width="124" height="64" rx="10" fill="#f0fdf4" stroke="#86efac"/>
+    <text x="126" y="188" text-anchor="middle">Job created</text>
+    <text x="126" y="208" text-anchor="middle" font-size="11" font-weight="400" fill="#475569">route, goods</text>
+    <rect x="200" y="160" width="124" height="64" rx="10" fill="#f0fdf4" stroke="#86efac"/>
+    <text x="262" y="188" text-anchor="middle">Truck assigned</text>
+    <text x="262" y="208" text-anchor="middle" font-size="11" font-weight="400" fill="#475569">driver allocated</text>
+    <rect x="336" y="160" width="124" height="64" rx="10" fill="#f0fdf4" stroke="#86efac"/>
+    <text x="398" y="188" text-anchor="middle">Departed</text>
+    <text x="398" y="208" text-anchor="middle" font-size="11" font-weight="400" fill="#475569">from pickup</text>
+    <rect x="472" y="160" width="124" height="64" rx="10" fill="#f0fdf4" stroke="#86efac"/>
+    <text x="534" y="188" text-anchor="middle">Arrived</text>
+    <text x="534" y="208" text-anchor="middle" font-size="11" font-weight="400" fill="#475569">at consignee</text>
+    <rect x="608" y="160" width="124" height="64" rx="10" fill="#f0fdf4" stroke="#86efac"/>
+    <text x="670" y="188" text-anchor="middle">Delivered</text>
+    <text x="670" y="208" text-anchor="middle" font-size="11" font-weight="400" fill="#475569">POD uploaded</text>
+  </g>
+  <rect x="64" y="244" width="668" height="34" rx="17" fill="#fff7ed" stroke="#fdba74"/>
+  <circle cx="86" cy="261" r="6" fill="#f97316"/>
+  <text x="102" y="266" font-size="13" fill="#9a3412">Needs attention: missing documents, delays and compliance issues are flagged in orange</text>
+  <rect x="64" y="298" width="668" height="82" rx="12" fill="#ecfdf5" stroke="#86efac"/>
+  <text x="84" y="326" font-size="14" font-weight="700" fill="#14532d">Transactional outbox</text>
+  <text x="84" y="348" font-size="12" fill="#334155">Every change is saved together with its event in one database transaction.</text>
+  <text x="84" y="366" font-size="12" fill="#334155">Failed deliveries retry with backoff and can be replayed, so no event is silently lost.</text>
+
+  <line x1="744" y1="226" x2="854" y2="226" stroke="#16a34a" stroke-width="3" marker-end="url(#arrG)"/>
+  <text x="800" y="198" text-anchor="middle" font-size="11" fill="#166534">signed webhook</text>
+  <text x="800" y="214" text-anchor="middle" font-size="11" fill="#166534">job, truck, POD</text>
+  <line x1="854" y1="330" x2="744" y2="330" stroke="#0f766e" stroke-width="3" marker-end="url(#arrT)"/>
+  <text x="800" y="302" text-anchor="middle" font-size="11" fill="#115e59">signed webhook</text>
+  <text x="800" y="318" text-anchor="middle" font-size="11" fill="#115e59">released, held</text>
+
+  <rect x="860" y="100" width="300" height="300" rx="16" fill="#0f1f1a" stroke="#34d399" stroke-width="2"/>
+  <text x="884" y="130" font-size="13" font-weight="700" letter-spacing="1.5" fill="#6ee7b7">FORTLINE  |  OCEAN</text>
+  <g font-size="14" fill="#e2e8f0">
+    <circle cx="890" cy="166" r="4" fill="#34d399"/><text x="906" y="171">Vessel tracking (simulated)</text>
+    <circle cx="890" cy="204" r="4" fill="#34d399"/><text x="906" y="209">Customs clearance (simulated)</text>
+    <circle cx="890" cy="242" r="4" fill="#34d399"/><text x="906" y="247">Documents and parsing</text>
+    <circle cx="890" cy="280" r="4" fill="#34d399"/><text x="906" y="285">Exception desk (rules)</text>
+    <circle cx="890" cy="318" r="4" fill="#34d399"/><text x="906" y="323">Ask Fortline assistant</text>
+  </g>
+  <text x="884" y="360" font-size="12" fill="#94a3b8">Shared key: the job reference,</text>
+  <text x="884" y="378" font-size="12" fill="#94a3b8">for example JOB-2026-000086</text>
+
+  <text x="40" y="430" font-size="13" font-weight="700" letter-spacing="1.5" fill="#475569">WHAT YOU CAN TRY</text>
+  <g>
+    <rect x="40" y="444" width="265" height="86" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="58" y="470" font-size="15" font-weight="700" fill="#0f172a">Shipments</text>
+    <text x="58" y="492" font-size="12" fill="#475569">Filter and search, import a messy CSV,</text>
+    <text x="58" y="509" font-size="12" fill="#475569">see missing documents at a glance</text>
+    <rect x="325" y="444" width="265" height="86" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="343" y="470" font-size="15" font-weight="700" fill="#0f172a">Driver mode</text>
+    <text x="343" y="492" font-size="12" fill="#475569">Step a job from pickup to delivery,</text>
+    <text x="343" y="509" font-size="12" fill="#475569">with hands-free voice updates</text>
+    <rect x="610" y="444" width="265" height="86" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="628" y="470" font-size="15" font-weight="700" fill="#0f172a">Delivery queue</text>
+    <text x="628" y="492" font-size="12" fill="#475569">Watch events leave for Fortline,</text>
+    <text x="628" y="509" font-size="12" fill="#475569">retry and replay them</text>
+    <rect x="895" y="444" width="265" height="86" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="913" y="470" font-size="15" font-weight="700" fill="#0f172a">Field Guide</text>
+    <text x="913" y="492" font-size="12" fill="#475569">A plain-language walkthrough</text>
+    <text x="913" y="509" font-size="12" fill="#475569">of the whole workflow</text>
+  </g>
+  <text x="40" y="550" font-size="11" fill="#64748b">Customs, FASTag and vessel positions are simulated. All data is synthetic.</text>
+</svg>
