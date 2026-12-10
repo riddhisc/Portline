@@ -55,7 +55,9 @@ def enqueue_outbox_event(
 
 def _post(url: str, body: bytes, headers: dict[str, str]) -> httpx.Response:
     """Single HTTP call, isolated so tests can replace it."""
-    with httpx.Client(timeout=5.0) as client:
+    # A sleeping Render service holds the request while it boots (~60s). A short timeout would fail every
+    # first delivery and burn retry attempts, so allow a cold start to finish.
+    with httpx.Client(timeout=httpx.Timeout(75.0, connect=15.0)) as client:
         resp = client.post(url, content=body, headers=headers)
         resp.raise_for_status()
         return resp
@@ -92,7 +94,10 @@ def dispatch_outbox_events(db: Session, limit: int = 50) -> int:
     webhook_clients = [c for c in clients if c.webhook_url]
 
     delivered_count = 0
+    receiver_down = False
     for ev in events:
+        if receiver_down:
+            break  # remaining events stay pending; do not wait out a timeout per event while the receiver is down
         if not webhook_clients:
             # Nobody to deliver to yet: keep the event, do not pretend it was delivered.
             ev.last_error = "No active API client with a webhook_url is configured."
@@ -142,6 +147,7 @@ def dispatch_outbox_events(db: Session, limit: int = 50) -> int:
             ev.next_attempt_at = now + timedelta(seconds=CONFIG_RETRY_SECONDS)
             continue
 
+        receiver_down = True
         ev.attempts += 1
         if ev.attempts >= settings.outbox_max_attempts:
             ev.status = "dead_letter"

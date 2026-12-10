@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     # Background outbox worker (delivers queued events without manual calls)
     outbox_worker_enabled: bool = False
     outbox_worker_interval_seconds: int = 5
-    outbox_max_attempts: int = 5
+    outbox_max_attempts: int = 10
 
     seed_admin_email: str = "admin@portline.demo"
     seed_admin_password: str = "AdminDemo!2026"
