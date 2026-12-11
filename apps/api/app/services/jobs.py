@@ -283,14 +283,14 @@ def assign_truck_to_job(
 ROAD_EVENT_TYPES = {"road_leg.delayed", "truck.arrived_consignee", "truck.compliance_issue"}
 
 
-def _road_event_data(event_type: str, payload: dict, occurred: datetime) -> tuple[dict, str]:
+def _road_event_data(event_type: str, payload: dict[str, Any], occurred: datetime) -> tuple[dict[str, Any], str]:
     """Build the outbound data block for a driver/road event, filling the fields Fortline's contract requires."""
     p = payload or {}
     loc = p.get("location")
     location = {"lat": loc["lat"], "lng": loc["lng"]} if isinstance(loc, dict) and "lat" in loc and "lng" in loc else None
     note = str(p.get("note") or "").strip()
     if event_type == "road_leg.delayed":
-        data: dict = {"reason": str(p.get("reason") or note or "Delay reported on the road leg")}
+        data: dict[str, Any] = {"reason": str(p.get("reason") or note or "Delay reported on the road leg")}
         if p.get("revised_eta"):
             data["revised_eta"] = p["revised_eta"]
         if location:
