@@ -280,6 +280,39 @@ def assign_truck_to_job(
     return serialize_job(sh)
 
 
+ROAD_EVENT_TYPES = {"road_leg.delayed", "truck.arrived_consignee", "truck.compliance_issue"}
+
+
+def _road_event_data(event_type: str, payload: dict, occurred: datetime) -> tuple[dict, str]:
+    """Build the outbound data block for a driver/road event, filling the fields Fortline's contract requires."""
+    p = payload or {}
+    loc = p.get("location")
+    location = {"lat": loc["lat"], "lng": loc["lng"]} if isinstance(loc, dict) and "lat" in loc and "lng" in loc else None
+    note = str(p.get("note") or "").strip()
+    if event_type == "road_leg.delayed":
+        data: dict = {"reason": str(p.get("reason") or note or "Delay reported on the road leg")}
+        if p.get("revised_eta"):
+            data["revised_eta"] = p["revised_eta"]
+        if location:
+            data["location"] = location
+        return data, f"Road leg delayed: {data['reason']}"
+    if event_type == "truck.arrived_consignee":
+        data = {
+            "consignee_address": str(p.get("consignee_address") or note or "Consignee address not recorded"),
+            "arrived_at": str(p.get("arrived_at") or occurred.isoformat().replace("+00:00", "Z")),
+        }
+        if location:
+            data["location"] = location
+        return data, "Truck arrived at consignee"
+    severity = p.get("severity") if p.get("severity") in {"warning", "critical"} else "warning"
+    data = {
+        "issue_type": str(p.get("issue_type") or "other"),
+        "severity": severity,
+        "description": str(p.get("description") or note or "Compliance issue reported"),
+    }
+    return data, f"Compliance issue ({severity}): {data['description']}"
+
+
 def record_tracking_event(
     db: Session,
     job_ref: str,
@@ -334,6 +367,11 @@ def record_tracking_event(
     elif body.type == "pod.uploaded":
         sh.history = [{"t": now_iso(), "e": "Proof of Delivery uploaded"}] + list(sh.history or [])
         enqueue_outbox_event(db, "pod.uploaded", sh.job_ref, body.payload)
+
+    if body.type in ROAD_EVENT_TYPES:
+        road_data, road_note = _road_event_data(body.type, body.payload, occurred)
+        sh.history = [{"t": now_iso(), "e": road_note}] + list(sh.history or [])
+        enqueue_outbox_event(db, body.type, sh.job_ref, road_data)
 
     db.commit()
     db.refresh(event)

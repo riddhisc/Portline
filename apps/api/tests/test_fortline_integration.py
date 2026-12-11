@@ -586,3 +586,34 @@ def test_fortline_informational_events_appear_in_shipment_history(client: tuple[
     notes = " | ".join(entry["e"] for entry in shipment.history)
     assert "exception opened (high): cutoff_risk" in notes
     assert "exception resolved: Truck re-assigned" in notes
+
+
+def test_road_events_are_sent_to_fortline_with_required_fields(client: tuple[TestClient, Session]) -> None:
+    tc, db = client
+    api_key, inbound_sec, wh_sec = generate_credentials()
+    db.add(ApiClient(
+        name="road-events-client", api_key_hash=hash_key(api_key), inbound_secret=inbound_sec,
+        webhook_url="", webhook_secret=wh_sec,
+        scopes=["jobs:read", "jobs:write", "events:write"], active=True,
+    ))
+    db.commit()
+    shipment = db.scalar(select(Shipment))
+    assert shipment is not None
+
+    def post(event: dict) -> None:
+        body = json.dumps(event).encode("utf-8")
+        res = tc.post(f"/api/jobs/{shipment.job_ref}/events", headers=_make_auth_headers(api_key, inbound_sec, body), content=body)
+        assert res.status_code == 201, res.text
+
+    post({"event_type": "road_leg.delayed", "note": "Heavy traffic on NH48", "location": {"lat": 19.99, "lng": 73.78}})
+    post({"event_type": "truck.arrived_consignee", "payload": {"consignee_address": "Plot 4, Nashik MIDC"}})
+    post({"event_type": "truck.compliance_issue", "payload": {"issue_type": "permit", "severity": "critical", "description": "Permit expired"}})
+
+    sent = {
+        e.event_type: e.payload["data"]
+        for e in db.scalars(select(OutboxEvent).where(OutboxEvent.job_ref == shipment.job_ref)).all()
+    }
+    assert sent["road_leg.delayed"]["reason"] == "Heavy traffic on NH48"
+    assert sent["road_leg.delayed"]["location"] == {"lat": 19.99, "lng": 73.78}
+    assert sent["truck.arrived_consignee"]["consignee_address"] == "Plot 4, Nashik MIDC"
+    assert sent["truck.compliance_issue"] == {"issue_type": "permit", "severity": "critical", "description": "Permit expired"}
