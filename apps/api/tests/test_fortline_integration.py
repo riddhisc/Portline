@@ -553,3 +553,36 @@ def test_write_endpoints_create_audit_log(client: tuple[TestClient, Session]) ->
     assert audit_entry is not None
     assert audit_entry.action == "job.create"
 
+
+def test_fortline_informational_events_appear_in_shipment_history(client: tuple[TestClient, Session]) -> None:
+    tc, db = client
+    api_key, inbound_sec, wh_sec = generate_credentials()
+    db.add(ApiClient(
+        name="history-client", api_key_hash=hash_key(api_key), inbound_secret=inbound_sec,
+        webhook_url="http://test-webhook.local/events", webhook_secret=wh_sec,
+        scopes=["jobs:read", "jobs:write", "events:write"], active=True,
+    ))
+    db.commit()
+
+    job_body = json.dumps({"customer_name": "History Co", "origin": "Pune", "destination": "JNPT", "cargo_description": "Parts"}).encode()
+    headers = _make_auth_headers(api_key, inbound_sec, job_body)
+    headers["Idempotency-Key"] = str(uuid.uuid4())
+    job_ref = tc.post("/api/jobs", headers=headers, content=job_body).json()["job_ref"]
+
+    def send(event_type: str, data: dict) -> None:
+        body = json.dumps({
+            "schema_version": "1", "event_id": str(uuid.uuid4()), "job_ref": job_ref,
+            "event_type": event_type, "occurred_at": "2026-12-11T10:00:00Z", "source": "fortline", "data": data,
+        }).encode()
+        res = tc.post("/api/integrations/fortline/events", headers=_make_auth_headers(api_key, inbound_sec, body), content=body)
+        assert res.status_code == 200, res.text
+        assert res.json()["status"] == "processed"
+
+    send("exception.opened", {"exception_id": "e1", "severity": "high", "category": "cutoff_risk", "description": "ETA after cut-off"})
+    send("exception.resolved", {"exception_id": "e1", "resolved_at": "2026-12-11T11:00:00Z", "resolution": "Truck re-assigned"})
+
+    shipment = db.scalar(select(Shipment).where(Shipment.job_ref == job_ref))
+    db.refresh(shipment)
+    notes = " | ".join(entry["e"] for entry in shipment.history)
+    assert "exception opened (high): cutoff_risk" in notes
+    assert "exception resolved: Truck re-assigned" in notes

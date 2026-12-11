@@ -409,6 +409,16 @@ def create_pickup_request(
     return PickupRequestOut.model_validate(req)
 
 
+FORTLINE_NOTES = {
+    "exception.opened": lambda d: f"Fortline exception opened ({d.get('severity', '-')}): {d.get('category', '-')} - {d.get('description', '')}".strip(),
+    "exception.resolved": lambda d: f"Fortline exception resolved: {d.get('resolution', '')}".strip(),
+    "document.approved": lambda d: f"Fortline document approved ({d.get('kind') or d.get('document_id', '-')}) by {d.get('approved_by', '-')}",
+    "cutoff.at_risk": lambda d: "Fortline warning: port gate cut-off at risk. Prioritise road dispatch.",
+    "free_days.running_out": lambda d: "Fortline warning: free days running out. Urgent pickup needed.",
+    "vessel.departed": lambda d: f"Fortline: vessel departed ({d.get('vessel_name') or d.get('vessel') or 'vessel'})",
+}
+
+
 def handle_inbound_fortline_event(db: Session, payload: dict[str, Any]) -> dict[str, Any]:
     event_id_str = payload.get("event_id")
     event_type = payload.get("event_type")
@@ -480,6 +490,10 @@ def handle_inbound_fortline_event(db: Session, payload: dict[str, Any]) -> dict[
             sh.history = [{"t": now_iso(), "e": "Customs cleared notification from Fortline"}] + list(
                 sh.history or []
             )
+
+    elif event_type in FORTLINE_NOTES:
+        # Informational events from Fortline: show them in the shipment's history instead of dropping them.
+        sh.history = [{"t": now_iso(), "e": FORTLINE_NOTES[event_type](data)}] + list(sh.history or [])
 
     log_audit(
         db,
