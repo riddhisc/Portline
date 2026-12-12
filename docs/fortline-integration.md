@@ -66,10 +66,10 @@ Portline guarantees **at-least-once delivery** of all outbound events using the 
 1. Every state mutation (e.g. creating a job, assigning a vehicle, driver recording gate-in) writes the state change and an `outbox_events` record within a **single database transaction**.
 2. A background worker (enabled with `OUTBOX_WORKER_ENABLED=true`, every `OUTBOX_WORKER_INTERVAL_SECONDS`, default 5) picks up due events and sends each as an HTTP POST to the client's `webhook_url` with these headers:
    - `X-Api-Key`: the client's **`webhook_api_key`** (see below). Portline never sends a hardcoded or default key.
-   - `X-Signature: t=<unix>,v1=<hex>`: HMAC-SHA256 over `"<t>." + raw body`, using the client's `webhook_secret`.
+   - `X-Signature: t=<unix>,v1=<hex>,v2=<hex>`: HMAC-SHA256 using the client's `webhook_secret`. `v1` covers `"<t>." + raw body`; `v2` also covers the method and the path plus query (see section 5).
    - `Idempotency-Key`: the event's `event_id`, and `X-Request-ID: outbox-<event_id>` for tracing.
 3. An event is marked `delivered` only after a 2xx response. If there is **no subscriber** or the subscriber has **no `webhook_api_key`**, the event stays `pending` with a clear `last_error` (it is never silently marked delivered, and a configuration problem does not use up delivery attempts).
-4. Transient failures retry with exponential backoff plus jitter (about 4s, 8s, 16s, 32s) and move to `dead_letter` after `OUTBOX_MAX_ATTEMPTS` (default 5).
+4. Transient failures retry with exponential backoff plus jitter (about 4s, 8s, 16s, 32s) and move to `dead_letter` after `OUTBOX_MAX_ATTEMPTS` (default 10).
 5. Administrators can inspect and replay events in the Outbox Manager (`#outbox`) or with `POST /api/admin/outbox/{event_id}/replay`. Receivers deduplicate by `event_id`, so a retry or replay is safe.
 
 ### 3.1 Connecting Fortline: the three secrets
@@ -138,3 +138,15 @@ sequenceDiagram
     Portline->>Fortline: POST /events (delivery.completed)
     Portline->>Fortline: POST /events (pod.uploaded)
 ```
+<!-- integration-updates:start -->
+
+---
+
+## 5. Recent changes
+
+- **Road events are emitted.** `road_leg.delayed`, `truck.arrived_consignee` and `truck.compliance_issue` are now sent to Fortline when a driver or dispatcher records them on a job. Required contract fields are filled in from the note when absent: `reason` for a delay, `consignee_address` and `arrived_at` for an arrival, and `issue_type` (default `other`), `severity` (`warning` unless `critical`) and `description` for a compliance issue.
+- **Inbound informational events are kept.** `exception.opened`, `exception.resolved`, `document.approved`, `cutoff.at_risk`, `free_days.running_out` and `vessel.departed` add a line to the shipment history. They do not change the shipment's status.
+- **Pickup requests.** Fortline calls `POST /api/pickup-requests` with `job_ref`, `container_no`, `from_node`, `to_address`. The `Idempotency-Key` header makes a retry safe.
+- **Signature v2.** `X-Signature: t=<unix>,v1=<hex>,v2=<hex>`. `v1` is HMAC-SHA256 over `"<t>." + raw body`. `v2` is HMAC-SHA256 over `"v2.<t>.<METHOD>.<path-and-query>." + raw body` with the same secret. A receiver that sees `v2` verifies it and ignores `v1`. With `HMAC_REQUIRE_V2=true` a request without `v2` is rejected with `signature_v2_required`.
+- **Delivery attempts.** `OUTBOX_MAX_ATTEMPTS` now defaults to 10, the delivery timeout allows a cold start (75 seconds, 15 for connect), and a batch stops after the first transient failure.
+<!-- integration-updates:end -->

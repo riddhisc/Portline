@@ -23,6 +23,7 @@ Portline is the foundational road-leg provider for **Fortline** (ocean, customs,
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [UI design: colours, layout and usability](docs/UI_DESIGN.md)
+- [Fortline integration guide](docs/fortline-integration.md)
 - [Go-live guide (Render + Neon)](docs/GO_LIVE.md)
 
 ## Architecture & System Boundary
@@ -44,13 +45,25 @@ flowchart LR
         F_DESK["Exception Desk & AI"]
     end
 
-    OUTBOX -->|"Signed HMAC Webhook (job.created, truck.assigned, pod.uploaded)"| F_API
-    F_API -->|"Signed Inbound Webhook (container.released, shipment.held)"| API
+    OUTBOX -->|"Signed HMAC Webhook (job.created, truck.assigned, road_leg.delayed, truck.compliance_issue, pod.uploaded)"| F_API
+    F_API -->|"Signed Inbound Webhook (container.released, shipment.held, exception.opened/resolved, pickup requests)"| API
 ```
 
 ### Responsibility Split
 - **Portline owns**: Road leg, trucks, driver mobile mode, live milestones, physical POD uploads, and local transport compliance (LR, GSTIN, E-Way Bill).
 - **Fortline owns**: Ocean vessel tracking, customs clearance, multimodal exception management, document review, and AI assistants.
+
+---
+
+<!-- integration-updates:start -->
+## Working with Fortline
+
+- **Road events reach Fortline.** When a driver or dispatcher records `road_leg.delayed`, `truck.arrived_consignee` or `truck.compliance_issue` on a job (`POST /api/jobs/{job_ref}/events`), Portline writes a history line and queues the event for Fortline. Fields the contract requires are filled in from the driver's note when they are missing, so a bare note is still a valid event.
+- **Fortline events show up in the shipment history.** `exception.opened`, `exception.resolved`, `document.approved`, `cutoff.at_risk`, `free_days.running_out` and `vessel.departed` are recorded on the shipment as history lines instead of being dropped. `container.released`, `shipment.held` and `shipment.customs_cleared` still change the shipment as before.
+- **Pickup requests from Fortline.** Fortline can create a pickup request with `POST /api/pickup-requests`; it appears in Portline's pickup list and the retry key keeps a double click from creating two.
+- **Signed requests (v2).** Outbound webhooks and inbound calls carry `X-Signature: t=<unix>,v1=<hex>,v2=<hex>`. `v2` also covers the HTTP method and the path plus query, so a captured request cannot be replayed on another endpoint. Both versions are accepted, so the services can be upgraded in any order; set `HMAC_REQUIRE_V2=true` on both once they are deployed to reject v1-only requests.
+- **Cold starts.** Webhook delivery waits for a sleeping Fortline to wake (up to 75 seconds per call) and stops a batch after the first transient failure, so one sleeping receiver does not use up every event's attempts. Events retry up to `OUTBOX_MAX_ATTEMPTS` (default 10) times.
+<!-- integration-updates:end -->
 
 ---
 
