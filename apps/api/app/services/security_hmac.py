@@ -1,12 +1,14 @@
 import collections
 import hashlib
 import hmac
+import os
 import secrets
 import time
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import Depends, Header, Request
 from sqlalchemy import select
@@ -53,11 +55,35 @@ def compute_signature(secret: str, timestamp: int, payload: bytes) -> str:
     return hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
 
 
+def compute_signature_v2(secret: str, timestamp: int, method: str, target: str, payload: bytes) -> str:
+    """Signature that also binds the HTTP method and path+query, so a captured request cannot be replayed elsewhere."""
+    msg = f"v2.{timestamp}.{method.upper()}.{target}.".encode() + payload
+    return hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+
+def url_target(url: str) -> str:
+    """Path plus query of a URL, exactly as it is sent on the wire."""
+    parsed = urlsplit(url)
+    return (parsed.path or "/") + (f"?{parsed.query}" if parsed.query else "")
+
+
+def request_target(request: Request) -> str:
+    raw = request.scope.get("raw_path") or request.url.path.encode()
+    query = request.scope.get("query_string") or b""
+    return raw.decode() + (f"?{query.decode()}" if query else "")
+
+
+def _require_v2() -> bool:
+    return os.environ.get("HMAC_REQUIRE_V2", "").strip().lower() in {"1", "true", "yes"}
+
+
 def verify_hmac_signature(
     secret: str,
     signature_header: str | None,
     raw_body: bytes,
     max_age_seconds: int = 300,
+    method: str | None = None,
+    target: str | None = None,
 ) -> None:
     if not signature_header:
         raise AppError("missing_signature", "X-Signature header required.", 401)
@@ -68,8 +94,8 @@ def verify_hmac_signature(
             k, v = item.strip().split("=", 1)
             parts[k] = v
 
-    if "t" not in parts or "v1" not in parts:
-        raise AppError("invalid_signature_format", "X-Signature must contain t=<unix>,v1=<hex>.", 401)
+    if "t" not in parts or ("v1" not in parts and "v2" not in parts):
+        raise AppError("invalid_signature_format", "X-Signature must contain t=<unix>,v1=<hex> or v2=<hex>.", 401)
 
     try:
         t = int(parts["t"])
@@ -80,6 +106,13 @@ def verify_hmac_signature(
     if abs(now - t) > max_age_seconds:
         raise AppError("signature_expired", "Signature timestamp is outside the allowed tolerance.", 401)
 
+    if method is not None and target is not None and "v2" in parts:
+        expected_v2 = compute_signature_v2(secret, t, method, target, raw_body)
+        if not hmac.compare_digest(expected_v2, parts["v2"]):
+            raise AppError("signature_mismatch", "HMAC signature verification failed.", 401)
+        return
+    if _require_v2() or "v1" not in parts:
+        raise AppError("signature_v2_required", "Signature must bind the request method and path (v2).", 401)
     expected = compute_signature(secret, t, raw_body)
     if not hmac.compare_digest(expected, parts["v1"]):
         raise AppError("signature_mismatch", "HMAC signature verification failed.", 401)
@@ -106,7 +139,9 @@ async def authenticate_api_client(
     body = await request.body()
     # Always enforce HMAC verification when signature header provided or on non-GET
     if x_signature or request.method in {"POST", "PUT", "PATCH", "DELETE"}:
-        verify_hmac_signature(client.inbound_secret, x_signature, body)
+        verify_hmac_signature(
+            client.inbound_secret, x_signature, body, method=request.method, target=request_target(request)
+        )
 
     client.last_used_at = datetime.now(UTC)
     db.commit()

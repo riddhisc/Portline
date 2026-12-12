@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models.core import ApiClient, OutboxEvent
-from app.services.security_hmac import compute_signature
+from app.services.security_hmac import compute_signature, compute_signature_v2, url_target
 
 logger = logging.getLogger("portline.outbox")
 
@@ -118,10 +118,11 @@ def dispatch_outbox_events(db: Session, limit: int = 50) -> int:
                 )
                 continue
             sig = compute_signature(c.webhook_secret, ts, body_bytes)
+            sig2 = compute_signature_v2(c.webhook_secret, ts, "POST", url_target(c.webhook_url), body_bytes)
             headers = {
                 "Content-Type": "application/json",
                 "X-Api-Key": c.webhook_api_key,
-                "X-Signature": f"t={ts},v1={sig}",
+                "X-Signature": f"t={ts},v1={sig},v2={sig2}",
                 "Idempotency-Key": str(ev.event_id),
                 "X-Request-ID": f"outbox-{ev.event_id}",
             }
