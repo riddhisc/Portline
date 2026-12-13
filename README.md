@@ -45,9 +45,14 @@ flowchart LR
         F_DESK["Exception Desk & AI"]
     end
 
-    OUTBOX -->|"Signed HMAC Webhook (job.created, truck.assigned, road_leg.delayed, truck.compliance_issue, pod.uploaded)"| F_API
-    F_API -->|"Signed Inbound Webhook (container.released, shipment.held, exception.opened/resolved, pickup requests)"| API
+    OUTBOX -->|"1. Road events (signed)"| F_API
+    F_API -->|"2. Ocean and customs events (signed)"| API
 ```
+
+Road events sent to Fortline: `job.created`, `truck.assigned`, `truck.departed_pickup`, `container.gated_in_port`, `road_leg.delayed`, `truck.arrived_consignee`, `delivery.completed`, `pod.uploaded`, `truck.compliance_issue`.
+
+Events received from Fortline: `shipment.customs_cleared`, `container.released`, `shipment.held`, `vessel.departed`, `cutoff.at_risk`, `free_days.running_out`, `exception.opened`, `exception.resolved`, `document.approved`. Pickup requests also arrive from Fortline.
+
 
 ### Responsibility Split
 - **Portline owns**: Road leg, trucks, driver mobile mode, live milestones, physical POD uploads, and local transport compliance (LR, GSTIN, E-Way Bill).
