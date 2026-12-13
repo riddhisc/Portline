@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
+from app.core.ratelimit import limit_user
 from app.db.session import get_db
 from app.models.core import User
 from app.schemas.core import (
@@ -56,7 +57,12 @@ def create_shipment(
     return ship_svc.create_shipment(db, body, user)
 
 
-@router.post("/bulk", response_model=BulkImportResponse, status_code=201)
+@router.post(
+    "/bulk",
+    response_model=BulkImportResponse,
+    status_code=201,
+    dependencies=[Depends(limit_user("upload"))],
+)
 def bulk_import(
     body: BulkImportRequest,
     user: User = Depends(require_role("admin", "ops")),

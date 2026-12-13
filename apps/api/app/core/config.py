@@ -26,6 +26,16 @@ class Settings(BaseSettings):
     fortline_client_inbound_secret: str = ""
     fortline_client_webhook_secret: str = ""
 
+    # Rate limiting (see docs/rate-limiting.md). Off unless RATE_LIMIT_ENABLED=true.
+    rate_limit_enabled: bool = False
+    # Header that carries the real visitor IP. Render's edge (Cloudflare) sets CF-Connecting-IP and a visitor cannot
+    # override it. X-Forwarded-For is deliberately not used: Render appends to whatever the visitor sent.
+    client_ip_header: str = "cf-connecting-ip"
+    # Optional shared limiter (the Gatekeeper service). Empty means: use only the built-in limiter.
+    gatekeeper_url: str = ""
+    gatekeeper_api_key: str = ""
+    gatekeeper_timeout_seconds: float = 0.8
+
     # Background outbox worker (delivers queued events without manual calls)
     outbox_worker_enabled: bool = False
     outbox_worker_interval_seconds: int = 5
@@ -37,6 +47,10 @@ class Settings(BaseSettings):
     seed_ops_password: str = "OpsDemo!2026"
     seed_viewer_email: str = "viewer@portline.demo"
     seed_viewer_password: str = "ViewerDemo!2026"
+
+    @property
+    def rate_limit_active(self) -> bool:
+        return self.rate_limit_enabled
 
     @property
     def cors_origin_list(self) -> list[str]:

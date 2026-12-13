@@ -8,10 +8,13 @@ from app.core.logging import request_id_ctx
 
 
 class AppError(Exception):
-    def __init__(self, code: str, message: str, status_code: int = 400) -> None:
+    def __init__(
+        self, code: str, message: str, status_code: int = 400, headers: dict[str, str] | None = None
+    ) -> None:
         self.code = code
         self.message = message
         self.status_code = status_code
+        self.headers = headers or {}
         super().__init__(message)
 
 
@@ -24,7 +27,11 @@ def error_body(code: str, message: str) -> dict[str, str]:
 
 
 async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
-    return JSONResponse(status_code=exc.status_code, content=error_body(exc.code, exc.message))
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=error_body(exc.code, exc.message),
+        headers=exc.headers or None,
+    )
 
 
 async def http_error_handler(_request: Request, exc: HTTPException) -> JSONResponse:

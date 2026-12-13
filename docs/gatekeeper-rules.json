@@ -1,0 +1,37 @@
+{
+  "projects": [
+    {
+      "id": "portline",
+      "name": "Portline",
+      "version": 1,
+      "failMode": "open",
+      "trustedProxyDepth": 0,
+      "allowlist": [],
+      "denylist": [],
+      "rules": [
+        {
+          "id": "login",
+          "routes": ["/portline/login"],
+          "algorithm": "sliding_window_counter",
+          "limit": 10,
+          "windowMs": 60000,
+          "penalty": { "challengeAfter": 0, "banAfter": 25, "decayMs": 600000, "banLadderMs": [60000, 600000, 3600000] }
+        },
+        {
+          "id": "upload",
+          "routes": ["/portline/upload"],
+          "algorithm": "sliding_window_counter",
+          "limit": 10,
+          "windowMs": 60000
+        },
+        {
+          "id": "admin-action",
+          "routes": ["/portline/admin_action"],
+          "algorithm": "sliding_window_counter",
+          "limit": 10,
+          "windowMs": 60000
+        }
+      ]
+    }
+  ]
+}

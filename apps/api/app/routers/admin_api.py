@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
+from app.core.ratelimit import limit_user
 from app.db.session import get_db
 from app.models.core import ApiClient, OutboxEvent, User
 from app.schemas.integration import (
@@ -21,7 +22,7 @@ from app.services.security_hmac import generate_credentials, hash_key
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
-@router.post("/clients", response_model=ApiClientCreatedResponse, status_code=201)
+@router.post("/clients", response_model=ApiClientCreatedResponse, status_code=201, dependencies=[Depends(limit_user("admin_action"))])
 def create_api_client(
     body: ApiClientCreate,
     _admin: User = Depends(auth_svc.require_role("admin")),
@@ -53,7 +54,7 @@ def create_api_client(
     )
 
 
-@router.post("/clients/{client_id}/rotate", response_model=ApiClientCreatedResponse)
+@router.post("/clients/{client_id}/rotate", response_model=ApiClientCreatedResponse, dependencies=[Depends(limit_user("admin_action"))])
 def rotate_api_client(
     client_id: uuid.UUID,
     _admin: User = Depends(auth_svc.require_role("admin")),
@@ -98,7 +99,7 @@ def list_outbox_events(
     return list(db.scalars(stmt))
 
 
-@router.post("/outbox/{event_id}/replay")
+@router.post("/outbox/{event_id}/replay", dependencies=[Depends(limit_user("admin_action"))])
 def replay_outbox_event(
     event_id: uuid.UUID,
     _admin: User = Depends(auth_svc.require_role("admin")),
@@ -115,7 +116,7 @@ def replay_outbox_event(
     return {"status": "replayed", "event_id": str(event_id)}
 
 
-@router.post("/outbox/dispatch")
+@router.post("/outbox/dispatch", dependencies=[Depends(limit_user("admin_action"))])
 def trigger_dispatch(
     _admin: User = Depends(auth_svc.require_role("admin")),
     db: Session = Depends(get_db),

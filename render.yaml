@@ -23,6 +23,12 @@ services:
         sync: false
       - key: SEED_VIEWER_PASSWORD
         sync: false
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: GATEKEEPER_URL
+        sync: false
+      - key: GATEKEEPER_API_KEY
+        sync: false
       - key: OUTBOX_WORKER_ENABLED
         value: "true"
       - key: OUTBOX_MAX_ATTEMPTS

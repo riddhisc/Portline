@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.ratelimit import limit_user
 from app.db.session import get_db
 from app.models.core import User
 from app.schemas.core import ActionMessage, DocumentOut
@@ -25,7 +26,12 @@ def list_shipment_documents(
     return doc_svc.list_documents(db, ref)
 
 
-@router.post("/shipments/{ref}/documents", response_model=DocumentOut, status_code=201)
+@router.post(
+    "/shipments/{ref}/documents",
+    response_model=DocumentOut,
+    status_code=201,
+    dependencies=[Depends(limit_user("upload"))],
+)
 async def upload_shipment_document(
     ref: str,
     kind: str = Form(...),

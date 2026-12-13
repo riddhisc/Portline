@@ -5,7 +5,7 @@ import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import DataError
@@ -20,6 +20,7 @@ from app.core.errors import (
     validation_error_handler,
 )
 from app.core.logging import configure_logging, request_id_ctx
+from app.core.ratelimit import limit_ip
 from app.db.session import get_session_factory
 from app.routers import admin_api, auth, documents, health, integrations, jobs, shipments, trucks
 from app.services.outbox import dispatch_outbox_events
@@ -100,23 +101,14 @@ def create_app() -> FastAPI:
     app.add_exception_handler(DataError, data_error_handler)
     app.add_exception_handler(Exception, unhandled_error_handler)
 
-    # Mount routers with both /api prefix and root for full proxy & direct compatibility
+    # Mount routers with both /api prefix and root for full proxy & direct compatibility.
+    # Every router except health gets a per-visitor-IP limit, checked before anything else runs.
     app.include_router(health.router)
     app.include_router(health.router, prefix="/api")
-    app.include_router(auth.router)
-    app.include_router(auth.router, prefix="/api")
-    app.include_router(shipments.router)
-    app.include_router(shipments.router, prefix="/api")
-    app.include_router(trucks.router)
-    app.include_router(trucks.router, prefix="/api")
-    app.include_router(documents.router)
-    app.include_router(documents.router, prefix="/api")
-    app.include_router(jobs.router)
-    app.include_router(jobs.router, prefix="/api")
-    app.include_router(integrations.router)
-    app.include_router(integrations.router, prefix="/api")
-    app.include_router(admin_api.router)
-    app.include_router(admin_api.router, prefix="/api")
+    for router in (auth.router, shipments.router, trucks.router, documents.router, jobs.router,
+                   integrations.router, admin_api.router):
+        app.include_router(router, dependencies=[Depends(limit_ip("api"))])
+        app.include_router(router, prefix="/api", dependencies=[Depends(limit_ip("api"))])
 
     return app
 
