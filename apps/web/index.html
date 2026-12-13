@@ -98,6 +98,8 @@ footer{padding:26px 20px 34px;text-align:center;color:var(--muted)}
 .badge{float:right;font-size:11px;background:var(--teal);color:#fff;padding:3px 8px}
 .empty{padding:50px;text-align:center;color:var(--muted);border:1px dashed var(--line)}
 .ov{position:fixed;inset:0;z-index:50;background:rgba(5,12,12,.75);display:grid;place-items:center;padding:20px}
+#pl-auth:not([hidden]){background:var(--bg,#08100f);z-index:9999}
+html:has(#pl-auth:not([hidden])) body>*:not(#pl-auth){visibility:hidden}
 .pn{background:#1c2020;color:#e8eeee;width:min(820px,100%);max-height:92vh;overflow:auto;border-radius:20px;padding:20px}
 .pn h3{font:700 22px 'Plus Jakarta Sans',sans-serif;margin:0}
 .stage{height:min(52vh,420px);background:radial-gradient(ellipse at 50% 90%,#3a4040,#232828);border-radius:14px;margin:16px 0;position:relative;display:grid;place-items:center;overflow:hidden}
