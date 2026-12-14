@@ -1,3 +1,5 @@
+import logging
+
 import httpx
 import pytest
 from fastapi import Depends, FastAPI
@@ -71,6 +73,16 @@ def test_client_ip_uses_the_configured_header_and_ignores_forwarded_for():
     assert ratelimit.client_ip(both) == "203.0.113.9"
     # A visitor can put anything in X-Forwarded-For on Render, so it must never decide who they are.
     assert ratelimit.client_ip(_request({"x-forwarded-for": "1.1.1.1"})) == "10.0.0.1"
+
+
+def test_missing_client_ip_header_warns_once_and_uses_fallback(monkeypatch, caplog):
+    _enable(monkeypatch)
+    request = _request()
+    with caplog.at_level(logging.WARNING, logger="portline.ratelimit"):
+        assert ratelimit.client_ip(request) == "10.0.0.1"
+        assert ratelimit.client_ip(request) == "10.0.0.1"
+    warnings = [record for record in caplog.records if "client IP header" in record.message]
+    assert len(warnings) == 1
 
 
 def test_limits_are_off_by_default_outside_production():
@@ -168,3 +180,19 @@ def test_login_is_throttled_per_account(client, monkeypatch):
     codes = [http.post("/auth/login", json=body).status_code for _ in range(6)]
     assert codes == [401, 401, 401, 401, 401, 429]
     assert http.get("/health").status_code == 200  # health is never limited
+
+
+def test_account_failures_are_scoped_to_ip_and_success_does_not_count(client, monkeypatch):
+    http, _db = client
+    _enable(monkeypatch)
+    wrong = {"email": "ops@portline.demo", "password": "wrong-password"}
+    assert [http.post("/auth/login", json=wrong, headers={"cf-connecting-ip": "198.51.100.10"}).status_code for _ in range(5)] == [401] * 5
+    right = {"email": "ops@portline.demo", "password": "OpsDemo!2026"}
+    assert http.post("/auth/login", json=right, headers={"cf-connecting-ip": "198.51.100.11"}).status_code == 200
+
+
+def test_many_successful_logins_share_no_account_failure_counter(client, monkeypatch):
+    http, _db = client
+    _enable(monkeypatch)
+    body = {"email": "ops@portline.demo", "password": "OpsDemo!2026"}
+    assert [http.post("/auth/login", json=body, headers={"cf-connecting-ip": f"198.51.100.{i}"}).status_code for i in range(1, 13)] == [200] * 12

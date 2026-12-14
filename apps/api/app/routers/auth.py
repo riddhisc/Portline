@@ -3,7 +3,8 @@ import uuid
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
-from app.core.ratelimit import enforce, limit_user
+from app.core.errors import AppError
+from app.core.ratelimit import clear, client_ip, enforce, limit_user
 from app.db.session import get_db
 from app.models.core import User
 from app.repositories.core import UserRepository
@@ -22,9 +23,19 @@ router = APIRouter(tags=["auth"])
 
 @router.post("/auth/login", response_model=TokenPair)
 def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)) -> TokenPair:
+    email = body.email.strip().lower()
     enforce(request, "login")
-    enforce(request, "login_account", subject=body.email.strip().lower())
-    return auth_svc.authenticate_user(db, body.email, body.password)
+    account_ip = f"{email}|{client_ip(request)}"
+    enforce(request, "login_account", subject=account_ip, check_only=True)
+    enforce(request, "login_account_global", subject=email, check_only=True)
+    try:
+        pair = auth_svc.authenticate_user(db, email, body.password)
+    except AppError:
+        enforce(request, "login_account", subject=account_ip)
+        enforce(request, "login_account_global", subject=email)
+        raise
+    clear("login_account", account_ip)
+    return pair
 
 
 @router.post("/auth/refresh", response_model=TokenPair)

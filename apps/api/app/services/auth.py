@@ -20,7 +20,7 @@ _bearer = HTTPBearer(auto_error=False)
 
 
 def authenticate_user(db: Session, email: str, password: str) -> TokenPair:
-    user = UserRepository(db).get_by_email(email)
+    user = UserRepository(db).get_by_email(email.strip().lower())
     if not user or not user.active or not verify_password(password, user.password_hash):
         raise AppError("invalid_credentials", "Invalid email or password.", status_code=401)
     return _issue_pair(user)

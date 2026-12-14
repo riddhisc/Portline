@@ -98,6 +98,8 @@ footer{padding:26px 20px 34px;text-align:center;color:var(--muted)}
 .badge{float:right;font-size:11px;background:var(--teal);color:#fff;padding:3px 8px}
 .empty{padding:50px;text-align:center;color:var(--muted);border:1px dashed var(--line)}
 .ov{position:fixed;inset:0;z-index:50;background:rgba(5,12,12,.75);display:grid;place-items:center;padding:20px}
+html.pl-pending body>*:not(#pl-auth){visibility:hidden}
+html.pl-pending body::before{content:"Connecting to Portline…";position:fixed;inset:0;display:grid;place-items:center;background:var(--bg,#08100f);color:var(--muted,#93aaa8);font:500 15px Inter,system-ui,sans-serif;z-index:9998}
 #pl-auth:not([hidden]){background:var(--bg,#08100f);z-index:9999}
 html:has(#pl-auth:not([hidden])) body>*:not(#pl-auth){visibility:hidden}
 .pn{background:#1c2020;color:#e8eeee;width:min(820px,100%);max-height:92vh;overflow:auto;border-radius:20px;padding:20px}
@@ -227,6 +229,7 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 .demo-pill{font-size:11px;padding:4px 9px;border-radius:99px;background:rgba(93,230,143,.14);color:var(--accent);border:1px solid rgba(93,230,143,.3);white-space:nowrap}
 :root[data-role="viewer"] .add,:root[data-role="viewer"] #shm,:root[data-role="viewer"] #shr,:root[data-role="viewer"] #dd-demo,:root[data-role="viewer"] #d-sb,:root[data-role="viewer"] #d-sv,:root[data-role="viewer"] #d-nb,:root[data-role="viewer"] #d-va,:root[data-role="viewer"] #d-vr,:root[data-role="viewer"] [data-fa],:root[data-role="viewer"] [data-du],:root[data-role="viewer"] [data-dr],:root[data-role="viewer"] #ov #sv,:root[data-role="viewer"] #ov #rm{display:none!important}
 </style>
+<script>document.documentElement.classList.add('pl-pending')</script>
 </head>
 <!-- MODULE INDEX (single file, scripts in order): 1 hero canvas fallback | 2 fleet + trucks + assignments + 3D previews | 3 shipments + details + vehicle + documents hooks | 4 data centre (import/export) | 5 dashboard | 6 documents | 7 hero 3D | 8 accessibility + error handling. Data: localStorage pl-ship, pl-theme; IndexedDB portline-trucks, portline-docs. -->
 <a class="skip" id="skip" href="#">Skip to main content</a>
@@ -923,13 +926,14 @@ window.PLToast=toast;
 addEventListener('error',function(e){if(e&&/ResizeObserver/.test(e.message||''))return;toast()});addEventListener('unhandledrejection',function(){toast()});
 // data adapter & auth boot
 function renderAuth(errMsg){var el=$('pl-auth');if(!el)return;el.innerHTML='<div class="pn" style="max-width:420px" role="dialog" aria-modal="true" aria-label="Sign in to Portline"><h3>Sign in to Portline</h3><p class="hint" style="margin:0 0 14px">Sign in with a demo account to connect to the PostgreSQL backend.</p>'+(errMsg?'<p role="alert" style="color:#f2762b;margin:0 0 10px">'+errMsg+'</p>':'')+'<form id="pl-lf"><label for="pl-em">Email</label><input id="pl-em" type="email" required value="ops@portline.demo"><label for="pl-pw">Password</label><input id="pl-pw" type="password" required value="OpsDemo!2026"><div class="row" style="margin-top:14px;justify-content:flex-start;gap:10px"><button class="add" type="submit">Sign in</button><button class="b2" type="button" data-demo="admin@portline.demo:AdminDemo!2026">Admin</button><button class="b2" type="button" data-demo="viewer@portline.demo:ViewerDemo!2026">Viewer</button></div></form></div>';el.hidden=false;
-var lf=$('pl-lf');if(lf)lf.onsubmit=async function(e){e.preventDefault();try{await PLData.login($('pl-em').value.trim(),$('pl-pw').value);el.hidden=true;el.innerHTML='';applyAuthUI();reloadModules()}catch(ex){renderAuth((ex&&ex.message)||'Sign in failed.')}};
+var cooldownTimer=null;function startLoginCooldown(seconds){clearInterval(cooldownTimer);var b=document.querySelector('#pl-lf button[type="submit"]'),left=Math.max(1,Math.ceil(seconds));if(!b)return;function tick(){b.disabled=left>0;b.textContent=left>0?'Sign in ('+left+'s)':'Sign in';left--}tick();cooldownTimer=setInterval(function(){tick();if(left<=0)clearInterval(cooldownTimer)},1000)}
+var lf=$('pl-lf');if(lf)lf.onsubmit=async function(e){e.preventDefault();try{await PLData.login($('pl-em').value.trim(),$('pl-pw').value);el.hidden=true;el.innerHTML='';applyAuthUI();reloadModules()}catch(ex){renderAuth((ex&&ex.message)||'Sign in failed.');if(ex&&ex.retryAfter)startLoginCooldown(ex.retryAfter)}};
 el.querySelectorAll('[data-demo]').forEach(function(b){b.onclick=function(){var p=b.dataset.demo.split(':');$('pl-em').value=p[0];$('pl-pw').value=p[1]}})}
-function applyAuthUI(){if(!window.PLData)return;var m=$('pl-mode'),ab=$('pl-auth-btn');if(PLData.isDemo()){if(m)m.hidden=false;if(ab)ab.hidden=true;document.documentElement.removeAttribute('data-role');return}
+function applyAuthUI(){document.documentElement.classList.remove('pl-pending');if(!window.PLData)return;var m=$('pl-mode'),ab=$('pl-auth-btn');if(PLData.isDemo()){if(m)m.hidden=false;if(ab)ab.hidden=true;document.documentElement.removeAttribute('data-role');return}
 if(m)m.hidden=true;var u=PLData.user();if(u){document.documentElement.setAttribute('data-role',u.role);if(ab){ab.hidden=false;ab.textContent='Sign out ('+u.role+')';ab.onclick=function(){PLData.logout();applyAuthUI();renderAuth()}}}}
 function reloadModules(){if(window.PL&&PL._reload)PL._reload();if(window.PLdocs&&PLdocs.init)PLdocs.init();if(window.PLs&&PLs._reload)PLs._reload();if(window.PLdash)PLdash();if(window.PLdc)PLdc()}
-window.PLBoot=function(){if(!window.PLData)return;PLData.init().then(function(r){applyAuthUI();if(r&&r.needsLogin){renderAuth()}else if(!PLData.isDemo()){reloadModules()}}).catch(function(){renderAuth('Could not reach the backend API.')})};
-if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}
+window.PLBoot=function(){if(!window.PLData)return;PLData.init().then(function(r){applyAuthUI();if(r&&r.needsLogin){renderAuth()}else if(!PLData.isDemo()){reloadModules()}}).catch(function(){renderAuth('Could not reach the backend API.');applyAuthUI()})};
+if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}else{document.documentElement.classList.remove('pl-pending')}
 })();</script>
 <script>
 (function(){

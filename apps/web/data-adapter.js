@@ -180,7 +180,9 @@
             var d = await res.json();
             if (d && d.message) msg = d.message;
           } catch (e) {}
-          throw new Error(msg);
+          var loginError = new Error(msg);
+          loginError.retryAfter = parseInt(res.headers.get("Retry-After") || "0", 10) || 0;
+          throw loginError;
         }
         var pair = await res.json();
         accessToken = pair.access_token;

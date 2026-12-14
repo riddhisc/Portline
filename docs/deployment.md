@@ -35,6 +35,13 @@ This guide documents deploying Portline on free or low-cost cloud hosting provid
 
 ---
 
+### After deploy checklist
+
+- Redeploy `portline-api` and `portline-web` with **Manual Deploy → Deploy latest commit**.
+- Open the live site and confirm it shows only “Connecting to Portline…” before the sign-in box appears.
+- Check the Render API logs for the client-IP warning and set `CLIENT_IP_HEADER` if needed.
+- Wait for the Fortline repository steps; do **not** set `HMAC_REQUIRE_V2` yet.
+
 ### Cold-Start Behavior & The Outbox Pattern
 
 Free-tier app containers (such as Render Web Services, Fly.io scale-to-zero machines, or similar container hosting platforms) may spin down after a period of inactivity depending on provider policies. When a new incoming webhook or user request arrives, a cold start delay can occur while the container boots. Always check current provider documentation for active tier quotas and execution limits.

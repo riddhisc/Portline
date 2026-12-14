@@ -10,7 +10,8 @@ It is **off unless `RATE_LIMIT_ENABLED=true`**. The Render blueprint (`render.ya
 | Rule | Where | Limit | Counted per |
 |---|---|---|---|
 | `login` | `POST /auth/login` | 10 per minute | visitor IP |
-| `login_account` | same | 5 per 5 minutes | email address tried |
+| `login_account` | same | 5 per 5 minutes | account and visitor IP, failed attempts only |
+| account safety cap | same | 30 per 15 minutes | account, failed attempts only |
 | `refresh` | `POST /auth/refresh` | 30 per minute | visitor IP |
 | `upload` | shipment documents, `POST /shipments/bulk` | 10 per minute | signed-in user |
 | `admin_action` | create or edit users, create or rotate API clients, outbox replay and dispatch | 10 per minute | signed-in user |
@@ -19,6 +20,13 @@ It is **off unless `RATE_LIMIT_ENABLED=true`**. The Render blueprint (`render.ya
 The Fortline server calls this API too (polling jobs, sending events). Its traffic counts under `api`
 and is far below 600 a minute. A blocked caller gets HTTP 429, a `Retry-After` header and the message
 "Too many requests. Please try again in N seconds."
+
+Login failures are checked before authentication but recorded only after a wrong password, unknown email,
+or inactive account. Successful logins never consume an account-failure slot. The normal account rule is
+keyed by normalized email and visitor IP, so five failures from one IP do not lock the account for other
+visitors. A separate 30-failure account-only cap over 15 minutes limits distributed guessing; if that
+large cap trips, even the real owner is blocked briefly. Login responses intentionally use the same 401
+and 429 messages whether or not the email is registered.
 
 ## Two layers
 
@@ -41,3 +49,10 @@ and is far below 600 a minute. A blocked caller gets HTTP 429, a `Retry-After` h
 Render sits behind Cloudflare, which sets `CF-Connecting-IP` to the real visitor address and overwrites any value the
 visitor sends. Portline reads that header (`CLIENT_IP_HEADER`) and deliberately ignores `X-Forwarded-For`, because
 Render appends to whatever the visitor put there.
+
+## How to verify the real client IP on Render
+
+After deploying, send one request to the API and check the Render logs. If the configured
+`CF-Connecting-IP` header is missing, Portline logs one warning per process saying that all visitors may
+share one limit. If Render uses a different edge header, set `CLIENT_IP_HEADER` to that header, redeploy,
+and send another request to confirm the warning is gone.

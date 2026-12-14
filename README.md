@@ -25,6 +25,7 @@ Portline is the foundational road-leg provider for **Fortline** (ocean, customs,
 - [UI design: colours, layout and usability](docs/UI_DESIGN.md)
 - [Fortline integration guide](docs/fortline-integration.md)
 - [Go-live guide (Render + Neon)](docs/GO_LIVE.md)
+- [Rate limiting](docs/rate-limiting.md)
 
 ## Architecture & System Boundary
 
