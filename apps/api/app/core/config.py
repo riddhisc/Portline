@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     jwt_refresh_days: int = 7
     cors_origins: str = "http://localhost:8080,http://localhost:3000,http://127.0.0.1:8080"
     storage_dir: str = "./storage/documents"
+    storage_backend: str = "local"
+    storage_s3_bucket: str = ""
+    storage_s3_region: str = ""
+    storage_s3_prefix: str = "portline-documents"
+    storage_s3_endpoint_url: str = ""
     log_level: str = "INFO"
 
     # Fortline webhook delivery (outbound events). The API key must equal the key configured in

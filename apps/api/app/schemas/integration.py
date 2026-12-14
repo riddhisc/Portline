@@ -4,6 +4,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.services.rules import validate_container_no
+
 
 class ContractVersionOut(BaseModel):
     schema_version: str = "1"
@@ -123,6 +125,16 @@ class JobCreate(BaseModel):
         except ValueError as exc:
             raise ValueError("eta must be a date (YYYY-MM-DD) or an ISO 8601 date-time") from exc
 
+    @field_validator("container_no")
+    @classmethod
+    def validate_container_number(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        clean = value.strip().upper()
+        if not validate_container_no(clean):
+            raise ValueError("container_no must be a valid ISO 6346 container number")
+        return clean
+
     @field_validator("hs", "cargo", "truck_type")
     @classmethod
     def limit_text_length(cls, value: str, info: Any) -> str:
@@ -175,6 +187,14 @@ class PickupRequestCreate(BaseModel):
     from_node: str
     to_address: str
     requested_by_system: str = "fortline"
+
+    @field_validator("container_no")
+    @classmethod
+    def validate_container_number(cls, value: str) -> str:
+        clean = value.strip().upper()
+        if not validate_container_no(clean):
+            raise ValueError("container_no must be a valid ISO 6346 container number")
+        return clean
 
 
 class PickupRequestOut(BaseModel):

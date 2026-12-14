@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="400" viewBox="0 0 500 100" role="img" aria-label="Portline Geometric Flow logo">
+<g transform="translate(0,0) scale(0.86)">
+  <path d="M 13 88 L 24 15 L 66 15 C 84 15 93 28 89 42 L 80 53 L 63 43 L 69 34 C 70 31 68 28 63 28 L 38 28 L 29 88 Z" fill="#FFFFFF"/>
+  <path d="M 38 51 L 69 34 C 74 33 79 36 80 42 L 80 53 L 48 69 Z" fill="#2563EB"/>
+</g>
+<text x="112" y="62" font-family="Inter, Arial, sans-serif" font-size="37" font-weight="700" letter-spacing="5" fill="#FFFFFF">PORTLINE</text>
+</svg>

@@ -37,7 +37,7 @@ def list_jobs(
     customer: str | None = None,
     updated_since: datetime | None = None,
     limit: int = Query(50, ge=1, le=500),
-    _auth: Any = Depends(require_api_scope("jobs:read")),
+    auth: Any = Depends(require_api_scope("jobs:read")),
     db: Session = Depends(get_db),
 ) -> list[JobOut]:
     items = job_svc.list_jobs(
@@ -67,35 +67,35 @@ async def create_job(
     raw_body = await request.body()
     actor = auth if isinstance(auth, User) else None
     return job_svc.check_and_store_idempotency(
-        idempotency_key, raw_body, lambda: job_svc.create_job(db, body, actor)
+        db, idempotency_key, raw_body, lambda: job_svc.create_job(db, body, actor)
     )
 
 
 @router.get("/jobs/{job_ref}", response_model=JobOut)
 def get_job(
     job_ref: str,
-    _auth: Any = Depends(require_api_scope("jobs:read")),
+    auth: Any = Depends(require_api_scope("jobs:read")),
     db: Session = Depends(get_db),
 ) -> JobOut:
-    return job_svc.get_job_by_ref(db, job_ref)
+    return job_svc.get_job_by_ref(db, job_ref, auth if isinstance(auth, User) else None)
 
 
 @router.get("/jobs/{job_ref}/legs", response_model=list[JobLegOut])
 def get_job_legs(
     job_ref: str,
-    _auth: Any = Depends(require_api_scope("jobs:read")),
+    auth: Any = Depends(require_api_scope("jobs:read")),
     db: Session = Depends(get_db),
 ) -> list[JobLegOut]:
-    return job_svc.get_job_legs(db, job_ref)
+    return job_svc.get_job_legs(db, job_ref, auth if isinstance(auth, User) else None)
 
 
 @router.get("/jobs/{job_ref}/events", response_model=list[TrackingEventOut])
 def get_job_events(
     job_ref: str,
-    _auth: Any = Depends(require_api_scope("jobs:read")),
+    auth: Any = Depends(require_api_scope("jobs:read")),
     db: Session = Depends(get_db),
 ) -> list[TrackingEventOut]:
-    return job_svc.get_job_events(db, job_ref)
+    return job_svc.get_job_events(db, job_ref, auth if isinstance(auth, User) else None)
 
 
 @router.post("/jobs/{job_ref}/assign-truck", response_model=JobOut)
@@ -110,7 +110,7 @@ async def assign_truck(
     raw_body = await request.body()
     actor = auth if isinstance(auth, User) else None
     return job_svc.check_and_store_idempotency(
-        idempotency_key,
+        db, idempotency_key,
         raw_body,
         lambda: job_svc.assign_truck_to_job(db, job_ref, body.truck_id, body.force, actor),
     )
@@ -130,7 +130,7 @@ async def post_job_event(
         body.idempotency_key = idempotency_key
     actor = auth if isinstance(auth, User) else None
     return job_svc.check_and_store_idempotency(
-        idempotency_key,
+        db, idempotency_key,
         raw_body,
         lambda: job_svc.record_tracking_event(db, job_ref, body, actor),
     )
@@ -157,7 +157,7 @@ async def create_pickup_request(
     raw_body = await request.body()
     actor = auth if isinstance(auth, User) else None
     return job_svc.check_and_store_idempotency(
-        idempotency_key,
+        db, idempotency_key,
         raw_body,
         lambda: job_svc.create_pickup_request(db, body, actor),
     )

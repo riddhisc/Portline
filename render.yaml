@@ -25,6 +25,18 @@ services:
         sync: false
       - key: RATE_LIMIT_ENABLED
         value: "true"
+      - key: STORAGE_BACKEND
+        value: "s3"
+      - key: STORAGE_S3_BUCKET
+        sync: false
+      - key: STORAGE_S3_REGION
+        sync: false
+      - key: STORAGE_S3_PREFIX
+        value: "portline-documents"
+      - key: STORAGE_S3_ENDPOINT_URL
+        sync: false
+      - key: SKIP_SEED
+        value: "true"
       - key: GATEKEEPER_URL
         sync: false
       - key: GATEKEEPER_API_KEY

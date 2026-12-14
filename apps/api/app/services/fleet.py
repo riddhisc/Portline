@@ -1,6 +1,8 @@
+import uuid
 from typing import Any
 
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import AppError
 from app.models.core import Driver, Maintenance, Shipment, Truck, User
@@ -39,11 +41,13 @@ def serialize_truck(truck: Truck) -> TruckOut:
         src=truck.src,
         thumb=truck.thumb,
         make=truck.make,
+        vehicleRegistration=truck.vehicle_registration,
         status=truck.status,
         region=truck.region,
         job=truck.job,
         sample=truck.sample,
         driver=DriverOut(
+            user_id=drv.user_id if drv else None,
             name=drv.name if drv else "",
             phone=drv.phone if drv else "",
             license=drv.license if drv else "",
@@ -89,6 +93,7 @@ def create_truck(db: Session, body: TruckCreate, actor: User | None) -> TruckOut
         src=body.src,
         thumb=body.thumb,
         make=body.make.strip(),
+        vehicle_registration=body.vehicleRegistration.strip().upper(),
         status=body.status,
         region=body.region,
         job=body.job.strip(),
@@ -113,7 +118,7 @@ def update_truck(
     truck = repo.get_by_any_id(truck_id)
     if not truck:
         raise AppError("not_found", "Truck not found.", 404)
-    before = {"status": truck.status, "region": truck.region, "job": truck.job}
+    before = {"status": truck.status, "region": truck.region, "job": truck.job, "vehicleRegistration": truck.vehicle_registration}
     ns = body.status if body.status is not None else truck.status
     nr = body.region if body.region is not None else truck.region
     if truck.assign and ns != "In use":
@@ -130,9 +135,11 @@ def update_truck(
         _append_truck_log(truck, msg)
     truck.status = ns
     truck.region = nr
+    if body.vehicleRegistration is not None:
+        truck.vehicle_registration = body.vehicleRegistration.strip().upper()
     if body.job is not None:
         truck.job = body.job.strip()
-    after = {"status": truck.status, "region": truck.region, "job": truck.job}
+    after = {"status": truck.status, "region": truck.region, "job": truck.job, "vehicleRegistration": truck.vehicle_registration}
     log_audit(db, actor, "truck.update", "truck", truck_public_id(truck), before, after)
     db.commit()
     db.refresh(truck)
@@ -172,6 +179,15 @@ def assign_truck(
     truck = t_repo.get_by_any_id(truck_id)
     if not truck:
         raise AppError("not_found", "Truck not found.", 404)
+    # Serialize assignment decisions for this shipment and truck on PostgreSQL. The JSON
+    # assignment marker cannot itself express a relational uniqueness constraint.
+    sh = db.scalar(select(Shipment).where(Shipment.id == sh.id).with_for_update()) or sh
+    truck = db.scalar(
+        select(Truck)
+        .where(Truck.id == truck.id)
+        .options(selectinload(Truck.driver), selectinload(Truck.maint_records))
+        .with_for_update()
+    ) or truck
     if sh.status == "Delivered":
         raise AppError("shipment_delivered", f"{ref} is already delivered.", 400)
     if truck.status == "Maintenance":
@@ -312,6 +328,7 @@ def save_driver(
     phone: str,
     license_no: str,
     actor: User | None,
+    user_id: uuid.UUID | None = None,
 ) -> TruckOut:
     repo = TruckRepository(db)
     truck = repo.get_by_any_id(truck_id)
@@ -328,6 +345,7 @@ def save_driver(
     drv.name = n
     drv.phone = p
     drv.license = lic
+    drv.user_id = user_id
     log_audit(
         db,
         actor,

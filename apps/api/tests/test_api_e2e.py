@@ -36,6 +36,11 @@ def test_health_and_auth_roles(client: tuple[TestClient, Session]) -> None:
         ).status_code
         == 403
     )
+    assert tc.post(
+        "/jobs",
+        headers=vh,
+        json={"customer_name": "Viewer write", "origin": "A", "destination": "B"},
+    ).status_code == 403
 
     # Admin can create user, ops cannot
     oh = _login(tc, "ops@portline.demo", "OpsDemo!2026")

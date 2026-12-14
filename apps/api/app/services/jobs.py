@@ -4,17 +4,20 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any, TypeVar
 
+from pydantic import BaseModel
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import AppError
 from app.models.core import (
+    CommandIdempotency,
     Customer,
     InboundEvent,
     PickupRequest,
     Shipment,
     ShipmentLeg,
     TrackingEvent,
+    Truck,
     User,
 )
 from app.repositories.core import TruckRepository
@@ -29,15 +32,20 @@ from app.schemas.integration import (
     TrackingEventOut,
 )
 from app.services.audit import log_audit
-from app.services.fleet import assign_truck, truck_public_id
+from app.services.fleet import assign_truck, release_shipment_truck, truck_public_id
 from app.services.outbox import enqueue_outbox_event
 from app.services.rules import PORTS, compute_delay, now_iso
 
 T = TypeVar("T")
-_IDEMPOTENCY_STORE: dict[str, tuple[str, Any]] = {}
+def require_assigned_driver(sh: Shipment, actor: User | None) -> None:
+    if actor and actor.role == "driver" and (
+        not sh.truck or not sh.truck.driver or sh.truck.driver.user_id != actor.id
+    ):
+        raise AppError("forbidden", "This job is not assigned to the authenticated driver.", 403)
 
 
 def check_and_store_idempotency(
+    db: Session,
     key: str | None,
     raw_body: bytes,
     result_generator: Callable[[], T],
@@ -46,15 +54,33 @@ def check_and_store_idempotency(
         return result_generator()
 
     body_hash = hashlib.sha256(raw_body).hexdigest()
-    if key in _IDEMPOTENCY_STORE:
-        stored_hash, stored_resp = _IDEMPOTENCY_STORE[key]
-        if stored_hash != body_hash:
+    record = db.scalar(select(CommandIdempotency).where(CommandIdempotency.key == key).with_for_update())
+    if record:
+        if record.request_hash != body_hash:
             raise AppError("idempotency_conflict", "Idempotency key reused with mismatched body.", 409)
-        return stored_resp  # type: ignore[no-any-return]
+        if record.status == "completed" and record.response is not None:
+            return record.response  # type: ignore[return-value]
+        raise AppError("idempotency_in_progress", "A request with this key is already in progress.", 409)
 
-    res = result_generator()
-    _IDEMPOTENCY_STORE[key] = (body_hash, res)
-    return res
+    record = CommandIdempotency(key=key, request_hash=body_hash, status="in_progress")
+    db.add(record)
+    try:
+        db.flush()
+    except Exception as exc:
+        db.rollback()
+        existing = db.scalar(select(CommandIdempotency).where(CommandIdempotency.key == key))
+        if existing and existing.request_hash == body_hash and existing.status == "completed":
+            return existing.response  # type: ignore[return-value]
+        raise AppError("idempotency_in_progress", "A request with this key is already in progress.", 409) from exc
+
+    result = result_generator()
+    if isinstance(result, BaseModel):
+        record.response = result.model_dump(mode="json")
+    else:
+        record.response = result if isinstance(result, dict) else {"value": result}
+    record.status = "completed"
+    db.commit()
+    return result
 
 
 def get_next_job_ref(db: Session) -> str:
@@ -91,7 +117,7 @@ def serialize_job(sh: Shipment) -> JobOut:
         region=sh.region,
         cargo=sh.cargo,
         hs=sh.hs,
-        container_no=getattr(sh, "container_no", None),
+        container_no=sh.container_no or None,
         truck_type=sh.truck_type,
         truck_id=t_id,
         truck_name=sh.truck_name,
@@ -131,36 +157,39 @@ def list_jobs(
     return [serialize_job(r) for r in rows]
 
 
-def get_job_by_ref(db: Session, job_ref: str) -> JobOut:
+def get_job_by_ref(db: Session, job_ref: str, actor: User | None = None) -> JobOut:
     sh = db.scalar(
         select(Shipment)
         .where((Shipment.job_ref == job_ref) | (Shipment.ref == job_ref))
-        .options(selectinload(Shipment.truck))
+        .options(selectinload(Shipment.truck).selectinload(Truck.driver))
     )
     if not sh:
         raise AppError("not_found", f"Job {job_ref} not found.", 404)
+    require_assigned_driver(sh, actor)
     return serialize_job(sh)
 
 
-def get_job_legs(db: Session, job_ref: str) -> list[JobLegOut]:
+def get_job_legs(db: Session, job_ref: str, actor: User | None = None) -> list[JobLegOut]:
     sh = db.scalar(
         select(Shipment)
         .where((Shipment.job_ref == job_ref) | (Shipment.ref == job_ref))
-        .options(selectinload(Shipment.legs))
+        .options(selectinload(Shipment.legs), selectinload(Shipment.truck).selectinload(Truck.driver))
     )
     if not sh:
         raise AppError("not_found", f"Job {job_ref} not found.", 404)
+    require_assigned_driver(sh, actor)
     return [JobLegOut.model_validate(leg) for leg in sh.legs]
 
 
-def get_job_events(db: Session, job_ref: str) -> list[TrackingEventOut]:
+def get_job_events(db: Session, job_ref: str, actor: User | None = None) -> list[TrackingEventOut]:
     sh = db.scalar(
         select(Shipment)
         .where((Shipment.job_ref == job_ref) | (Shipment.ref == job_ref))
-        .options(selectinload(Shipment.events))
+        .options(selectinload(Shipment.events), selectinload(Shipment.truck).selectinload(Truck.driver))
     )
     if not sh:
         raise AppError("not_found", f"Job {job_ref} not found.", 404)
+    require_assigned_driver(sh, actor)
     return [TrackingEventOut.model_validate(e) for e in sh.events]
 
 
@@ -189,6 +218,7 @@ def create_job(db: Session, body: JobCreate, actor: User | None = None) -> JobOu
         region=region,
         cargo=body.cargo.strip(),
         hs=body.hs.strip(),
+        container_no=body.container_no or "",
         truck_type=body.truck_type,
         eta=body.eta,
         actual="",
@@ -322,10 +352,11 @@ def record_tracking_event(
     sh = db.scalar(
         select(Shipment)
         .where((Shipment.job_ref == job_ref) | (Shipment.ref == job_ref))
-        .options(selectinload(Shipment.legs))
+        .options(selectinload(Shipment.legs), selectinload(Shipment.truck).selectinload(Truck.driver))
     )
     if not sh:
         raise AppError("not_found", f"Job {job_ref} not found.", 404)
+    require_assigned_driver(sh, actor)
 
     if body.idempotency_key:
         existing = db.scalar(
@@ -363,6 +394,7 @@ def record_tracking_event(
         sh.actual = occurred.date().isoformat()
         sh.delay = compute_delay("Delivered", sh.actual, sh.eta)
         sh.history = [{"t": now_iso(), "e": "Delivery completed"}] + list(sh.history or [])
+        release_shipment_truck(db, sh.ref, "delivery completed", actor, commit=False)
         enqueue_outbox_event(db, "delivery.completed", sh.job_ref, body.payload)
     elif body.type == "pod.uploaded":
         sh.history = [{"t": now_iso(), "e": "Proof of Delivery uploaded"}] + list(sh.history or [])

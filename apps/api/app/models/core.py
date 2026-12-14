@@ -43,6 +43,7 @@ class Truck(Base, TimestampMixin):
     src: Mapped[str | None] = mapped_column(Text, nullable=True)
     thumb: Mapped[str | None] = mapped_column(Text, nullable=True)
     make: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    vehicle_registration: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="Available")
     region: Mapped[str] = mapped_column(String(64), nullable=False, default="Mumbai / JNPT")
     job: Mapped[str] = mapped_column(String(255), nullable=False, default="")
@@ -68,6 +69,9 @@ class Driver(Base, TimestampMixin):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
     truck_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("trucks.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), unique=True, nullable=True
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     phone: Mapped[str] = mapped_column(String(64), nullable=False, default="")
@@ -120,6 +124,10 @@ class Shipment(Base, TimestampMixin):
     region: Mapped[str | None] = mapped_column(String(64), nullable=True)
     cargo: Mapped[str] = mapped_column(String(255), nullable=False, default="General cargo")
     hs: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    container_no: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    gstin: Mapped[str] = mapped_column(String(15), nullable=False, default="")
+    eway_bill_no: Mapped[str] = mapped_column(String(12), nullable=False, default="")
+    eway_generated_at: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     weight: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     pkgs: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     truck_type: Mapped[str] = mapped_column(String(64), nullable=False, default="Container truck")
@@ -243,6 +251,16 @@ class OutboxEvent(Base):
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CommandIdempotency(Base, TimestampMixin):
+    __tablename__ = "command_idempotency"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    request_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="in_progress")
+    response: Mapped[dict[str, Any] | None] = mapped_column(JSONType, nullable=True)
 
 
 class InboundEvent(Base):

@@ -157,14 +157,26 @@ def require_api_scope(required_scope: str) -> Callable[..., Any]:
         auth_header = request.headers.get("Authorization")
         if auth_header and auth_header.startswith("Bearer "):
             token = auth_header[7:].strip()
+            user: User | None = None
             try:
                 payload = decode_token(token)
                 if payload.get("type") == "access":
                     user = db.get(User, uuid.UUID(str(payload["sub"])))
-                    if user and user.active:
-                        return user
             except Exception:
-                pass
+                user = None
+            if user and user.active:
+                allowed_roles = {
+                    "jobs:read": {"admin", "ops", "driver", "viewer"},
+                    "jobs:write": {"admin", "ops"},
+                    "events:write": {"admin", "ops", "driver"},
+                }.get(required_scope, set())
+                if user.role not in allowed_roles:
+                    raise AppError(
+                        "forbidden_scope",
+                        f"Your role cannot use scope: {required_scope}",
+                        403,
+                    )
+                return user
 
         # Otherwise system API key auth
         client = await authenticate_api_client(

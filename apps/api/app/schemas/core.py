@@ -2,7 +2,14 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from app.services.rules import (
+    validate_container_no,
+    validate_eway_bill_no,
+    validate_gstin,
+    validate_vehicle_reg,
+)
 
 Role = Literal["admin", "ops", "driver", "viewer"]
 
@@ -55,6 +62,7 @@ class NoteEntry(BaseModel):
 
 
 class DriverOut(BaseModel):
+    user_id: UUID | None = None
     name: str = ""
     phone: str = ""
     license: str = ""
@@ -90,6 +98,7 @@ class TruckOut(BaseModel):
     src: str | None = None
     thumb: str | None = None
     make: str = ""
+    vehicleRegistration: str = ""
     status: str = "Available"
     region: str = "Mumbai / JNPT"
     job: str = ""
@@ -108,15 +117,35 @@ class TruckCreate(BaseModel):
     src: str | None = None
     thumb: str | None = None
     make: str = ""
+    vehicleRegistration: str = ""
     status: str = "Available"
     region: str = "Mumbai / JNPT"
     job: str = ""
+
+    @field_validator("vehicleRegistration")
+    @classmethod
+    def validate_registration(cls, value: str) -> str:
+        clean = value.strip().upper()
+        if clean and not validate_vehicle_reg(clean):
+            raise ValueError("vehicleRegistration must be a valid Indian registration number")
+        return clean
 
 
 class TruckUpdate(BaseModel):
     status: str | None = None
     region: str | None = None
     job: str | None = None
+    vehicleRegistration: str | None = None
+
+    @field_validator("vehicleRegistration")
+    @classmethod
+    def validate_registration(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return value
+        clean = value.strip().upper()
+        if not validate_vehicle_reg(clean):
+            raise ValueError("vehicleRegistration must be a valid Indian registration number")
+        return clean
 
 
 class ShipmentOut(BaseModel):
@@ -133,6 +162,10 @@ class ShipmentOut(BaseModel):
     region: str | None = None
     cargo: str = "General cargo"
     hs: str = ""
+    containerNo: str = ""
+    gstin: str = ""
+    ewayBillNo: str = ""
+    ewayGeneratedAt: str = ""
     weight: str = ""
     pkgs: str = ""
     truckType: str = "Container truck"
@@ -161,6 +194,10 @@ class ShipmentCreate(BaseModel):
     region: str | None = None
     cargo: str = "General cargo"
     hs: str = ""
+    containerNo: str = ""
+    gstin: str = ""
+    ewayBillNo: str = ""
+    ewayGeneratedAt: str = ""
     weight: str = ""
     pkgs: str = ""
     truckType: str = "Container truck"
@@ -171,6 +208,30 @@ class ShipmentCreate(BaseModel):
     flags: list[str] = Field(default_factory=list)
     notes: list[NoteEntry] = Field(default_factory=list)
     history: list[HistoryEntry] = Field(default_factory=list)
+
+    @field_validator("containerNo")
+    @classmethod
+    def validate_container_number(cls, value: str) -> str:
+        clean = value.strip().upper()
+        if clean and not validate_container_no(clean):
+            raise ValueError("containerNo must be a valid ISO 6346 container number")
+        return clean
+
+    @field_validator("gstin")
+    @classmethod
+    def validate_gstin_value(cls, value: str) -> str:
+        clean = value.strip().upper()
+        if clean and not validate_gstin(clean):
+            raise ValueError("gstin must be a valid GSTIN format and checksum")
+        return clean
+
+    @field_validator("ewayBillNo")
+    @classmethod
+    def validate_eway_value(cls, value: str) -> str:
+        clean = value.replace(" ", "").replace("-", "")
+        if clean and not validate_eway_bill_no(clean):
+            raise ValueError("ewayBillNo must be a 12-digit E-Way Bill number")
+        return clean
 
 
 class ShipmentUpdate(BaseModel):
@@ -183,11 +244,45 @@ class ShipmentUpdate(BaseModel):
     port: str | None = None
     cargo: str | None = None
     hs: str | None = None
+    containerNo: str | None = None
+    gstin: str | None = None
+    ewayBillNo: str | None = None
+    ewayGeneratedAt: str | None = None
     weight: str | None = None
     pkgs: str | None = None
     truckType: str | None = None
     eta: str | None = None
     actual: str | None = None
+
+    @field_validator("containerNo")
+    @classmethod
+    def validate_container_number(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return value
+        clean = value.strip().upper()
+        if not validate_container_no(clean):
+            raise ValueError("containerNo must be a valid ISO 6346 container number")
+        return clean
+
+    @field_validator("gstin")
+    @classmethod
+    def validate_gstin_value(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return value
+        clean = value.strip().upper()
+        if not validate_gstin(clean):
+            raise ValueError("gstin must be a valid GSTIN format and checksum")
+        return clean
+
+    @field_validator("ewayBillNo")
+    @classmethod
+    def validate_eway_value(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return value
+        clean = value.replace(" ", "").replace("-", "")
+        if not validate_eway_bill_no(clean):
+            raise ValueError("ewayBillNo must be a 12-digit E-Way Bill number")
+        return clean
 
 
 class StatusUpdateRequest(BaseModel):

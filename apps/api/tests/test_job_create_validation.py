@@ -78,6 +78,21 @@ def test_values_at_the_limit_are_accepted(client: tuple[TestClient, Session]) ->
     assert res.status_code == 201, res.text
 
 
+@pytest.mark.parametrize("container_no", ["CSQU3054384", "NOT-A-CONTAINER"])
+def test_invalid_container_number_is_rejected(client: tuple[TestClient, Session], container_no: str) -> None:
+    tc, _db = client
+    res = tc.post("/api/jobs", json=_body(container_no=container_no), headers=_token(tc))
+    assert res.status_code == 422, res.text
+    assert "container_no" in res.text
+
+
+def test_valid_container_number_is_normalized(client: tuple[TestClient, Session]) -> None:
+    tc, _db = client
+    res = tc.post("/api/jobs", json=_body(container_no="csqu3054383"), headers=_token(tc))
+    assert res.status_code == 201, res.text
+    assert res.json()["container_no"] == "CSQU3054383"
+
+
 def test_database_value_errors_are_422_not_500() -> None:
     import asyncio
 

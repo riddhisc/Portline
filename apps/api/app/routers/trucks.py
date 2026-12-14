@@ -84,7 +84,7 @@ def save_driver(
     user: User = Depends(require_role("admin", "ops")),
     db: Session = Depends(get_db),
 ) -> TruckOut:
-    return fleet_svc.save_driver(db, truck_id, body.name, body.phone, body.license, user)
+    return fleet_svc.save_driver(db, truck_id, body.name, body.phone, body.license, user, body.user_id)
 
 
 @router.post("/{truck_id}/maintenance", response_model=TruckOut, status_code=201)

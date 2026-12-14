@@ -12,6 +12,8 @@ RUN touch /var/run/nginx.pid && \
 
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY apps/web/index.html /usr/share/nginx/html/index.html
+COPY apps/web/manifest.webmanifest /usr/share/nginx/html/manifest.webmanifest
+COPY apps/web/assets /usr/share/nginx/html/assets
 COPY apps/web/data-adapter.js /usr/share/nginx/html/data-adapter.js
 COPY apps/web/voice-core.js /usr/share/nginx/html/voice-core.js
 COPY apps/web/config.docker.js /usr/share/nginx/html/config.js

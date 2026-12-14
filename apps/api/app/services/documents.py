@@ -4,7 +4,7 @@ import uuid
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.models.core import Document, User
+from app.models.core import Document, Shipment, User
 from app.repositories.core import DocumentRepository, ShipmentRepository
 from app.schemas.core import ActionMessage, DocumentOut
 from app.services.audit import log_audit
@@ -20,6 +20,14 @@ from app.services.rules import (
 from app.services.storage import StorageBackend
 
 
+def _require_document_access(sh: Shipment, actor: User | None, *, write: bool = False) -> None:
+    if actor and actor.role == "driver":
+        if write and not sh.truck:
+            raise AppError("forbidden", "This shipment is not assigned to the authenticated driver.", 403)
+        if not sh.truck or not sh.truck.driver or sh.truck.driver.user_id != actor.id:
+            raise AppError("forbidden", "This shipment is not assigned to the authenticated driver.", 403)
+
+
 def serialize_document(doc: Document) -> DocumentOut:
     return DocumentOut(
         id=str(doc.id),
@@ -33,10 +41,11 @@ def serialize_document(doc: Document) -> DocumentOut:
     )
 
 
-def list_documents(db: Session, ref: str) -> list[DocumentOut]:
+def list_documents(db: Session, ref: str, actor: User | None = None) -> list[DocumentOut]:
     sh = ShipmentRepository(db).get_by_ref(ref)
     if not sh:
         raise AppError("not_found", f"Shipment {ref} not found.", 404)
+    _require_document_access(sh, actor)
     return [serialize_document(d) for d in DocumentRepository(db).list_by_ref(ref)]
 
 
@@ -49,9 +58,12 @@ def upload_document(
     content: bytes,
     actor: User | None,
 ) -> DocumentOut:
+    if actor and actor.role not in {"admin", "ops", "driver"}:
+        raise AppError("forbidden", "Insufficient permissions to upload documents.", 403)
     sh = ShipmentRepository(db).get_by_ref(ref)
     if not sh:
         raise AppError("not_found", f"Shipment {ref} not found.", 404)
+    _require_document_access(sh, actor, write=True)
     if kind not in DOC_KINDS:
         raise AppError("invalid_doc_kind", "Choose a document type.", 422)
 
@@ -122,17 +134,26 @@ def upload_document(
         None,
         {"ref": ref, "kind": kind, "name": clean_name, "sha256": digest},
     )
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        # Best-effort compensation keeps an object that has no database record from accumulating.
+        storage.delete(storage_path)
+        raise
     db.refresh(doc)
     return serialize_document(doc)
 
 
 def get_document_download(
-    db: Session, storage: StorageBackend, doc_id: str
+    db: Session, storage: StorageBackend, doc_id: str, actor: User | None = None
 ) -> tuple[Document, bytes]:
     doc = DocumentRepository(db).get_by_id(doc_id)
     if not doc:
         raise AppError("not_found", "Document not found.", 404)
+    sh = ShipmentRepository(db).get_by_ref(doc.ref)
+    if sh:
+        _require_document_access(sh, actor)
     return doc, storage.read(doc.storage_path)
 
 
