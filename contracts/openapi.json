@@ -5212,6 +5212,18 @@
       },
       "DriverOut": {
         "properties": {
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
           "name": {
             "type": "string",
             "title": "Name",
@@ -6028,6 +6040,26 @@
             "title": "Hs",
             "default": ""
           },
+          "containerNo": {
+            "type": "string",
+            "title": "Containerno",
+            "default": ""
+          },
+          "gstin": {
+            "type": "string",
+            "title": "Gstin",
+            "default": ""
+          },
+          "ewayBillNo": {
+            "type": "string",
+            "title": "Ewaybillno",
+            "default": ""
+          },
+          "ewayGeneratedAt": {
+            "type": "string",
+            "title": "Ewaygeneratedat",
+            "default": ""
+          },
           "weight": {
             "type": "string",
             "title": "Weight",
@@ -6202,6 +6234,26 @@
           "hs": {
             "type": "string",
             "title": "Hs",
+            "default": ""
+          },
+          "containerNo": {
+            "type": "string",
+            "title": "Containerno",
+            "default": ""
+          },
+          "gstin": {
+            "type": "string",
+            "title": "Gstin",
+            "default": ""
+          },
+          "ewayBillNo": {
+            "type": "string",
+            "title": "Ewaybillno",
+            "default": ""
+          },
+          "ewayGeneratedAt": {
+            "type": "string",
+            "title": "Ewaygeneratedat",
             "default": ""
           },
           "weight": {
@@ -6392,6 +6444,50 @@
               }
             ],
             "title": "Hs"
+          },
+          "containerNo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Containerno"
+          },
+          "gstin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gstin"
+          },
+          "ewayBillNo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ewaybillno"
+          },
+          "ewayGeneratedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ewaygeneratedat"
           },
           "weight": {
             "anyOf": [
@@ -6712,6 +6808,11 @@
             "title": "Make",
             "default": ""
           },
+          "vehicleRegistration": {
+            "type": "string",
+            "title": "Vehicleregistration",
+            "default": ""
+          },
           "status": {
             "type": "string",
             "title": "Status",
@@ -6784,6 +6885,11 @@
           "make": {
             "type": "string",
             "title": "Make",
+            "default": ""
+          },
+          "vehicleRegistration": {
+            "type": "string",
+            "title": "Vehicleregistration",
             "default": ""
           },
           "status": {
@@ -6878,6 +6984,17 @@
               }
             ],
             "title": "Job"
+          },
+          "vehicleRegistration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicleregistration"
           }
         },
         "type": "object",
