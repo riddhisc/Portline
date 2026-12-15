@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PORTLINE — Road Logistics &amp; Fleet Execution</title>
-<meta name="description" content="PORTLINE — Road Logistics & Fleet Execution for fleet, dispatch, compliance and shipment visibility.">
-<meta name="theme-color" content="#0B2341">
+<title>Portline — Road Logistics &amp; Fleet Execution</title>
+<meta name="description" content="Portline — Road Logistics & Fleet Execution for fleet, dispatch, compliance and shipment visibility.">
+<meta name="theme-color" content="#08100f">
 <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" sizes="16x16" href="assets/brand/favicon-16.png" type="image/png">
 <link rel="icon" sizes="32x32" href="assets/brand/favicon-32.png" type="image/png">
 <link rel="apple-touch-icon" sizes="192x192" href="assets/brand/portline-icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try{var _t=localStorage.getItem('pl-theme')}catch(e){}if(!_t)_t='light';document.documentElement.setAttribute('data-theme',_t)</script>
+<script>try{var _t=localStorage.getItem('pl-theme')}catch(e){}if(!_t)_t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',_t)</script>
 <style>
 :root{--teal:#1f4f4d;--deep:#143836;--black:#0a1413;--mint:#5de68f;--grey:#d5d8dc;--paper:#eef0f4;--orange:#f26a1b;
 --bg:var(--paper);--ink:#143836;--muted:#4f6664;--line:#b9c6c4;--card:#fff;
@@ -236,72 +236,19 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 .demo-pill{font-size:11px;padding:4px 9px;border-radius:99px;background:rgba(93,230,143,.14);color:var(--accent);border:1px solid rgba(93,230,143,.3);white-space:nowrap}
 :root[data-role="viewer"] .add,:root[data-role="viewer"] #shm,:root[data-role="viewer"] #shr,:root[data-role="viewer"] #dd-demo,:root[data-role="viewer"] #d-sb,:root[data-role="viewer"] #d-sv,:root[data-role="viewer"] #d-nb,:root[data-role="viewer"] #d-va,:root[data-role="viewer"] #d-vr,:root[data-role="viewer"] [data-fa],:root[data-role="viewer"] [data-du],:root[data-role="viewer"] [data-dr],:root[data-role="viewer"] #ov #sv,:root[data-role="viewer"] #ov #rm{display:none!important}
 </style>
-<style id="portline-brand-system">
-:root:root:root{--navy:#0B2341;--blue:#2563EB;--sky:#93C5FD;--workspace:#F1F5F9;--white:#FFFFFF;--ink:#0F172A;--slate:#64748B;--bg:var(--workspace);--card:var(--white);--line:#D8E0EA;--muted:var(--slate);--accent:var(--blue);--deep:var(--navy);--teal:var(--navy);--mint:var(--blue);--paper:var(--workspace);--black:#071A32;color-scheme:light}
-:root:root:root[data-theme="dark"]{--bg:#0B2341;--card:#102E52;--ink:#F8FAFC;--muted:#C1D0E0;--line:rgba(255,255,255,.16);--workspace:#0B2341;color-scheme:dark}
-html,body{background:var(--bg);color:var(--ink)}
-body{padding-left:256px;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-.tabs{position:fixed;inset:0 auto 0 0;width:256px;height:100vh;min-height:100vh;padding:28px 18px 20px;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:34px;background:var(--navy);border:0;color:#fff;box-shadow:8px 0 24px rgba(11,35,65,.08);overflow-y:auto}
-.tabs .brand-lockup{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:4px 10px 22px;border-bottom:1px solid rgba(255,255,255,.16);font:600 10px/1.3 Inter,sans-serif;letter-spacing:.12em;color:#BFDBFE}
-.tabs .brand-lockup img{display:block;width:174px;height:auto}
-.tabs .brand-lockup span{display:block}
-.tabs .nav-menu,.tabs .nav-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px}
-.tabs .nav-menu{flex:1}
-.tabs a,.tabs #t2{position:relative;display:flex;align-items:center;width:100%;min-height:42px;padding:10px 14px;border:0;border-radius:8px;background:transparent;color:#D9E7F6;text-decoration:none;font:500 14px/1.2 Inter,system-ui,sans-serif;text-align:left}
-.tabs a:hover,.tabs #t2:hover{background:rgba(147,197,253,.12);color:#fff}
-.tabs a.on,.tabs #t2.on{background:rgba(37,99,235,.22);color:#fff}
-.tabs a.on::before,.tabs #t2.on::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--sky)}
-.tabs #t2{justify-content:space-between;cursor:pointer}
-.tabs .dd{display:block;width:100%;position:relative}
-.tabs .ddm{left:calc(100% + 10px);right:auto;top:0;min-width:196px;padding:0;background:transparent}
-.tabs .ddm a{background:var(--navy);border:1px solid rgba(147,197,253,.32);box-shadow:0 12px 28px rgba(3,15,30,.28)}
-.tabs .nav-actions{gap:8px;padding-top:16px;border-top:1px solid rgba(255,255,255,.16)}
-.tabs .thb{margin:0;padding:9px 12px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:transparent;color:#D9E7F6;font:500 12px Inter,sans-serif;text-align:left;cursor:pointer}
-.tabs .thb:hover{border-color:var(--sky);color:#fff}
-.tabs .demo-pill{align-self:flex-start;color:#BFDBFE;background:rgba(147,197,253,.12);border-color:rgba(147,197,253,.35)}
-.hero{min-height:min(100svh,760px);background:var(--navy);border-radius:0;display:grid;place-items:center}
-.hero::after{background:radial-gradient(ellipse at 70% 45%,rgba(37,99,235,.24),transparent 50%),linear-gradient(135deg,rgba(11,35,65,.1),rgba(7,26,50,.72))}
-.hero .bar{position:absolute;top:18px;left:28px;right:28px;margin:0;border:1px solid rgba(147,197,253,.28);border-radius:10px;background:rgba(11,35,65,.74);color:#BFDBFE;backdrop-filter:blur(12px)}
-.hero .bar b{color:#fff}
-.logobox{position:relative;left:auto;top:auto;transform:none;width:min(760px,88%);padding:52px 34px 48px;border:1px solid rgba(147,197,253,.25);border-radius:18px;background:rgba(11,35,65,.72);box-shadow:0 24px 60px rgba(3,15,30,.2);outline:0;backdrop-filter:blur(14px)}
-.hero-logo{display:block;width:min(420px,86%);height:auto;margin:0 auto}
-.sub{color:#D9E7F6;font-size:17px;line-height:1.6}
-.btn,.add{background:var(--blue);color:#fff;border:0;border-radius:8px;box-shadow:0 4px 10px rgba(37,99,235,.18)}
-.btn:hover,.add:hover{background:#1D4ED8}
-.ghost{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.35)!important}
-main.wrap{max-width:1320px;padding:0 38px}
-section{padding:76px 0 0}h2{color:var(--navy);font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.03em}.lead{color:var(--slate)}
-.eyebrow{color:var(--blue);font-weight:600;letter-spacing:.12em;text-transform:uppercase}.eyebrow::before{background:var(--blue)}
-.card,.box2,.kpi,.flow,.tc{background:var(--white);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px rgba(15,23,42,.04)}
-.card .n{background:rgba(37,99,235,.1);color:var(--blue);border-radius:5px}.card h3,.flow h3,.box2 h3{color:var(--navy);font-family:Inter,system-ui,sans-serif;font-weight:600}.card p,.flow p{color:var(--slate)}
-.flow{overflow:hidden}.flow div{border-color:var(--line)}.flow div::after{background:var(--blue)}
-.kpi{padding:18px}.kpi b{color:var(--navy);font-family:Inter,system-ui,sans-serif;font-weight:700}.kpi span,.hint{color:var(--slate)}
-.chip,.fc{border-color:var(--line);background:var(--white);color:var(--slate);border-radius:7px}.chip.on,.fc.on{background:rgba(37,99,235,.1);border-color:var(--blue);color:var(--blue)}
-.tc:hover{border-color:var(--blue);transform:translateY(-2px)}
-.tc .im{background:linear-gradient(135deg,#E6F0FF,#F8FAFC)}
-.badge{background:rgba(37,99,235,.1);color:var(--blue);border-radius:5px}
-.two{gap:18px}.box2{padding:20px}.tr2,.sr,.mv,.dm,.dt th,.dt td{border-color:var(--line)}
-.pill.ok{background:#DCFCE7;color:#15803D}.pill.bad{background:#FEE2E2;color:#B91C1C}.pill{font-weight:600}
-.pn{background:var(--white);color:var(--ink);border:1px solid var(--line);box-shadow:0 20px 60px rgba(15,23,42,.18)}.pn h3{color:var(--navy)}.pn label{color:var(--slate)}.pn select,.pn input,.pn textarea{background:var(--white);border:1px solid var(--line);color:var(--ink);border-radius:7px}.b2{background:#E8EEF6;color:var(--navy);border-radius:7px}.b2:hover{background:#D8E5F4}
-.ov{background:rgba(11,35,65,.48);backdrop-filter:blur(4px)}#pl-auth:not([hidden]){background:var(--workspace)}
-.dt th{background:var(--white);color:var(--slate)}.scr{border-radius:8px}.empty{border-color:var(--line);color:var(--slate)}
-.cta{background:var(--navy);border-radius:14px}.cta .lead{color:#D9E7F6}
-footer{color:var(--slate);border-color:var(--line)}
-html.pl-pending body::before{background:var(--workspace);color:var(--slate)}
-:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
-@media(max-width:900px){body{padding-left:0}.tabs{position:sticky;inset:auto;width:100%;height:auto;min-height:0;padding:14px 18px;gap:12px;overflow:visible}.tabs .brand-lockup{flex-direction:row;align-items:center;padding:0 0 12px}.tabs .brand-lockup img{width:148px}.tabs .brand-lockup span{font-size:9px}.tabs .nav-menu{flex-direction:row;overflow-x:auto;gap:3px;flex:none}.tabs .nav-menu a,.tabs #t2{width:auto;white-space:nowrap;min-height:36px;padding:8px 11px}.tabs .nav-actions{position:absolute;right:18px;top:13px;flex-direction:row;border:0;padding:0;gap:5px}.tabs .nav-actions .thb{font-size:11px;padding:7px 9px}.tabs .ddm{left:0;top:42px;min-width:190px}.tabs .ddm a{width:190px}.hero .bar{left:18px;right:18px}.hero{min-height:680px}main.wrap{padding:0 22px}}
-@media(max-width:560px){.tabs .brand-lockup span,.tabs .nav-actions #pl-tour-btn,.tabs .nav-actions #th{display:none}.tabs .nav-actions{top:16px}.hero .bar div:nth-child(2){display:none}.logobox{width:calc(100% - 32px);padding:40px 18px}.hero-logo{width:92%}section{padding-top:56px}h2{font-size:30px}}
-</style>
 <script>if(document.documentElement.classList)document.documentElement.classList.add('pl-pending')</script>
 </head>
 <!-- MODULE INDEX (single file, scripts in order): 1 hero canvas fallback | 2 fleet + trucks + assignments + 3D previews | 3 shipments + details + vehicle + documents hooks | 4 data centre (import/export) | 5 dashboard | 6 documents | 7 hero 3D | 8 accessibility + error handling. Data: localStorage pl-ship, pl-theme; IndexedDB portline-trucks, portline-docs. -->
 <a class="skip" id="skip" href="#">Skip to main content</a>
-<nav class="tabs" aria-label="Main"><b class="brand-lockup"><img src="assets/brand/portline-logo-dark.svg" alt="PORTLINE"><span>ROAD LOGISTICS &amp; FLEET EXECUTION</span></b><div class="nav-menu"><a href="#home" id="t1">Home</a><a href="#dashboard" id="t5">Dashboard</a><a href="#impact" id="t6">Impact</a><a href="#shipments" id="t3">Shipments</a><a href="#data" id="t4">Data centre</a><div class="dd"><button id="t2" type="button">Operations <span aria-hidden="true">⌄</span></button><div class="ddm"><a href="#fleet" id="t2a">Fleet and vehicles</a><a href="#driver" id="t2b">Driver mode</a><a href="#outbox" id="t2c">Outbox manager</a></div></div><a href="#guide" id="t7">Field Guide</a></div><div class="nav-actions"><span class="demo-pill" id="pl-mode" hidden>Demo mode</span><button class="thb" id="pl-tour-btn" type="button">Guided tour</button><button class="thb" id="pl-demo-btn" type="button" hidden>Load demo scenario</button><button class="thb" id="pl-auth-btn" type="button" hidden>Sign out</button><button class="thb" id="th" type="button">Dark mode</button></div></nav>
+<nav class="tabs" aria-label="Main"><b><i></i>Portline</b><div><a href="#home" id="t1">Home</a><a href="#dashboard" id="t5">Dashboard</a><a href="#impact" id="t6">Impact</a><a href="#shipments" id="t3">Shipments</a><a href="#data" id="t4">Data centre</a><div class="dd"><button id="t2" type="button">Operations ▾</button><div class="ddm"><a href="#fleet" id="t2a">Fleet and vehicles</a><a href="#driver" id="t2b">Driver mode</a><a href="#outbox" id="t2c">Outbox manager</a></div></div><a href="#guide" id="t7">Field Guide</a><span class="demo-pill" id="pl-mode" hidden>Demo mode</span><button class="thb" id="pl-tour-btn" type="button">Guided tour</button><button class="thb" id="pl-demo-btn" type="button" hidden>Load demo scenario</button><button class="thb" id="pl-auth-btn" type="button" hidden>Sign out</button><button class="thb" id="th" type="button">Light mode</button></div></nav>
 <header class="hero" id="hh">
   <canvas id="grid"></canvas>
-  <div class="bar mono"><div>Product<b>PORTLINE</b></div><div>Road logistics<b>Fleet execution workspace</b></div><div>Operating view<b>Live operations</b></div></div>
+  <div class="bar mono"><div>Product<b>Portline</b></div><div>Road logistics<b>Fleet execution workspace</b></div><div>Operating view<b>Live operations</b></div></div>
   <div class="logobox">
-    <div class="lockup"><img class="hero-logo" src="assets/brand/portline-logo-dark.svg" alt="PORTLINE"></div><p class="sub">Road logistics and fleet execution, from dispatch to delivery.</p><div class="hb"><a class="btn p" href="#dashboard">Open operations</a><a class="btn ghost" href="#about">Explore the platform</a></div>
+    <div class="lockup">
+      <svg class="mark" viewBox="0 0 60 60" aria-hidden="true"><path fill="#5de68f" d="M4 56V30q0-10 10-10h8v14H18v22zM26 56V38q0-10 10-10h20V14H34q-8 0-8 8z" opacity=".0"/><path fill="#5de68f" d="M0 56V32Q0 20 12 20h20v13H17v23zM22 56V40q0-8 8-8h30V8H26q-9 0-9 9v3H4v-4Q4 0 22 0h38v45H35v11z"/></svg>
+      <div class="word">Portline</div>
+    </div><p class="sub">Road logistics and fleet execution, from dispatch to delivery.</p><div class="hb"><a class="btn p" href="#dashboard" style="background:var(--mint);color:#0a1817">Open operations</a><a class="btn ghost" href="#about">Explore the platform</a></div>
   </div>
   <div class="tagbox"><span id="tw"></span><span class="cur"></span></div>
 </header>
@@ -401,7 +348,7 @@ html.pl-pending body::before{background:var(--workspace);color:var(--slate)}
 <div class="ov" id="ov" hidden></div>
 <div class="ov" id="sdp" hidden></div>
 <div class="ov" id="pl-auth" hidden></div>
-<footer class="mono">© 2026 PORTLINE · Road Logistics &amp; Fleet Execution · Synthetic demo data</footer>
+<footer class="mono">© 2026 Portline · Road Logistics &amp; Fleet Execution · Synthetic demo data</footer>
 
 <script>
 (function(){
@@ -442,7 +389,7 @@ cx.fillStyle=lt?'rgba(18,147,90,.5)':'rgba(93,230,143,.7)';for(var i=3;i<W/S;i+=
 trucks.forEach(function(t){truck(t);if(!reduce){t.x+=t.v;if(t.v>0&&t.x>W+220)t.x=-220;if(t.v<0&&t.x<-220)t.x=W+220}});
 requestAnimationFrame(draw)}
 addEventListener('resize',size);size();draw();
-var txt='Every import and export, tracked from order to delivery.',el=document.getElementById('tw'),i=0,del=false;
+var txt='Every road leg, tracked from dispatch to delivery.',el=document.getElementById('tw'),i=0,del=false;
 function tick(){if(reduce){el.textContent=txt;return}
 el.textContent=txt.slice(0,i);if(!del){i++;if(i>txt.length){del=true;return setTimeout(tick,2600)}}else{i-=2;if(i<=0){i=0;del=false}}
 setTimeout(tick,del?25:70)}
