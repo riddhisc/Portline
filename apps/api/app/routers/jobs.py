@@ -37,9 +37,12 @@ def list_jobs(
     customer: str | None = None,
     updated_since: datetime | None = None,
     limit: int = Query(50, ge=1, le=500),
+    sort: str | None = Query(None, pattern="^updated_asc$", description="updated_asc enables keyset pagination"),
+    cursor: str | None = Query(None, max_length=512),
     auth: Any = Depends(require_api_scope("jobs:read")),
     db: Session = Depends(get_db),
 ) -> list[JobOut]:
+    next_cursor: list[str] = []
     items = job_svc.list_jobs(
         db,
         status=status,
@@ -47,7 +50,15 @@ def list_jobs(
         customer=customer,
         updated_since=updated_since,
         limit=limit,
+        sort=sort,
+        cursor=cursor,
+        next_cursor_out=next_cursor,
     )
+    if sort == "updated_asc":
+        response.headers["X-Pagination"] = "keyset"  # lets clients tell a complete last page from a capped list
+    if next_cursor:
+        # Body stays a plain list (existing contract); the cursor travels in a header.
+        response.headers["X-Next-Cursor"] = next_cursor[0]
     # Generate ETag from items
     if items:
         latest = max(i.updated_at for i in items)

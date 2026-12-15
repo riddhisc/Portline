@@ -92,6 +92,7 @@ function getSignedHeaders(apiKey, secret, bodyString = '') {
 
 ### 3.2 Road Freight Jobs (`/api/jobs`)
 - `GET /api/jobs`  
+  Pagination (opt-in, for partners that reconcile every change): `?sort=updated_asc&limit=<=500&cursor=<opaque>`. Rows are ordered by `(updated_at, job_ref)`; the body stays a plain list, the next page's cursor is in the `X-Next-Cursor` response header (absent on the last page) and `X-Pagination: keyset` is always sent in this mode. An invalid cursor returns 422 `invalid_cursor`. Without `sort`, the order is newest-created first and there is no cursor.  
   List jobs with cursor pagination and filtering (`status`, `kind`, `customer`, `updated_since`, `limit`). Emits `ETag` caching header.
 - `POST /api/jobs`  
   Create a new transportation job with automated `job_ref` generation (`JOB-YYYY-NNNNNN`), road leg planning, and `job.created` outbox event emission.

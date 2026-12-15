@@ -1,11 +1,13 @@
+import base64
 import hashlib
+import json
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any, TypeVar
 
 from pydantic import BaseModel
-from sqlalchemy import select, text
+from sqlalchemy import and_, or_, select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import AppError
@@ -130,6 +132,19 @@ def serialize_job(sh: Shipment) -> JobOut:
     )
 
 
+def encode_job_cursor(row: Shipment) -> str:
+    raw = json.dumps({"u": row.updated_at.isoformat(), "r": row.job_ref}, separators=(",", ":"))
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def decode_job_cursor(cursor: str) -> tuple[datetime, str]:
+    try:
+        data = json.loads(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
+        return datetime.fromisoformat(data["u"]), str(data["r"])
+    except Exception as exc:
+        raise AppError("invalid_cursor", "The pagination cursor is invalid.", 422) from exc
+
+
 def list_jobs(
     db: Session,
     status: str | None = None,
@@ -137,12 +152,31 @@ def list_jobs(
     customer: str | None = None,
     updated_since: datetime | None = None,
     limit: int = 50,
+    sort: str | None = None,
+    cursor: str | None = None,
+    next_cursor_out: list[str] | None = None,
 ) -> list[JobOut]:
-    stmt = (
-        select(Shipment)
-        .options(selectinload(Shipment.truck), selectinload(Shipment.legs))
-        .order_by(Shipment.created_at.desc())
-    )
+    """List jobs. Default order is newest-created first (UI behaviour, unchanged).
+
+    With ``sort="updated_asc"`` rows are returned by ``(updated_at, job_ref)`` ascending and are
+    keyset-paginated: a ``cursor`` resumes after the last row of the previous page, and when more
+    rows remain the next cursor is appended to ``next_cursor_out``. This is the stable order a
+    partner needs to reconcile every change without skipping or repeating jobs.
+    """
+    keyset = sort == "updated_asc"
+    stmt = select(Shipment).options(selectinload(Shipment.truck), selectinload(Shipment.legs))
+    if keyset:
+        stmt = stmt.order_by(Shipment.updated_at.asc(), Shipment.job_ref.asc())
+        if cursor:
+            last_updated, last_ref = decode_job_cursor(cursor)
+            stmt = stmt.where(
+                or_(
+                    Shipment.updated_at > last_updated,
+                    and_(Shipment.updated_at == last_updated, Shipment.job_ref > last_ref),
+                )
+            )
+    else:
+        stmt = stmt.order_by(Shipment.created_at.desc())
     if status:
         stmt = stmt.where(Shipment.status == status)
     if kind:
@@ -152,8 +186,14 @@ def list_jobs(
     if updated_since:
         stmt = stmt.where(Shipment.updated_at >= updated_since)
 
-    stmt = stmt.limit(limit)
-    rows = list(db.scalars(stmt))
+    if keyset:
+        rows = list(db.scalars(stmt.limit(limit + 1)))
+        if len(rows) > limit:
+            rows = rows[:limit]
+            if next_cursor_out is not None:
+                next_cursor_out.append(encode_job_cursor(rows[-1]))
+        return [serialize_job(r) for r in rows]
+    rows = list(db.scalars(stmt.limit(limit)))
     return [serialize_job(r) for r in rows]
 
 
