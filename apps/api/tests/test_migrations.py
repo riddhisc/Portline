@@ -52,7 +52,7 @@ def test_upgrade_downgrade_upgrade_on_postgres(monkeypatch: pytest.MonkeyPatch) 
         assert "vehicle_registration" not in {c["name"] for c in inspector.get_columns("trucks")}
         assert "gstin" not in {c["name"] for c in inspector.get_columns("shipments")}
         assert "eway_bill_no" not in {c["name"] for c in inspector.get_columns("shipments")}
-        assert "command_idempotency" not in inspector.get_table_names()
+        assert "command_idempotency" in inspector.get_table_names()
         # Earlier migrations remain applied when only the latest revision is downgraded.
         assert "webhook_api_key" in {c["name"] for c in inspector.get_columns("api_clients")}
         command.upgrade(cfg, "head")
