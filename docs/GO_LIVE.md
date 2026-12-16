@@ -112,3 +112,7 @@ Fortline database URL location:
 Deployment date:
 Operator:
 ```
+
+## Optional one-click demo sign-in
+
+Set `DEMO_LOGIN_ENABLED=true` on the Portline API service to show a **Continue as demo viewer (read-only)** button on the sign-in page. It signs in a dedicated `demo@portline.demo` user (change it with `DEMO_LOGIN_EMAIL`) that always has the `viewer` role. The user's password is random and never shown, so the button is the only way in, and the endpoint is rate limited. Leave it unset or `false` for a real deployment.

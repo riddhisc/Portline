@@ -3,6 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.ratelimit import clear, client_ip, enforce, limit_user
 from app.db.session import get_db
@@ -36,6 +37,18 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)) -
         raise
     clear("login_account", account_ip)
     return pair
+
+
+@router.get("/auth/options")
+def auth_options() -> dict[str, bool]:
+    """Public: tells the sign-in page whether to offer the one-click demo sign-in."""
+    return {"demo_login": get_settings().demo_login_enabled}
+
+
+@router.post("/auth/demo-login", response_model=TokenPair)
+def demo_login(request: Request, db: Session = Depends(get_db)) -> TokenPair:
+    enforce(request, "demo_login")
+    return auth_svc.demo_login(db)
 
 
 @router.post("/auth/refresh", response_model=TokenPair)

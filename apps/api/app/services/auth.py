@@ -1,3 +1,4 @@
+import secrets
 import uuid
 from collections.abc import Callable
 from datetime import timedelta
@@ -23,6 +24,29 @@ def authenticate_user(db: Session, email: str, password: str) -> TokenPair:
     user = UserRepository(db).get_by_email(email.strip().lower())
     if not user or not user.active or not verify_password(password, user.password_hash):
         raise AppError("invalid_credentials", "Invalid email or password.", status_code=401)
+    return _issue_pair(user)
+
+
+def demo_login(db: Session) -> TokenPair:
+    """Sign in the dedicated read-only demo user, creating it on first use.
+
+    The password is random and never shown, so this endpoint is the only way in. The role is always
+    viewer, so a visitor can read everything but change nothing.
+    """
+    settings = get_settings()
+    if not settings.demo_login_enabled:
+        raise AppError("demo_disabled", "Demo sign-in is not enabled on this server.", status_code=404)
+    email = settings.demo_login_email.strip().lower()
+    repo = UserRepository(db)
+    user = repo.get_by_email(email)
+    if user is not None and user.role in ("admin", "ops"):
+        raise AppError("demo_misconfigured", "DEMO_LOGIN_EMAIL must not be an admin or ops account.", status_code=500)
+    if user is None:
+        user = User(email=email, password_hash=hash_password(secrets.token_urlsafe(32)), role="viewer", active=True)
+        db.add(user)
+    user.role = "viewer"
+    user.active = True
+    db.commit()
     return _issue_pair(user)
 
 

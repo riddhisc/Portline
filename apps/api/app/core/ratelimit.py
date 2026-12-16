@@ -42,6 +42,7 @@ RULES: dict[str, Rule] = {r.name: r for r in (
     Rule("login", 10, 60),                          # per visitor IP: password guessing
     Rule("login_account", 5, 300, remote=False),    # per account and visitor IP: failed password guessing
     Rule("login_account_global", 30, 900, remote=False),  # per account: distributed credential stuffing
+    Rule("demo_login", 20, 60),                     # per visitor IP: one-click demo sign-in
     Rule("refresh", 30, 60, remote=False),
     Rule("upload", 10, 60),                         # per user: document uploads and bulk imports
     Rule("admin_action", 10, 60),                   # per user: user and API-client management, outbox actions

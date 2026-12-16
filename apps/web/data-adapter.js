@@ -190,6 +190,28 @@
         await loadAll();
         return { ok: true, user: currentUser };
       },
+      options: async function () {
+        try {
+          var r = await fetch(baseUrl + "/auth/options");
+          if (r.ok) { var d = await r.json(); return { demo_login: !!(d && d.demo_login) }; }
+        } catch (e) {}
+        return { demo_login: false };
+      },
+      demoLogin: async function () {
+        var res = await fetch(baseUrl + "/auth/demo-login", { method: "POST" });
+        if (!res.ok) {
+          var msg = "Demo sign-in is not available.";
+          try { var d = await res.json(); if (d && d.message) msg = d.message; } catch (e) {}
+          var err = new Error(msg);
+          err.retryAfter = parseInt(res.headers.get("Retry-After") || "0", 10) || 0;
+          throw err;
+        }
+        var pair = await res.json();
+        accessToken = pair.access_token;
+        setRefresh(pair.refresh_token);
+        await loadAll();
+        return { ok: true, user: currentUser };
+      },
       logout: function () {
         accessToken = null;
         currentUser = null;

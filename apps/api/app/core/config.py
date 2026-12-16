@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     outbox_worker_interval_seconds: int = 5
     outbox_max_attempts: int = 10
 
+    # One-click read-only demo sign-in (POST /auth/demo-login). Off unless DEMO_LOGIN_ENABLED=true.
+    demo_login_enabled: bool = False
+    demo_login_email: str = "demo@portline.demo"
+
     seed_admin_email: str = "admin@portline.demo"
     seed_admin_password: str = "AdminDemo!2026"
     seed_ops_email: str = "ops@portline.demo"
