@@ -303,6 +303,44 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 .kpis.kp9 .kpi{display:flex;align-items:baseline;gap:12px;padding:14px 18px}.kpis.kp9 .kpi b{font-size:28px;min-width:2.4ch}
 @media(max-width:560px){.kpis.kp9{grid-template-columns:repeat(2,1fr)}.pk-h{display:none}.kpis.kp9 .kpi{flex-direction:column;gap:2px}}
 </style>
+<style id="pl-guide-css">
+.gd{display:flex;flex-direction:column;gap:22px}
+.gd-lead{margin:0;font-size:18px;color:var(--ink);max-width:40em;line-height:1.5}
+.gd-flow{width:100%;max-width:760px;height:auto;display:block}
+.gd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.gd-c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.gd-c h4{margin:0;font-size:16px}.gd-c p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+.gd-tag{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.gd-note{margin:0;color:var(--muted);font-size:14px;border-left:3px solid var(--accent);padding:4px 0 4px 12px;max-width:46em}
+.gd-note code{font-size:12px}
+.gd-tl{list-style:none;margin:0;padding:0 0 0 6px;display:flex;flex-direction:column;gap:0;border-left:2px solid var(--line);margin-left:44px}
+.gd-tl li{position:relative;display:flex;gap:16px;padding:0 0 22px 22px}
+.gd-tl li::before{content:"";position:absolute;left:-8px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--bg,#fff);animation:gdPop .5s both}
+.gd-tl li:nth-child(2)::before{animation-delay:.15s}.gd-tl li:nth-child(3)::before{animation-delay:.3s}.gd-tl li:nth-child(4)::before{animation-delay:.45s}.gd-tl li:nth-child(5)::before{animation-delay:.6s}
+.gd-time{position:absolute;left:-84px;top:2px;width:56px;text-align:right;font:600 13px 'JetBrains Mono',monospace;color:var(--muted)}
+.gd-tl h4{margin:0 0 3px;font-size:16px}.gd-tl p{margin:0;color:var(--muted);font-size:14px;line-height:1.55;max-width:38em}
+@keyframes gdPop{from{transform:scale(0)}to{transform:scale(1)}}
+.gd-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gd-col{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--card)}
+.gd-col h4{margin:0 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:.06em}
+.gd-col ul,.gd-col ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.5}
+.gd-real{border-top:3px solid #12945a}.gd-real h4{color:#12945a}.gd-sim{border-top:3px solid #e0a31b}.gd-sim h4{color:#b27a0a}
+.gd-q{width:100%;max-width:420px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+.gd-terms{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.gd-bars{display:flex;flex-direction:column;gap:12px}
+.gd-bar{display:grid;grid-template-columns:200px 1fr 150px;gap:12px;align-items:center;font-size:14px}
+.gd-bt{background:var(--line);height:12px;border-radius:6px;overflow:hidden}
+.gd-bt i{display:block;height:100%;background:var(--accent);border-radius:6px;transform-origin:left;animation:gdGrow .8s cubic-bezier(.2,.7,.2,1) both}
+.gd-bv{color:var(--muted);font-size:13px}
+@keyframes gdGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.gd-num{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.gd-go{margin-top:auto;padding-top:8px;color:var(--accent);font-weight:600;font-size:14px;text-decoration:none}
+.gd-go:hover{text-decoration:underline}
+.gd-road{counter-reset:r;list-style:none;padding:0!important}.gd-road li{counter-increment:r;position:relative;padding-left:34px}
+.gd-road li::before{content:counter(r);position:absolute;left:0;top:-1px;width:24px;height:24px;border-radius:50%;background:#12945a;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+@media(max-width:720px){.gd-two{grid-template-columns:1fr}.gd-bar{grid-template-columns:1fr}.gd-tl{margin-left:56px}}
+@media(prefers-reduced-motion:reduce){.gd-tl li::before,.gd-bt i{animation:none}}
+</style>
 </head>
 <!-- MODULE INDEX (single file, scripts in order): 1 hero canvas fallback | 2 fleet + trucks + assignments + 3D previews | 3 shipments + details + vehicle + documents hooks | 4 data centre (import/export) | 5 dashboard | 6 documents | 7 hero 3D | 8 accessibility + error handling. Data: localStorage pl-ship, pl-theme; IndexedDB portline-trucks, portline-docs. -->
 <a class="skip" id="skip" href="#">Skip to main content</a>
@@ -408,7 +446,7 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 <div class="wrap fv" id="gdv" hidden>
   <div class="eyebrow mono">Field Guide & Documentation</div>
   <h2>Portline Knowledge Base</h2>
-  <p class="lead">Technical architecture, operations manual, real vs simulated capabilities, and Indian road logistics glossary.</p>
+  <p class="lead">Short, plain explanations of what Portline does, how it works and what the terms mean.</p>
   <div id="gdw"></div>
 </div>
 <div class="ov" id="ov" hidden></div>
@@ -1629,55 +1667,134 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}else{i
 
   // --- FIELD GUIDE (IN-APP CHAPTER VIEWER) ---
   var guideChapters = {
-    'the-problem': { title: 'The Problem', file: 'docs/field-guide/the-problem.md' },
-    'a-day-in-the-deployment': { title: 'A Day in Deployment', file: 'docs/field-guide/a-day-in-the-deployment.md' },
-    'architecture': { title: 'Architecture & Outbox', file: 'docs/field-guide/architecture.md' },
-    'real-vs-simulated': { title: 'Real vs Simulated', file: 'docs/field-guide/real-vs-simulated.md' },
-    'glossary-india-trucking': { title: 'India Logistics Glossary', file: 'docs/field-guide/glossary-india-trucking.md' },
-    'corridors': { title: 'Corridors & Distances', file: 'docs/field-guide/corridors.md' },
-    'how-to-use': { title: 'How to Use', file: 'docs/field-guide/how-to-use.md' },
-    'limitations-and-roadmap': { title: 'Limitations & Roadmap', file: 'docs/field-guide/limitations-and-roadmap.md' }
+    'the-problem': { title: 'The Problem', lead: 'Moving a container the last stretch from port to warehouse is where visibility is usually lost.' },
+    'a-day-in-the-deployment': { title: 'A Day in Deployment', lead: 'One working day, from the morning fleet check to proof of delivery.' },
+    'architecture': { title: 'Architecture & Outbox', lead: 'How a tap in the browser becomes a safe, signed message to Maritera.' },
+    'real-vs-simulated': { title: 'Real vs Simulated', lead: 'What is genuinely live, and what is simulated for the demo.' },
+    'glossary-india-trucking': { title: 'India Logistics Glossary', lead: 'Plain meanings for the terms you will see in Portline.' },
+    'corridors': { title: 'Corridors & Distances', lead: 'The main port and industrial routes Portline is built around.' },
+    'how-to-use': { title: 'How to Use', lead: 'Five places to start. Tap any card to open it.' },
+    'limitations-and-roadmap': { title: 'Limitations & Roadmap', lead: 'What Portline does not do yet, and what is planned.' }
   };
   var curGuideKey = 'the-problem';
 
   async function renderGuide(){
     var el = $('gdw');
     if (!el) return;
-    var tabs = '<div class="chips" style="margin-bottom:16px">';
+    var tabs = '<div class="chips" style="margin-bottom:18px">';
     Object.keys(guideChapters).forEach(function(k){
       tabs += '<button type="button" class="chip' + (k === curGuideKey ? ' on' : '') + '" data-gk="' + k + '">' + esc(guideChapters[k].title) + '</button>';
     });
     tabs += '</div>';
-
-    el.innerHTML = tabs + '<div class="box2" id="gd-content" style="line-height:1.65;font-size:14px">Loading chapter…</div>';
+    var ch = guideChapters[curGuideKey];
+    el.innerHTML = tabs + '<div class="gd" id="gd-content"><p class="gd-lead">' + esc(ch.lead) + '</p>' + guideBody(curGuideKey) + '</div>';
     el.querySelectorAll('[data-gk]').forEach(function(b){
       b.onclick = function(){ curGuideKey = b.dataset.gk; renderGuide(); };
     });
+    var q = $('gd-q');
+    if (q) q.oninput = function(){
+      var v = q.value.trim().toLowerCase();
+      el.querySelectorAll('.gd-term').forEach(function(t){ t.hidden = v && t.textContent.toLowerCase().indexOf(v) < 0; });
+    };
+  }
 
-    try {
-      var res = await fetch(guideChapters[curGuideKey].file);
-      if (!res.ok) throw new Error('File not found');
-      var md = await res.text();
-      // Clean Markdown renderer with Mermaid support
-      var html = md
-        .replace(/```mermaid([\s\S]*?)```/gim, function(_, code){
-          return '<pre class="mermaid" style="background:#0a1413;padding:14px;border:1px solid var(--border);border-radius:6px;overflow-x:auto;color:#5de68f;font-family:monospace;font-size:12px;margin:14px 0">' + esc(code.trim()) + '</pre>';
-        })
-        .replace(/^### (.*$)/gim, '<h4 style="margin:16px 0 6px;color:#fff;font-size:16px">$1</h4>')
-        .replace(/^## (.*$)/gim, '<h3 style="margin:20px 0 8px;color:var(--accent);font-size:18px">$1</h3>')
-        .replace(/^# (.*$)/gim, '<h2 style="margin:0 0 12px;font-size:22px">$1</h2>')
-        .replace(/^\- (.*$)/gim, '• $1<br>')
-        .replace(/\*\*(.*?)\*\*/gim, '<b>$1</b>')
-        .replace(/\*(.*?)\*/gim, '<em>$1</em>')
-        .replace(/`([^`]+)`/gim, '<code style="background:rgba(255,255,255,.08);padding:2px 6px;border-radius:4px;font-size:12px">$1</code>')
-        .replace(/\n\n/gim, '<br><br>');
-      $('gd-content').innerHTML = html;
-      if (window.mermaid && window.mermaid.run) {
-        try { window.mermaid.run(); } catch(me){}
-      }
-    } catch(e){
-      $('gd-content').innerHTML = '<p class="hint" style="color:var(--muted)">Read chapter source in <code>' + esc(guideChapters[curGuideKey].file) + '</code>.</p>';
+  function gdCard(title, text, tag){
+    return '<div class="gd-c">' + (tag ? '<span class="gd-tag">' + esc(tag) + '</span>' : '') + '<h4>' + esc(title) + '</h4><p>' + esc(text) + '</p></div>';
+  }
+  function gdFlow(labels, gapAfter){
+    var W = 700, nw = 104, n = labels.length, step = (W - nw) / (n - 1), y = 62, s = '';
+    s += '<svg class="gd-flow" viewBox="0 0 ' + W + ' 124" role="img" aria-label="' + esc(labels.join(' to ')) + '">';
+    s += '<path d="M' + (nw / 2) + ' ' + y + ' H' + (W - nw / 2) + '" stroke="var(--line)" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" fill="none"/>';
+    if (gapAfter != null) {
+      var gx1 = gapAfter * step + nw, gx2 = (gapAfter + 1) * step;
+      s += '<path d="M' + gx1 + ' ' + y + ' H' + gx2 + '" stroke="#e5532d" stroke-width="3" stroke-dasharray="5 6" fill="none"/>';
+      s += '<text x="' + ((gx1 + gx2) / 2) + '" y="' + (y - 14) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#e5532d">no visibility</text>';
     }
+    labels.forEach(function(l, i){
+      var x = i * step;
+      s += '<rect x="' + x + '" y="' + (y - 24) + '" width="' + nw + '" height="48" rx="10" fill="var(--card)" stroke="var(--accent)" stroke-width="1.6"/>';
+      s += '<text x="' + (x + nw / 2) + '" y="' + (y + 5) + '" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ink)">' + esc(l) + '</text>';
+    });
+    s += '<circle r="6" fill="var(--accent)"><animateMotion dur="6s" repeatCount="indefinite" path="M' + (nw / 2) + ' ' + y + ' H' + (W - nw / 2) + '"/></circle></svg>';
+    return s;
+  }
+  function gdTimeline(items){
+    return '<ol class="gd-tl">' + items.map(function(i){
+      return '<li><span class="gd-time">' + esc(i[0]) + '</span><div><h4>' + esc(i[1]) + '</h4><p>' + esc(i[2]) + '</p></div></li>';
+    }).join('') + '</ol>';
+  }
+
+  function guideBody(k){
+    var h = '';
+    if (k === 'the-problem') {
+      h += gdFlow(['Ship', 'Port', 'Truck', 'Warehouse'], 1);
+      h += '<div class="gd-grid">' +
+        gdCard('Systems do not talk', 'Ocean paperwork sits in one system, trucks are arranged over WhatsApp and phone calls. Nobody sees the whole journey.') +
+        gdCard('The last 100 km is a blind spot', 'Once a container is released, trucks often hear late. Port storage fees of about $100 to $300 a day add up quickly.') +
+        gdCard('Phones are not perfect', 'GPS can drop and batteries die. Portline never invents a location. It shows "Location off" and keeps the real milestone.') +
+        gdCard('Paperwork stops trucks', 'Lorry receipts, e-way bills and container numbers must be right, or a truck can be held at a border or port gate.') +
+        '</div><p class="gd-note">Portline runs the road leg. It talks to Maritera, which runs the ocean and customs leg.</p>';
+    } else if (k === 'a-day-in-the-deployment') {
+      h += gdTimeline([
+        ['06:00', 'Check the fleet', 'Dispatch opens Fleet and Vehicles and confirms which trucks and drivers are ready.'],
+        ['09:30', 'Container released', 'Maritera sends a signed message. Portline creates a pickup request automatically and dispatch assigns a truck in one click.'],
+        ['11:15', 'Driver sets off', 'The driver opens Driver Mode on a phone and taps "Departed pickup". If location is off, the step is still saved.'],
+        ['14:45', 'State border check', 'The e-way bill and lorry receipt are checked against the load.'],
+        ['17:30', 'Delivered', 'The driver taps "Delivered" and photographs the signed proof of delivery. Portline tells Maritera.']
+      ]);
+    } else if (k === 'architecture') {
+      h += gdFlow(['Browser', 'Portline API', 'Database', 'Outbox sender', 'Maritera']);
+      h += '<div class="gd-grid">' +
+        gdCard('Outbox', 'Every change and the message about it are saved together. A background sender delivers the message, retries if Maritera is down, and keeps failures for review.', 'Reliable') +
+        gdCard('Signed messages', 'Each message carries a signature made with a shared secret and a timestamp. Anything forged or replayed is rejected.', 'Secure') +
+        gdCard('Audit trail', 'Every change records who did it, when, and what changed. Nothing is silently overwritten.', 'Traceable') +
+        '</div><p class="gd-note">You can see queued, sent and failed messages in Operations, Outbox Manager (admin only).</p>';
+    } else if (k === 'real-vs-simulated') {
+      var real = ['Portline API and database', 'Link to Maritera (signed messages, retries)', 'Driver Mode, milestones and proof-of-delivery photos', 'Transactional outbox with replay', 'Browser location, or "Location off" if declined'];
+      var sim = ['Customs systems (ICEGATE, port systems)', 'FASTag toll data', 'Ship positions at sea', 'Demo shipments and customers'];
+      h += '<div class="gd-two"><div class="gd-col gd-real"><h4>Real</h4><ul>' + real.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
+           '<div class="gd-col gd-sim"><h4>Simulated</h4><ul>' + sim.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div></div>' +
+           '<p class="gd-note"><b>Built, not switched on yet:</b> checks for container numbers, GSTIN, vehicle registration and e-way bill validity exist and are tested, but are not yet applied to incoming data.</p>';
+    } else if (k === 'glossary-india-trucking') {
+      var T = [['LR', 'Lorry Receipt', 'The transporter\'s receipt for the cargo and the terms of carriage.'],
+        ['E-way bill', 'Electronic way bill', 'Required for goods worth over ₹50,000. Valid for about 200 km per day.'],
+        ['GSTIN', 'GST number', '15-character tax ID with a check digit.'],
+        ['IEC', 'Import Export Code', '10-digit business ID needed for customs.'],
+        ['HSN', 'Harmonized System code', '6 to 8 digit code that says what the goods are.'],
+        ['CHA', 'Customs House Agent', 'Licensed agent who clears goods through customs.'],
+        ['CFS', 'Container Freight Station', 'Facility near a port where containers are unpacked and inspected.'],
+        ['ICD', 'Inland Container Depot', 'A "dry port" inland, with customs and rail links.'],
+        ['Shipping bill', 'Export declaration', 'Filed by the exporter before the container enters the port.'],
+        ['Bill of entry', 'Import declaration', 'Filed by the importer or agent to clear goods.'],
+        ['Demurrage', 'Port storage fee', 'Charged by the port when a container stays past its free days.'],
+        ['Detention', 'Container holding fee', 'Charged by the shipping line when a container is kept too long outside the port.'],
+        ['FASTag', 'Electronic toll tag', 'RFID tag used to pay tolls on national highways.'],
+        ['Free days', 'Grace period', 'Usually 3 to 7 days before port storage fees start.']];
+      h += '<input id="gd-q" class="gd-q" type="search" placeholder="Search a term, for example demurrage" aria-label="Search glossary"><div class="gd-grid gd-terms">' +
+        T.map(function(t){ return '<div class="gd-c gd-term"><h4>' + esc(t[0]) + '</h4><span class="gd-tag">' + esc(t[1]) + '</span><p>' + esc(t[2]) + '</p></div>'; }).join('') + '</div>';
+    } else if (k === 'corridors') {
+      var C = [['Pune Chakan to JNPT', 140, '4 to 6 h'], ['Nashik to JNPT', 185, '6 to 8 h'], ['Ahmedabad Sanand to Mundra', 350, '9 to 12 h'],
+        ['Delhi NCR to ICD Tughlakabad', 45, '2 to 3 h'], ['Delhi NCR to Mundra', 1100, '32 to 40 h'], ['Sriperumbudur to Chennai Port', 65, '3 to 4 h'], ['Durgapur to Kolkata Port', 175, '5 to 7 h']];
+      h += '<div class="gd-bars">' + C.map(function(c, i){
+        var w = Math.round(8 + Math.sqrt(c[1] / 1100) * 92);
+        return '<div class="gd-bar"><span class="gd-bn">' + esc(c[0]) + '</span><div class="gd-bt"><i style="width:' + w + '%;animation-delay:' + (i * 80) + 'ms"></i></div><span class="gd-bv">' + c[1].toLocaleString() + ' km · ' + esc(c[2]) + '</span></div>';
+      }).join('') + '</div><p class="gd-note">Distances and times are approximate. Tolls, monsoon and port gate queues change them. Bar length uses a square-root scale so short routes stay visible.</p>';
+    } else if (k === 'how-to-use') {
+      var S = [['Plan and dispatch', 'See every job, its container, truck and ETA.', '#shipments', 'Open Shipments'],
+        ['Manage the fleet', 'Check which trucks are free, assign drivers, log maintenance.', '#fleet', 'Open Fleet and vehicles'],
+        ['Drive a job', 'The phone view for drivers: milestones and proof-of-delivery photo.', '#driver', 'Open Driver mode'],
+        ['Watch the numbers', 'On-time rate, fleet use and corridor times from real data.', '#dashboard', 'Open Dashboard'],
+        ['Check integration', 'See messages to Maritera and replay failed ones. Admin only.', '#outbox', 'Open Outbox manager']];
+      h += '<div class="gd-grid">' + S.map(function(s, i){
+        return '<div class="gd-c"><span class="gd-num">' + (i + 1) + '</span><h4>' + esc(s[0]) + '</h4><p>' + esc(s[1]) + '</p><a class="gd-go" href="' + s[2] + '">' + esc(s[3]) + ' →</a></div>';
+      }).join('') + '</div><p class="gd-note">Other systems connect with an API key and a signature on every request. Ready-made Postman and Bruno collections are in the project under <code>docs/api-collection</code>.</p>';
+    } else if (k === 'limitations-and-roadmap') {
+      var L = ['Customs data arrives through Maritera, not directly from the government system.', 'Money is in Indian rupees only.', 'One operator per deployment.', 'Container, GSTIN and vehicle checks are built but not yet enforced.', 'The message sender runs inside the API. One server copy is recommended.'];
+      var R = ['Direct customs filing (ICEGATE)', 'FASTag toll data for better arrival times', 'Deliveries with several stops', 'Offline driver app for areas with no signal'];
+      h += '<div class="gd-two"><div class="gd-col gd-sim"><h4>Today</h4><ul>' + L.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
+        '<div class="gd-col gd-real"><h4>Next</h4><ol class="gd-road">' + R.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div></div>';
+    }
+    return h;
   }
 
   // --- GUIDED TOUR (8 STEPS) ---

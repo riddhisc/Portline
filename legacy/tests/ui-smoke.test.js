@@ -209,18 +209,18 @@ new Function(fs.readFileSync(path.join(__dirname, '..', '..', 'apps', 'web', 'vo
   for (const ch of chapters) {
     global.PLsetGuideKey(ch);
     await global.PLGuide();
-    const content = el('gd-content').innerHTML;
-    if (!content || content.includes('File not found') || content.includes('Loading chapter')) {
+    const content = el('gdw').innerHTML;
+    if (!content || !content.includes('id="gd-content"') || content.includes('Read chapter source') || content.length < 600) {
       allChaptersOk = false;
     }
   }
-  chk('Field Guide: all 8 markdown chapters load cleanly', allChaptersOk);
+  chk('Field Guide: all 8 chapters render built-in content', allChaptersOk);
 
   // Check Mermaid rendering in architecture chapter
   global.PLsetGuideKey('architecture');
   await global.PLGuide();
-  const archHtml = el('gd-content').innerHTML;
-  chk('Field Guide: Mermaid diagram rendered as pre.mermaid', archHtml.includes('<pre class="mermaid"'));
+  const archHtml = el('gdw').innerHTML;
+  chk('Field Guide: architecture chapter shows the message flow diagram', archHtml.includes('<svg class="gd-flow"'));
 
   // 4. Driver Mode Tests (Location denied -> "Location off" & null location)
   el('drv-ui');
