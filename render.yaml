@@ -35,6 +35,8 @@ services:
         value: "portline-documents"
       - key: STORAGE_S3_ENDPOINT_URL
         sync: false
+      - key: DEMO_LOGIN_ENABLED
+        value: "true"
       - key: SKIP_SEED
         value: "true"
       - key: GATEKEEPER_URL

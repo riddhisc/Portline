@@ -195,7 +195,7 @@
           var r = await fetch(baseUrl + "/auth/options");
           if (r.ok) { var d = await r.json(); return { demo_login: !!(d && d.demo_login) }; }
         } catch (e) {}
-        return { demo_login: false };
+        return { demo_login: null };
       },
       demoLogin: async function () {
         var res = await fetch(baseUrl + "/auth/demo-login", { method: "POST" });
