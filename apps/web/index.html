@@ -287,6 +287,22 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 @media (prefers-reduced-motion:reduce){.plm path{stroke-dashoffset:0;animation:none!important;fill:var(--plf);stroke-width:0}.plw{opacity:1;transform:none;animation:none}}
 </style>
 <style id="pl-cta-css">.cta{padding:64px 28px!important;overflow:hidden}.cta h2{margin:0 0 14px}.cta .lead{margin:0 auto 32px!important;max-width:34em}.cta .hb{gap:14px;margin:0}.cta .btn{margin:0}.cta .hb a.btn.ghost{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.45)!important}.cta .hb a.btn.ghost:hover{border-color:var(--mint)!important;color:var(--mint)!important}main p a{color:var(--accent,#12945a)}main{padding-bottom:40px}</style>
+<style id="pl-dash-css">
+.pk{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent,#12945a);border-radius:12px;margin:22px 0 4px}
+.pk summary{display:flex;align-items:center;gap:12px;padding:13px 16px;cursor:pointer;list-style:none;font-weight:600}
+.pk summary::-webkit-details-marker{display:none}
+.pk-n{background:var(--accent,#12945a);color:#fff;border-radius:999px;min-width:24px;text-align:center;padding:2px 8px;font-size:13px}
+.pk-h{margin-left:auto;font-size:12px;font-weight:600;color:var(--accent,#12945a)}
+.pk-c{width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s;margin:0 4px 3px 2px}
+.pk[open] .pk-c{transform:rotate(225deg);margin-bottom:-3px}
+.pk-l{border-top:1px solid var(--line);max-height:260px;overflow:auto}
+.pk-r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.pk-r:last-child{border-bottom:0}.pk-r b{font-weight:700}.pk-r span{color:var(--muted)}
+.pk-r small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.kpis.kp9{grid-template-columns:repeat(3,1fr);gap:10px}
+.kpis.kp9 .kpi{display:flex;align-items:baseline;gap:12px;padding:14px 18px}.kpis.kp9 .kpi b{font-size:28px;min-width:2.4ch}
+@media(max-width:560px){.kpis.kp9{grid-template-columns:repeat(2,1fr)}.pk-h{display:none}.kpis.kp9 .kpi{flex-direction:column;gap:2px}}
+</style>
 </head>
 <!-- MODULE INDEX (single file, scripts in order): 1 hero canvas fallback | 2 fleet + trucks + assignments + 3D previews | 3 shipments + details + vehicle + documents hooks | 4 data centre (import/export) | 5 dashboard | 6 documents | 7 hero 3D | 8 accessibility + error handling. Data: localStorage pl-ship, pl-theme; IndexedDB portline-trucks, portline-docs. -->
 <a class="skip" id="skip" href="#">Skip to main content</a>
@@ -361,8 +377,8 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 </div>
 <div class="wrap fv" id="bv" hidden style="position:relative">
   <div class="eyebrow mono">Dashboard</div>
-  <h2>How your shipments are performing</h2>
-  <p class="lead">A live summary of your imports, exports and fleet. Hover or focus a chart for details, and select a status to see those shipments.</p>
+  <h2>Operations at a glance</h2>
+  <p class="lead">Shipments, deliveries and fleet in one view. Hover a chart for details, or select a status to see those shipments.</p>
   <div id="dbw"></div>
 </div>
 <div class="wrap fv" id="dv" hidden>
@@ -884,10 +900,10 @@ h+='<div class="dg"><div class="box2 w2"><h3>Imports and exports by month</h3>'+
 h+='<p class="hint" style="color:var(--muted);margin-top:16px">Every figure is calculated from your shipments and fleet. '+(hasDemo?'Demo history is included.':'<button class="fc" id="dd-demo" type="button">Add 24 demo shipments (past 6 months)</button> to see the charts with more data.')+'</p><div id="dtip" class="dtip" role="tooltip" hidden></div>';var pendingPickups = P.rows().filter(function(r){ return r.type === 'Import' && r.status !== 'Delivered' && (!r.truckId || r.status === 'Ordered'); });
 var pickupPanel = '';
 if (pendingPickups.length) {
-  pickupPanel = '<div class="box2" style="margin-bottom:14px;border-left:4px solid #2fc1b4"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:16px">🚢 Imports waiting for a truck (' + pendingPickups.length + ')</h3><span class="pill ok">Ready to assign</span></div><div class="scr" style="margin-top:10px">' +
+  pickupPanel = '<details class="pk"><summary><span class="pk-t">Imports waiting for a truck</span><span class="pk-n">' + pendingPickups.length + '</span><span class="pk-h">Ready to assign</span><span class="pk-c" aria-hidden="true"></span></summary><div class="pk-l">' +
   pendingPickups.map(function(p){
-    return '<div class="row" style="justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><div><b>' + esc(p.ref) + '</b> (' + esc(p.cust) + ') · Container: ' + esc(p.cargo) + '<br><span class="hint">' + esc(p.origin) + ' → ' + esc(p.dest) + '</span></div><button class="add fc" data-assign-auto="' + esc(p.ref) + '" type="button">⚡ Assign Truck</button></div>';
-  }).join('') + '</div></div>';
+    return '<div class="pk-r"><div><b>' + esc(p.ref) + '</b> <span>' + esc(p.cust) + '</span><small>' + esc(p.cargo) + ' · ' + esc(p.origin) + ' → ' + esc(p.dest) + '</small></div><button class="add fc" data-assign-auto="' + esc(p.ref) + '" type="button">Assign truck</button></div>';
+  }).join('') + '</div></details>';
 }
 h = pickupPanel + h;
 el.innerHTML=h}catch(e){el.innerHTML='<div class="box2" role="alert"><h3>The dashboard could not be drawn</h3><p class="hint" style="color:var(--muted)">Reload the page. Your data is safe.</p></div>'}}
