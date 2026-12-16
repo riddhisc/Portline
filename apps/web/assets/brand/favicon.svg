@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 100 100" role="img" aria-label="Portline Geometric Flow logo">
-<rect x="2" y="2" width="96" height="96" rx="20" fill="#0B2341"/>
-<g transform="translate(12,8) scale(0.76)">
- <path d="M 13 88 L 24 15 L 66 15 C 84 15 93 28 89 42 L 80 53 L 63 43 L 69 34 C 70 31 68 28 63 28 L 38 28 L 29 88 Z" fill="#FFFFFF"/><path d="M 38 51 L 69 34 C 74 33 79 36 80 42 L 80 53 L 48 69 Z" fill="#2563EB"/>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 100 100" role="img" aria-label="Portline logo"><rect x="2" y="2" width="96" height="96" rx="20" fill="#FFFFFF"/><g transform="translate(20,23) scale(1.0)"><path fill="#12945A" d="M0 56V32Q0 20 12 20h20v13H17v23z"/><path fill="#12945A" d="M22 56V40q0-8 8-8h30V8H26q-9 0-9 9v3H4v-4Q4 0 22 0h38v45H35v11z"/></g></svg>

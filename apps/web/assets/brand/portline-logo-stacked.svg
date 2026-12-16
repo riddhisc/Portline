@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 100 100" role="img" aria-label="Portline Geometric Flow logo">
-<g transform="translate(23,0) scale(0.54)">
- <path d="M 13 88 L 24 15 L 66 15 C 84 15 93 28 89 42 L 80 53 L 63 43 L 69 34 C 70 31 68 28 63 28 L 38 28 L 29 88 Z" fill="#0B2341"/><path d="M 38 51 L 69 34 C 74 33 79 36 80 42 L 80 53 L 48 69 Z" fill="#2563EB"/>
-</g>
-<text x="50" y="88" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="2.1" fill="#0B2341">PORTLINE</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 200 200" role="img" aria-label="Portline logo"><g transform="translate(62,30) scale(1.27)"><path fill="#12945A" d="M0 56V32Q0 20 12 20h20v13H17v23z"/><path fill="#12945A" d="M22 56V40q0-8 8-8h30V8H26q-9 0-9 9v3H4v-4Q4 0 22 0h38v45H35v11z"/></g><text x="100" y="168" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="700" letter-spacing="4" fill="#0A1413">PORTLINE</text></svg>

@@ -1,5 +1,6 @@
 # PORTLINE Brand Guidelines
 
+> **Update:** the Portline mark is now the green two-part "F" shape (`#12945A`). It replaces the earlier navy/blue angular P described below, in the web app, icons and `assets/brand/` files. The colour and mark notes below describe the retired P direction.
 PORTLINE is the road logistics and fleet execution product. The approved visual direction is **Geometric
 Flow**: an angular P mark with a navy structural body and an electric-blue forward segment.
 
