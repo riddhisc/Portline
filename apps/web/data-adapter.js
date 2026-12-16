@@ -11,6 +11,8 @@
   function createLocalAdapter() {
     return {
       isDemo: function () { return true; },
+      token: function () { return null; },
+      apiBase: function () { return ""; },
       needsAuth: function () { return false; },
       canWrite: function () { return true; },
       user: function () { return { email: "demo@portline.local", role: "admin" }; },
@@ -176,6 +178,8 @@
 
     return {
       isDemo: function () { return false; },
+      token: function () { return accessToken; },
+      apiBase: function () { return baseUrl; },
       needsAuth: function () { return !ready; },
       canWrite: function () { return currentUser && (currentUser.role === "admin" || currentUser.role === "ops"); },
       user: function () { return currentUser; },

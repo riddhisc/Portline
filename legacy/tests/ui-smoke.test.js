@@ -310,8 +310,8 @@ new Function(fs.readFileSync(path.join(__dirname, '..', '..', 'apps', 'web', 'vo
   // 7. Home page: no leftover template copy, and the road/ocean explanation is present
   chk('Home page: no placeholder, CMS or "coming soon" template copy',
     !/Placeholder text|Placeholder name|\bCMS\b|More coming soon/.test(html));
-  chk('Home page: explains how Portline and Fortline work together',
-    html.includes('id="together"') && html.includes('Portline: the road leg') && html.includes('Fortline: ocean and customs'));
+  chk('Home page: explains how Portline and Maritera work together',
+    html.includes('id="together"') && html.includes('Portline: the road leg') && html.includes('Maritera: ocean and customs'));
 
   console.log(ok ? '\nALL PASS' : '\nSOME FAIL');
   process.exit(ok ? 0 : 1);

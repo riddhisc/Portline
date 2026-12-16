@@ -579,7 +579,7 @@ $('go').onclick=function(){var fs=[].slice.call($('af').files),c=$('ac').value,p
 fs.reduce(function(pr,f){return pr.then(function(){var glb=/\.glb$/i.test(f.name);if(!glb&&f.type.indexOf('image')!=0)return;var o={id:'u'+Date.now()+Math.random().toString(36).slice(2,6),name:f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '),cat:c,cap:p,region:$('ar').value,status:$('as').value,job:'',kind:glb?'glb':'img',blob:f};
 return (glb?snap(URL.createObjectURL(f)).catch(function(){return null}):Promise.resolve(null)).then(function(th){if(th)o.thumb=th;mig2(o);mine.push(o);return put(o)})})},Promise.resolve()).then(function(){close();render()})}}
 document.addEventListener('click',function(e){var c=e.target.closest('.chip'),t=e.target.closest('.tc');if(c){if(c.dataset.s!==undefined)sf=c.dataset.s;else filter=c.dataset.c;render()}else if(t)open(t.dataset.id);else if(e.target.id=='addb')addDlg();else if(e.target.id=='ov')close()});
-function route(){var h=location.hash,f=h=='#fleet',s=h=='#shipments',d=h=='#data',b=h=='#dashboard',dr=h=='#driver',o=f||s||d||b||dr;$('bv').hidden=!b;$('t5').className=b?'on':'';if(b&&window.PLdash)window.PLdash();$('hh').hidden=$('hm').hidden=o;$('fv').hidden=!f;$('sv').hidden=!s;$('dv').hidden=!d;$('drv').hidden=!dr;$('t1').className=o?'':'on';$('t2').className=(f||dr)?'on':'';$('t3').className=s?'on':'';$('t4').className=d?'on':'';if(o)scrollTo(0,0);if(s&&window.PLship)window.PLship();if(d&&window.PLdc)window.PLdc();if(dr&&window.PLdriver)window.PLdriver()}
+function route(){var h=location.hash,f=h=='#fleet',s=h=='#shipments',d=h=='#data',b=h=='#dashboard',dr=h=='#driver',ob=h=='#outbox',ip=h=='#impact',gd=h=='#guide',o=f||s||d||b||dr||ob||ip||gd;$('bv').hidden=!b;$('t5').className=b?'on':'';if(b&&window.PLdash)window.PLdash();$('hh').hidden=$('hm').hidden=o;$('fv').hidden=!f;$('sv').hidden=!s;$('dv').hidden=!d;$('drv').hidden=!dr;$('t1').className=o?'':'on';$('t2').className=(f||dr||ob)?'on':'';$('t3').className=s?'on':'';$('t4').className=d?'on':'';if(o)scrollTo(0,0);if(s&&window.PLship)window.PLship();if(d&&window.PLdc)window.PLdc();if(dr&&window.PLdriver)window.PLdriver()}
 addEventListener('hashchange',route);
 idb().then(all).then(function(a){if(window.PLData&&!PLData.isDemo()){mine=(PLData.getTrucks()||[]).map(mig2);ready=true;render();return}var sd=false;try{sd=localStorage.getItem('pl-seed')}catch(e){}if(!a.length&&!sd){a=SAMPLES.slice();try{localStorage.setItem('pl-seed','1')}catch(e){}a.forEach(put)}a=a.map(function(t){if(t.sample&&!t.v2){var q=SAMPLES.filter(function(x){return x.id==t.id})[0];if(q){t.src=q.src;t.v2=1;put(t)}}return mig2(t)});mine=a;ready=true;render()});
 window.PL._reload=function(){if(window.PLData&&!PLData.isDemo()){mine=(PLData.getTrucks()||[]).map(mig2);ready=true;render()}};render();route();
@@ -1486,7 +1486,7 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}else{i
     el.innerHTML = '<div class="empty" role="status">Loading outbox events…</div>';
     try {
       var token = window.PLData ? PLData.token() : null;
-      var url = (window.PORTLINE_API_BASE || 'http://localhost:8001') + '/admin/outbox' + (obFilter !== 'All' ? '?status=' + obFilter : '');
+      var url = ((window.PLData&&PLData.apiBase&&PLData.apiBase())||window.PORTLINE_API_BASE||'') + '/admin/outbox' + (obFilter !== 'All' ? '?status=' + obFilter : '');
       var res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
       if (!res.ok) {
         el.innerHTML = '<div class="box2" role="alert"><p style="color:#f2762b">Admin authentication required to access the outbox. Please sign in as admin.</p></div>';
@@ -1529,7 +1529,7 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}else{i
           dispBtn.disabled = true;
           dispBtn.textContent = 'Dispatching…';
           try {
-            await fetch((window.PORTLINE_API_BASE || 'http://localhost:8001') + '/admin/outbox/dispatch', {
+            await fetch(((window.PLData&&PLData.apiBase&&PLData.apiBase())||window.PORTLINE_API_BASE||'') + '/admin/outbox/dispatch', {
               method: 'POST',
               headers: { 'Authorization': 'Bearer ' + token }
             });
@@ -1544,7 +1544,7 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}else{i
         b.onclick = async function(){
           b.disabled = true;
           try {
-            await fetch((window.PORTLINE_API_BASE || 'http://localhost:8001') + '/admin/outbox/' + b.dataset.evid + '/replay', {
+            await fetch(((window.PLData&&PLData.apiBase&&PLData.apiBase())||window.PORTLINE_API_BASE||'') + '/admin/outbox/' + b.dataset.evid + '/replay', {
               method: 'POST',
               headers: { 'Authorization': 'Bearer ' + token }
             });
@@ -1720,7 +1720,7 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}else{i
       demoBtn.textContent = 'Loading scenario…';
       try {
         var token = window.PLData ? PLData.token() : null;
-        var res = await fetch((window.PORTLINE_API_BASE || 'http://localhost:8001') + '/admin/outbox/dispatch', {
+        var res = await fetch(((window.PLData&&PLData.apiBase&&PLData.apiBase())||window.PORTLINE_API_BASE||'') + '/admin/outbox/dispatch', {
           method: 'POST',
           headers: { 'Authorization': 'Bearer ' + token }
         });
