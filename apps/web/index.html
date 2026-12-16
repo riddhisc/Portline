@@ -199,9 +199,9 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 #t2{background:transparent;border:1px solid transparent;color:var(--muted);font:500 14px Inter,sans-serif;padding:8px 14px;border-radius:99px;cursor:pointer;margin-left:0}
 #t2.on{background:var(--line);color:var(--ink)}
 .ddm{display:none;position:absolute;right:0;top:100%;min-width:190px;padding:8px 0 0;z-index:30}
-.ddm a{display:block;margin:0;padding:11px 16px;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.ddm{padding-top:6px}.ddm a{display:block;margin:0 0 -1px;padding:12px 16px;background:var(--bg);border:1px solid var(--line);border-radius:0;color:var(--ink);font-weight:600;box-shadow:none}.ddm a:first-child{border-top:2px solid var(--accent)}.ddm a:last-child{box-shadow:0 10px 24px rgba(0,0,0,.22)}
 .ddm a:hover{border-color:var(--accent);color:var(--accent)}
-.dd:hover .ddm,.dd:focus-within .ddm{display:block}
+.dd.open .ddm{display:block}
 .stp{display:flex;gap:8px;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 16px}.stp li{font-size:13px;color:var(--muted);padding:6px 12px;border:1px solid var(--line);border-radius:99px}.stp li.on{color:var(--accent);border-color:var(--accent)}.stp li.dn{color:var(--ink)}
 .mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 #dv select,#dv input[type=text]{width:100%;margin-top:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit}
@@ -756,7 +756,9 @@ window.PLs._V={set:function(o){if(o.q!=null)q=o.q;if(o.rg!=null)rg=o.rg;if(o.na!
 if(location.hash=='#shipments')render();
 })();
 </script>
-<script>document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.ddm a')&&document.activeElement)document.activeElement.blur()})</script>
+<script>(function(){function setOpen(dd,o){dd.classList.toggle('open',o);var b=dd.querySelector('button');if(b)b.setAttribute('aria-expanded',o?'true':'false')}
+document.addEventListener('click',function(e){var tg=e.target.closest&&e.target.closest('.dd>button');var all=document.querySelectorAll('.dd');if(tg){var dd=tg.parentNode,o=!dd.classList.contains('open');all.forEach(function(d){setOpen(d,false)});setOpen(dd,o);return}all.forEach(function(d){setOpen(d,false)})});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')document.querySelectorAll('.dd.open').forEach(function(d){setOpen(d,false)})})})()</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>(function(){
 var P=window.PLs;if(!P)return;var $=function(i){return document.getElementById(i)},esc=P.esc;
@@ -976,6 +978,7 @@ el.querySelectorAll('[data-demo]').forEach(function(b){b.onclick=function(){var 
 function applyAuthUI(){if(document.documentElement.classList)document.documentElement.classList.remove('pl-pending');if(!window.PLData)return;var m=$('pl-mode'),ab=$('pl-auth-btn');if(PLData.isDemo()){if(m)m.hidden=false;if(ab)ab.hidden=true;document.documentElement.removeAttribute('data-role');return}
 if(m)m.hidden=true;var u=PLData.user();if(u){document.documentElement.setAttribute('data-role',u.role);if(ab){ab.hidden=false;ab.textContent='Sign out ('+u.role+')';ab.onclick=function(){PLData.logout();applyAuthUI();renderAuth()}}}}
 function reloadModules(){if(window.PL&&PL._reload)PL._reload();if(window.PLdocs&&PLdocs.init)PLdocs.init();if(window.PLs&&PLs._reload)PLs._reload();if(window.PLdash)PLdash();if(window.PLdc)PLdc()}
+window.addEventListener('pl-docs-loaded',function(){if(window.PLdocs&&PLdocs.init)PLdocs.init();if(window.PLs&&PLs._reload)PLs._reload()});
 window.PLBoot=function(){if(!window.PLData)return;PLData.init().then(function(r){applyAuthUI();if(r&&r.needsLogin){renderAuth()}else if(!PLData.isDemo()){reloadModules()}}).catch(function(){renderAuth('Could not reach the backend API.');applyAuthUI()})};
 if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}else{if(document.documentElement.classList)document.documentElement.classList.remove('pl-pending')}
 })();</script>

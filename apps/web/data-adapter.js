@@ -130,21 +130,39 @@
     }
 
     async function loadAll() {
-      currentUser = await jsonFetch("/auth/me");
-      var sRes = await jsonFetch("/shipments?page=1&page_size=500");
-      cache.shipments = (sRes && sRes.items) || [];
-      cache.trucks = (await jsonFetch("/trucks")) || [];
+      var results = await Promise.all([
+        jsonFetch("/auth/me"),
+        jsonFetch("/shipments?page=1&page_size=500"),
+        jsonFetch("/trucks"),
+      ]);
+      currentUser = results[0];
+      cache.shipments = (results[1] && results[1].items) || [];
+      cache.trucks = results[2] || [];
       cache.docs = {};
-      await Promise.all(
-        cache.shipments.map(async function (s) {
-          try {
-            cache.docs[s.ref] = await jsonFetch("/shipments/" + encodeURIComponent(s.ref) + "/documents");
-          } catch (e) {
-            cache.docs[s.ref] = [];
+      ready = true; // the app opens now; documents fill in behind it
+      loadDocsInBackground(cache.shipments, cache.docs);
+    }
+
+    // Documents are fetched per shipment. Doing that before opening the app made sign-in take
+    // many seconds on the free host, so it runs afterwards with a small concurrency limit.
+    function loadDocsInBackground(shipments, target) {
+      var queue = shipments.slice();
+      var workers = [];
+      for (var w = 0; w < 4; w++) {
+        workers.push((async function () {
+          while (queue.length && cache.docs === target) {
+            var s = queue.shift();
+            try {
+              target[s.ref] = await jsonFetch("/shipments/" + encodeURIComponent(s.ref) + "/documents");
+            } catch (e) {
+              target[s.ref] = [];
+            }
           }
-        })
-      );
-      ready = true;
+        })());
+      }
+      Promise.all(workers).then(function () {
+        if (cache.docs === target) window.dispatchEvent(new Event("pl-docs-loaded"));
+      });
     }
 
     function writeThrough(fn, rollback) {
