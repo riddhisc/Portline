@@ -286,6 +286,7 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 .gate-logo .plm{width:46px;height:43px}
 @media (prefers-reduced-motion:reduce){.plm path{stroke-dashoffset:0;animation:none!important;fill:var(--plf);stroke-width:0}.plw{opacity:1;transform:none;animation:none}}
 </style>
+<style id="pl-cta-css">.cta{padding:64px 28px!important;overflow:hidden}.cta h2{margin:0 0 14px}.cta .lead{margin:0 auto 32px!important;max-width:34em}.cta .hb{gap:14px;margin:0}.cta .btn{margin:0}.cta .hb a.btn.ghost{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.45)!important}.cta .hb a.btn.ghost:hover{border-color:var(--mint)!important;color:var(--mint)!important}main p a{color:var(--accent,#12945a)}main{padding-bottom:40px}</style>
 </head>
 <!-- MODULE INDEX (single file, scripts in order): 1 hero canvas fallback | 2 fleet + trucks + assignments + 3D previews | 3 shipments + details + vehicle + documents hooks | 4 data centre (import/export) | 5 dashboard | 6 documents | 7 hero 3D | 8 accessibility + error handling. Data: localStorage pl-ship, pl-theme; IndexedDB portline-trucks, portline-docs. -->
 <a class="skip" id="skip" href="#">Skip to main content</a>
@@ -328,11 +329,11 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
   <section id="together">
     <div class="eyebrow mono">Road and ocean</div>
     <h2>One journey,<br>two connected systems</h2>
-    <p class="lead">Portline runs the road leg: the job, the truck, the driver and the delivery. Fortline runs the ocean and customs leg. They talk to each other through a real, signed API, so a container never falls between the two.</p>
+    <p class="lead">Portline runs the road leg: the job, the truck, the driver and the delivery. Maritera runs the ocean and customs leg. They talk to each other through a real, signed API, so a container never falls between the two.</p>
     <div class="cols">
       <div class="card"><span class="n mono">01</span><h3>Portline: the road leg</h3><p>Create a job, assign a truck and driver, and follow pickup and delivery. Drivers update status and proof of delivery from their phone.</p></div>
-      <div class="card"><span class="n mono">02</span><h3>The handoff</h3><p>When a container reaches the port, Portline sends a signed event to Fortline. For imports, Fortline asks Portline for a pickup once the container is released.</p></div>
-      <div class="card"><span class="n mono">03</span><h3>Fortline: ocean and customs</h3><p>Documents, customs and vessel status, plus exceptions and AI checks. Status flows back, so the whole journey shows up in one place.</p></div>
+      <div class="card"><span class="n mono">02</span><h3>The handoff</h3><p>When a container reaches the port, Portline sends a signed event to Maritera. For imports, Maritera asks Portline for a pickup once the container is released.</p></div>
+      <div class="card"><span class="n mono">03</span><h3>Maritera: ocean and customs</h3><p>Documents, customs and vessel status, plus exceptions and AI checks. Status flows back, so the whole journey shows up in one place.</p></div>
     </div>
     <p class="hint" style="color:var(--muted);margin-top:18px">What is real and what is simulated: the link between the two systems is a real API. Customs, FASTag tolls and vessel positions are simulated. <a href="#guide">Read the Field Guide</a>.</p>
   </section>
@@ -340,7 +341,7 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
   <div class="cta frame">
     <h2>See it working</h2>
     <p class="lead">Open the dashboard, take the guided tour, or read how the two systems fit together.</p>
-    <a class="btn" href="#dashboard">Open dashboard</a> <a class="btn" href="#guide">Read the Field Guide</a>
+    <div class="hb"><a class="btn" href="#dashboard">Open dashboard</a><a class="btn ghost" href="#guide">Read the Field Guide</a></div>
   </div>
 </main>
 
@@ -379,7 +380,7 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 <div class="wrap fv" id="obv" hidden>
   <div class="eyebrow mono">Integration · Reliability</div>
   <h2>Transactional Outbox Manager</h2>
-  <p class="lead">Inspect queued, dispatched, and dead-letter events sent to Fortline. Retry failed events or trigger manual dispatch.</p>
+  <p class="lead">Inspect queued, dispatched, and dead-letter events sent to Maritera. Retry failed events or trigger manual dispatch.</p>
   <div id="obw"></div>
 </div>
 <div class="wrap fv" id="ipv" hidden>
@@ -679,7 +680,7 @@ h+='<div class="box2"><div class="scr"><div class="sr hd"><span>Reference</span>
 var pendingPickups = rows.filter(function(r){ return r.type === 'Import' && (!r.truckId || r.status === 'Ordered'); });
 var pickupPanel = '';
 if (pendingPickups.length) {
-  pickupPanel = '<div class="box2" style="margin-bottom:14px;border-left:4px solid #2fc1b4"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:16px">🚢 Pending Pickup Requests from Fortline (' + pendingPickups.length + ')</h3><span class="pill ok">Automated Inbound</span></div><div class="scr" style="margin-top:10px">' +
+  pickupPanel = '<div class="box2" style="margin-bottom:14px;border-left:4px solid #2fc1b4"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:16px">🚢 Pending Pickup Requests from Maritera (' + pendingPickups.length + ')</h3><span class="pill ok">Automated Inbound</span></div><div class="scr" style="margin-top:10px">' +
   pendingPickups.map(function(p){
     return '<div class="row" style="justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><div><b>' + esc(p.ref) + '</b> (' + esc(p.cust) + ') · Container: ' + esc(p.cargo) + '<br><span class="hint">' + esc(p.origin) + ' → ' + esc(p.dest) + '</span></div><button class="add fc" data-assign-auto="' + esc(p.ref) + '" type="button">⚡ Assign Truck</button></div>';
   }).join('') + '</div></div>';
@@ -720,8 +721,8 @@ var ports=Object.keys(PORTS);if(ports.indexOf(o.port)<0)ports.unshift(o.port||'�
 var oceanBadge = '';
 var hasOcean = (o.history && o.history.some(function(x){ return /customs|ocean|released|vessel|fortline|boe|port gate/i.test(x.e); })) || o.type === 'Import';
 if (hasOcean) {
-  var oceanMsg = o.status === 'Held' ? 'Ocean / Customs Exception: Shipment Held by Authority' : (o.status === 'Customs' || o.status === 'In transit' || o.status === 'Out for Delivery' || o.status === 'Delivered' ? 'Ocean status from Fortline: Customs cleared (BOE #9872134) · Vessel departed (MSC Maya)' : 'Ocean status from Fortline: Container release authorized');
-  oceanBadge = '<div class="box2" style="margin:12px 0;background:rgba(47,193,180,0.08);border-left:4px solid #2fc1b4"><h4 style="margin:0 0 4px;color:#2fc1b4;font-size:14px">🌊 Ocean Status from Fortline</h4><p style="margin:0;font-size:13px">' + esc(oceanMsg) + '</p></div>';
+  var oceanMsg = o.status === 'Held' ? 'Ocean / Customs Exception: Shipment Held by Authority' : (o.status === 'Customs' || o.status === 'In transit' || o.status === 'Out for Delivery' || o.status === 'Delivered' ? 'Ocean status from Maritera: Customs cleared (BOE #9872134) · Vessel departed (MSC Maya)' : 'Ocean status from Maritera: Container release authorized');
+  oceanBadge = '<div class="box2" style="margin:12px 0;background:rgba(47,193,180,0.08);border-left:4px solid #2fc1b4"><h4 style="margin:0 0 4px;color:#2fc1b4;font-size:14px">🌊 Ocean Status from Maritera</h4><p style="margin:0;font-size:13px">' + esc(oceanMsg) + '</p></div>';
 }
 var h='<div class="pn" role="dialog" aria-modal="true" aria-label="Shipment '+esc(o.ref)+'"><div class="row"><div><h3>'+esc(o.ref)+'</h3><span class="hint">'+o.type+' · '+esc(o.cust)+'</span></div><button class="b2" id="d-x" type="button">Close</button></div>'+(msg?'<p role="status" style="margin:12px 0 0;color:'+(bad?'#f2762b':'#5de68f')+'">'+esc(msg)+'</p>':'')+tl+oceanBadge+
 '<div class="row" style="align-items:flex-end;justify-content:flex-start;gap:10px"><div style="flex:1;min-width:150px"><label for="d-st">Update status</label><select id="d-st">'+['Ordered','Documentation','Customs','In transit','Out for Delivery','Delivered','Held'].map(function(s){return'<option'+(s==o.status?' selected':'')+'>'+s+'</option>'}).join('')+'</select></div><div style="flex:2;min-width:180px"><label for="d-stn">Note (optional)</label><input id="d-stn" type="text" maxlength="200"></div><button class="add" id="d-sb" type="button">Update</button></div>'+
@@ -1073,7 +1074,7 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}else{i
         };
         gpsStatusText = "Live GPS: " + lastCoords.lat + "° N, " + lastCoords.lng + "° E";
         // A location fix is not a milestone. It used to post "truck.departed_pickup" on every fix, which
-        // flooded the outbox and told Fortline the truck had departed. The latest coordinates are attached
+        // flooded the outbox and told Maritera the truck had departed. The latest coordinates are attached
         // to the next real milestone event by postEvent instead.
         renderDriverUI();
       },
@@ -1670,7 +1671,7 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}else{i
     { target: '#t2', text: 'Operations: Access fleet assignments, driver mode, and the transactional outbox.' },
     { target: '#t2a', text: 'Fleet: Manage trucks, assign drivers, and schedule vehicle maintenance.' },
     { target: '#t2b', text: 'Driver Mode: Mobile-first interface for drivers to report departure, gate-in, and upload POD.' },
-    { target: '#t2c', text: 'Outbox Manager: Reliable transactional outbox delivering events to Fortline.' },
+    { target: '#t2c', text: 'Outbox Manager: Reliable transactional outbox delivering events to Maritera.' },
     { target: '#t6', text: 'Impact: Verified database metrics: on-time rates, fleet utilization, and corridor delays.' },
     { target: '#t7', text: 'Field Guide: Read real-world technical architecture, glossary, and deployment workflows.' }
   ];
