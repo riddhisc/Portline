@@ -123,7 +123,9 @@ async def assign_truck(
     return job_svc.check_and_store_idempotency(
         db, idempotency_key,
         raw_body,
-        lambda: job_svc.assign_truck_to_job(db, job_ref, body.truck_id, body.force, actor),
+        lambda: job_svc.assign_truck_to_job(
+            db, job_ref, body.truck_id, body.force, actor, body.region_override, body.region_override_reason
+        ),
     )
 
 

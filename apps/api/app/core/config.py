@@ -89,6 +89,8 @@ class Settings(BaseSettings):
             problems.append("STORAGE_BACKEND must be s3 (local disk is ephemeral on most hosts)")
         if self.database_url.startswith("sqlite"):
             problems.append("DATABASE_URL must be PostgreSQL")
+        if not (self.fleet_enforce_truck_type and self.fleet_enforce_region and self.fleet_enforce_capacity):
+            problems.append("FLEET_ENFORCE_TRUCK_TYPE, FLEET_ENFORCE_REGION and FLEET_ENFORCE_CAPACITY must all be true")
         if not self.rate_limit_enabled:
             problems.append("RATE_LIMIT_ENABLED must be true")
         if any("localhost" in o or "127.0.0.1" in o for o in self.cors_origin_list):

@@ -355,4 +355,7 @@ class AssignmentHistory(Base):
     action: Mapped[str] = mapped_column(String(16), nullable=False)  # assigned | reassigned | released
     reason: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     actor_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    region_override: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    truck_region: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    shipment_region: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

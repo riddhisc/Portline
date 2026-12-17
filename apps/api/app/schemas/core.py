@@ -297,7 +297,9 @@ class NoteCreateRequest(BaseModel):
 class AssignRequest(BaseModel):
     truck_id: str | None = None
     ref: str | None = None
-    force: bool = False
+    force: bool = False  # reassign a truck that is already assigned elsewhere (not a region override)
+    region_override: bool = False  # separate: allow a cross-region assignment (admin/ops, reason required)
+    region_override_reason: str = Field(default="", max_length=255)
 
 
 class BulkImportRequest(BaseModel):

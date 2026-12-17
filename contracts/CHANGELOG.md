@@ -8,6 +8,11 @@
 - `POST /trucks/{truck_id}/driver/account` (admin only): creates a driver login and links it to the truck's driver; returns a one-time temporary password.
 - Optional `Idempotency-Key` header on `POST /trucks/{id}/assign`, `POST /trucks/{id}/release`, `POST /shipments/{ref}/assign`, `/release` and `/status` (durable, PostgreSQL-backed, same semantics as the job endpoints).
 
+- `AssignRequest` / `JobAssignTruckRequest`: optional `region_override` and `region_override_reason` (separate from `force`). A cross-region assignment is refused (422 `region_mismatch`) unless an admin or ops user sets `region_override` with a reason of at least 10 characters; partner API clients get 403 `override_not_permitted`. Actor, truck region, shipment region and reason are stored in assignment history and the audit log.
+- `JobCreate`: optional `gstin`, `eway_bill_no`, `eway_generated_at` (validated locally). `JobOut`: `vehicle_registration`, `gstin`, `eway_bill_no`, `eway_generated_at`.
+- Optional `Idempotency-Key` now also on `POST /shipments`, `/shipments/bulk`, `PATCH /shipments/{ref}`, `POST /shipments/{ref}/notes`, `POST /shipments/{ref}/documents`, `POST /trucks`, `POST /trucks/{id}/maintenance`.
+- Assignment errors: 422 `truck_type_mismatch`, `region_mismatch`, `capacity_exceeded`, `capacity_unverifiable`, `override_reason_required`; 422 `invalid_capacity` on truck create.
+
 ### Changed
 - Users with the `driver` role now only see their own shipment(s) and truck in `GET /shipments`, `GET /shipments/{ref}` (404 for others) and `GET /trucks`.
 - `PUT /trucks/{id}/driver` rejects a `user_id` that is not an active driver account (422) or is already linked to another truck (409).

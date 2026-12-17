@@ -19,7 +19,7 @@ from app.schemas.core import (
     TruckUpdate,
 )
 from app.services.audit import log_audit
-from app.services.fleet_rules import check_assignment_compatibility
+from app.services.fleet_rules import check_assignment_compatibility, parse_capacity_tonnes
 from app.services.rules import (
     TRUCK_CATEGORIES,
     now_iso,
@@ -75,7 +75,13 @@ def _append_truck_log(truck: Truck, entry: str) -> None:
 
 
 def _record_assignment(
-    db: Session, sh: Shipment, truck: Truck, action: str, reason: str, actor: User | None
+    db: Session,
+    sh: Shipment,
+    truck: Truck,
+    action: str,
+    reason: str,
+    actor: User | None,
+    override: dict[str, str] | None = None,
 ) -> None:
     db.add(
         AssignmentHistory(
@@ -87,6 +93,9 @@ def _record_assignment(
             action=action,
             reason=reason[:255],
             actor_id=str(actor.id) if actor else None,
+            region_override=override is not None,
+            truck_region=(override or {}).get("truck_region", ""),
+            shipment_region=(override or {}).get("shipment_region", ""),
         )
     )
 
@@ -107,6 +116,8 @@ def list_trucks(db: Session, actor: User | None = None) -> list[TruckOut]:
 def create_truck(db: Session, body: TruckCreate, actor: User | None) -> TruckOut:
     if body.cat not in TRUCK_CATEGORIES:
         raise AppError("invalid_category", f"Unknown truck category: {body.cat}", 422)
+    if body.cap.strip() and parse_capacity_tonnes(body.cap) is None:
+        raise AppError("invalid_capacity", "Capacity must be a number of tonnes, e.g. 20 t.", 422)
     truck = Truck(
         name=body.name.strip(),
         cat=body.cat,
@@ -196,11 +207,13 @@ def assign_truck(
     truck_id: str,
     force: bool,
     actor: User | None,
+    region_override: bool = False,
+    region_override_reason: str = "",
 ) -> ActionMessage:
     if db.get_bind().dialect.name == "postgresql":
-        return _assign_truck(db, ref, truck_id, force, actor)
+        return _assign_truck(db, ref, truck_id, force, actor, region_override, region_override_reason)
     with _SQLITE_ASSIGN_LOCK:
-        return _assign_truck(db, ref, truck_id, force, actor)
+        return _assign_truck(db, ref, truck_id, force, actor, region_override, region_override_reason)
 
 
 def _assign_truck(
@@ -209,6 +222,8 @@ def _assign_truck(
     truck_id: str,
     force: bool,
     actor: User | None,
+    region_override: bool = False,
+    region_override_reason: str = "",
 ) -> ActionMessage:
     s_repo = ShipmentRepository(db)
     t_repo = TruckRepository(db)
@@ -263,7 +278,7 @@ def _assign_truck(
         )
         if clash:
             raise AppError("driver_conflict", "This driver account is linked to more than one truck.", 409)
-    check_assignment_compatibility(sh, truck, force)
+    override = check_assignment_compatibility(sh, truck, actor, region_override, region_override_reason)
 
     if sh.truck_id and sh.truck_id != truck.id:
         old_truck = t_repo.get_by_any_id(str(sh.truck_id))
@@ -297,7 +312,15 @@ def _assign_truck(
         }
     ] + list(sh.history or [])
 
-    _record_assignment(db, sh, truck, "reassigned" if was_reassign else "assigned", "force" if force else "", actor)
+    _record_assignment(
+        db,
+        sh,
+        truck,
+        "reassigned" if was_reassign else "assigned",
+        (override["reason"] if override else ("force" if force else "")),
+        actor,
+        override,
+    )
     log_audit(
         db,
         actor,
@@ -305,7 +328,21 @@ def _assign_truck(
         "shipment",
         ref,
         None,
-        {"truck_id": truck_public_id(truck), "truck_name": truck.name, "force": force},
+        {
+            "truck_id": truck_public_id(truck),
+            "truck_name": truck.name,
+            "force": force,
+            **(
+                {
+                    "region_override": True,
+                    "truck_region": override["truck_region"],
+                    "shipment_region": override["shipment_region"],
+                    "reason": override["reason"],
+                }
+                if override
+                else {}
+            ),
+        },
     )
     db.commit()
     return ActionMessage(ok=True, msg=f"{truck.name} assigned to {ref}.")

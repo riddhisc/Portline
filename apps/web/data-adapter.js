@@ -84,6 +84,11 @@
 
     async function rawFetch(path, opts, retry) {
       opts = opts || {};
+      if (!retry && String(opts.method || "GET").toUpperCase() === "POST" && path.indexOf("/auth/") !== 0 &&
+          !(opts.headers && opts.headers["Idempotency-Key"]) && window.crypto && crypto.randomUUID) {
+        // One key per user action, reused on the automatic token-refresh retry, so a repeat can never double-apply.
+        opts = Object.assign({}, opts, { headers: Object.assign({}, opts.headers || {}, { "Idempotency-Key": crypto.randomUUID() }) });
+      }
       var headers = Object.assign({}, opts.headers || {});
       if (accessToken) headers["Authorization"] = "Bearer " + accessToken;
       var res = await fetch(baseUrl + path, Object.assign({}, opts, { headers: headers }));
@@ -281,12 +286,14 @@
           });
         }, rollback);
       },
-      syncAssign: function (ref, truckId, force, rollback) {
+      syncAssign: function (ref, truckId, force, regionReason, rollback) {
+        var body = { truck_id: truckId, force: !!force };
+        if (regionReason) { body.region_override = true; body.region_override_reason = String(regionReason); }
         writeThrough(function () {
           return jsonFetch("/shipments/" + encodeURIComponent(ref) + "/assign", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ truck_id: truckId, force: !!force })
+            body: JSON.stringify(body)
           });
         }, rollback);
       },

@@ -35,6 +35,12 @@ services:
         value: "portline-documents"
       - key: STORAGE_S3_ENDPOINT_URL
         sync: false
+      - key: FLEET_ENFORCE_TRUCK_TYPE
+        value: "true"
+      - key: FLEET_ENFORCE_REGION
+        value: "true"
+      - key: FLEET_ENFORCE_CAPACITY
+        value: "true"
       - key: DEMO_LOGIN_ENABLED
         value: "true"
       - key: SKIP_SEED

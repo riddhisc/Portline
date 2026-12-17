@@ -53,10 +53,13 @@ def list_shipments(
 @router.post("", response_model=ShipmentOut, status_code=201)
 def create_shipment(
     body: ShipmentCreate,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     user: User = Depends(require_role("admin", "ops")),
     db: Session = Depends(get_db),
 ) -> ShipmentOut:
-    return ship_svc.create_shipment(db, body, user)
+    return check_and_store_idempotency(
+        db, idempotency_key, f"POST /shipments {body.model_dump_json()}".encode(), lambda: ship_svc.create_shipment(db, body, user)
+    )
 
 
 @router.post(
@@ -67,10 +70,14 @@ def create_shipment(
 )
 def bulk_import(
     body: BulkImportRequest,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     user: User = Depends(require_role("admin", "ops")),
     db: Session = Depends(get_db),
 ) -> BulkImportResponse:
-    return ship_svc.bulk_create_shipments(db, body.shipments, user)
+    return check_and_store_idempotency(
+        db, idempotency_key, f"POST /shipments/bulk {body.model_dump_json()}".encode(),
+        lambda: ship_svc.bulk_create_shipments(db, body.shipments, user),
+    )
 
 
 @router.get("/{ref}", response_model=ShipmentOut)
@@ -86,10 +93,14 @@ def get_shipment(
 def update_shipment(
     ref: str,
     body: ShipmentUpdate,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     user: User = Depends(require_role("admin", "ops")),
     db: Session = Depends(get_db),
 ) -> ShipmentOut:
-    return ship_svc.update_shipment(db, ref, body, user)
+    return check_and_store_idempotency(
+        db, idempotency_key, f"PATCH /shipments/{ref} {body.model_dump_json()}".encode(),
+        lambda: ship_svc.update_shipment(db, ref, body, user),
+    )
 
 
 @router.delete("/{ref}", status_code=204)
@@ -121,10 +132,14 @@ def update_status(
 def add_note(
     ref: str,
     body: NoteCreateRequest,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     user: User = Depends(require_role("admin", "ops")),
     db: Session = Depends(get_db),
 ) -> ShipmentOut:
-    return ship_svc.add_shipment_note(db, ref, body.txt, user)
+    return check_and_store_idempotency(
+        db, idempotency_key, f"POST /shipments/{ref}/notes {body.model_dump_json()}".encode(),
+        lambda: ship_svc.add_shipment_note(db, ref, body.txt, user),
+    )
 
 
 @router.post("/{ref}/assign", response_model=ActionMessage)
@@ -142,7 +157,7 @@ def assign_truck(
         db,
         idempotency_key,
         f"POST /shipments/{ref}/assign {body.model_dump_json()}".encode(),
-        lambda: fleet_svc.assign_truck(db, ref, truck_id, body.force, user),
+        lambda: fleet_svc.assign_truck(db, ref, truck_id, body.force, user, body.region_override, body.region_override_reason),
     )
 
 

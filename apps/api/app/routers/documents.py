@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
+import hashlib
+
+from fastapi import APIRouter, Depends, File, Form, Header, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -8,6 +10,7 @@ from app.models.core import User
 from app.schemas.core import ActionMessage, DocumentOut
 from app.services import documents as doc_svc
 from app.services.auth import get_current_user, require_role
+from app.services.jobs import check_and_store_idempotency
 from app.services.rules import clean_filename
 from app.services.storage import LocalDiskStorage, S3Storage, StorageBackend
 
@@ -40,19 +43,26 @@ async def upload_shipment_document(
     ref: str,
     kind: str = Form(...),
     file: UploadFile = File(...),
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     storage: StorageBackend = Depends(get_storage),
 ) -> DocumentOut:
     content = await file.read()
-    return doc_svc.upload_document(
-        db=db,
-        storage=storage,
-        ref=ref,
-        kind=kind,
-        filename=file.filename or "file",
-        content=content,
-        actor=user,
+    fingerprint = f"POST /shipments/{ref}/documents {kind} {file.filename} {hashlib.sha256(content).hexdigest()}"
+    return check_and_store_idempotency(
+        db,
+        idempotency_key,
+        fingerprint.encode(),
+        lambda: doc_svc.upload_document(
+            db=db,
+            storage=storage,
+            ref=ref,
+            kind=kind,
+            filename=file.filename or "file",
+            content=content,
+            actor=user,
+        ),
     )
 
 

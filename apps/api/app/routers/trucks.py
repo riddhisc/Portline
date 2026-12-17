@@ -33,10 +33,13 @@ def list_trucks(
 @router.post("", response_model=TruckOut, status_code=201)
 def create_truck(
     body: TruckCreate,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     user: User = Depends(require_role("admin", "ops")),
     db: Session = Depends(get_db),
 ) -> TruckOut:
-    return fleet_svc.create_truck(db, body, user)
+    return check_and_store_idempotency(
+        db, idempotency_key, f"POST /trucks {body.model_dump_json()}".encode(), lambda: fleet_svc.create_truck(db, body, user)
+    )
 
 
 @router.patch("/{truck_id}", response_model=TruckOut)
@@ -73,7 +76,7 @@ def assign_to_shipment(
         db,
         idempotency_key,
         f"POST /trucks/{truck_id}/assign {body.model_dump_json()}".encode(),
-        lambda: fleet_svc.assign_truck(db, ref, truck_id, body.force, user),
+        lambda: fleet_svc.assign_truck(db, ref, truck_id, body.force, user, body.region_override, body.region_override_reason),
     )
 
 
@@ -127,10 +130,14 @@ def provision_driver_account(
 def add_maintenance(
     truck_id: str,
     body: MaintCreate,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     user: User = Depends(require_role("admin", "ops")),
     db: Session = Depends(get_db),
 ) -> TruckOut:
-    return fleet_svc.add_maintenance(db, truck_id, body, user)
+    return check_and_store_idempotency(
+        db, idempotency_key, f"POST /trucks/{truck_id}/maintenance {body.model_dump_json()}".encode(),
+        lambda: fleet_svc.add_maintenance(db, truck_id, body, user),
+    )
 
 
 @router.patch("/{truck_id}/maintenance/{maint_id}", response_model=TruckOut)

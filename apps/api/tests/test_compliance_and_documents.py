@@ -134,3 +134,57 @@ def test_clamav_verdicts(monkeypatch) -> None:  # type: ignore[no-untyped-def]
         malware.scan_upload(b"bad")
     assert e.value.code == "malware_detected"
     get_settings.cache_clear()
+
+
+def test_add_truck_registration_capacity_and_idempotent_create(client: tuple[TestClient, Session]) -> None:
+    tc, _db = client
+    h = _login(tc)
+    base = {"name": "Reg Truck", "cat": "Box truck", "cap": "8 t", "vehicleRegistration": "22bh1234aa"}
+    hk = {**h, "Idempotency-Key": "truck-create-1"}
+    a = tc.post("/trucks", headers=hk, json=base)
+    b = tc.post("/trucks", headers=hk, json=base)
+    assert a.status_code == 201 and b.status_code == 201 and a.json()["id"] == b.json()["id"]
+    assert a.json()["vehicleRegistration"] == "22BH1234AA"
+    assert len([t for t in tc.get("/trucks", headers=h).json() if t["name"] == "Reg Truck"]) == 1
+    assert tc.post("/trucks", headers=h, json={**base, "name": "Bad Cap", "cap": "heavy"}).status_code == 422
+    # Registration can be corrected afterwards and bad values are refused.
+    tid = a.json()["id"]
+    assert tc.patch(f"/trucks/{tid}", headers=h, json={"vehicleRegistration": "MH12AB1234"}).status_code == 200
+    assert tc.patch(f"/trucks/{tid}", headers=h, json={"vehicleRegistration": "BAD"}).status_code == 422
+
+
+def test_shipment_create_update_note_bulk_and_upload_are_idempotent(client: tuple[TestClient, Session]) -> None:
+    tc, _db = client
+    h = _login(tc)
+    body = {"ref": "IDP-1", "cust": "Co", "type": "Import", "status": "Documentation", "port": "JNPT"}
+    k = {**h, "Idempotency-Key": "ship-create"}
+    assert tc.post("/shipments", headers=k, json=body).status_code == 201
+    assert tc.post("/shipments", headers=k, json=body).status_code == 201  # replay, not a 409 duplicate-ref
+    n = {**h, "Idempotency-Key": "ship-note"}
+    r1 = tc.post("/shipments/IDP-1/notes", headers=n, json={"txt": "called driver"})
+    r2 = tc.post("/shipments/IDP-1/notes", headers=n, json={"txt": "called driver"})
+    assert r1.status_code == r2.status_code and r1.json() == r2.json()
+    got = tc.get("/shipments/IDP-1", headers=h).json()
+    assert sum(1 for x in got["notes"] if "called driver" in str(x)) == 1
+    up = {**h, "Idempotency-Key": "doc-up"}
+    files = {"file": ("pod.pdf", b"%PDF-1.4 x", "application/pdf")}
+    d1 = tc.post("/shipments/IDP-1/documents", headers=up, data={"kind": _kind()}, files=files)
+    d2 = tc.post("/shipments/IDP-1/documents", headers=up, data={"kind": _kind()}, files=files)
+    assert d1.status_code == 201 and d2.status_code == 201 and d1.json()["id"] == d2.json()["id"]
+    assert len(tc.get("/shipments/IDP-1/documents", headers=h).json()) == 1
+
+
+def test_job_api_carries_compliance_fields_and_vehicle_registration(client: tuple[TestClient, Session]) -> None:
+    tc, _db = client
+    h = _login(tc)
+    body = {"customer_name": "Cmp Co", "origin": "Pune", "destination": "JNPT", "port": "JNPT", "type": "Export", "container_no": GOOD_BOX, "gstin": GOOD_GSTIN, "eway_bill_no": "1234 5678 9012"}
+    r = tc.post("/jobs", headers=h, json=body)
+    assert r.status_code == 201, r.text
+    job = r.json()
+    assert (job["container_no"], job["gstin"], job["eway_bill_no"]) == (GOOD_BOX, GOOD_GSTIN, "123456789012")
+    assert tc.post("/jobs", headers=h, json={**body, "gstin": "27AAPFU0939F1ZX"}).status_code == 422
+    assert tc.post("/jobs", headers=h, json={**body, "eway_bill_no": "123"}).status_code == 422
+    assert "vehicle_registration" in tc.get(f"/jobs/{job['job_ref']}", headers=h).json()
+    # The same values are visible through the shipment API used by the web app.
+    ship = tc.get(f"/shipments/{job['ref']}", headers=h).json()
+    assert ship["gstin"] == GOOD_GSTIN and ship["ewayBillNo"] == "123456789012"

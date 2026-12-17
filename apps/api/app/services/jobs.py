@@ -148,6 +148,10 @@ def serialize_job(sh: Shipment) -> JobOut:
         truck_type=sh.truck_type,
         truck_id=t_id,
         truck_name=sh.truck_name,
+        vehicle_registration=(sh.truck.vehicle_registration if sh.truck else "") or "",
+        gstin=sh.gstin or "",
+        eway_bill_no=sh.eway_bill_no or "",
+        eway_generated_at=sh.eway_generated_at or "",
         eta=sh.eta,
         actual=sh.actual,
         delay=sh.delay,
@@ -284,6 +288,9 @@ def create_job(db: Session, body: JobCreate, actor: User | None = None) -> JobOu
         cargo=body.cargo.strip(),
         hs=body.hs.strip(),
         container_no=body.container_no or "",
+        gstin=body.gstin,
+        eway_bill_no=body.eway_bill_no,
+        eway_generated_at=body.eway_generated_at[:32],
         truck_type=body.truck_type,
         eta=body.eta,
         actual="",
@@ -337,6 +344,8 @@ def assign_truck_to_job(
     truck_id: str,
     force: bool = False,
     actor: User | None = None,
+    region_override: bool = False,
+    region_override_reason: str = "",
 ) -> JobOut:
     sh = db.scalar(
         select(Shipment)
@@ -347,7 +356,7 @@ def assign_truck_to_job(
         raise AppError("not_found", f"Job {job_ref} not found.", 404)
 
     # Use existing fleet assignment logic
-    assign_truck(db, sh.ref, truck_id, force, actor)
+    assign_truck(db, sh.ref, truck_id, force, actor, region_override, region_override_reason)
     db.refresh(sh)
 
     # Ensure leg has truck & driver linked

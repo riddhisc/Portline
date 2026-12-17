@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.services.rules import validate_container_no
+from app.services.rules import validate_container_no, validate_eway_bill_no, validate_gstin
 
 
 class ContractVersionOut(BaseModel):
@@ -77,6 +77,10 @@ class JobOut(BaseModel):
     truck_type: str
     truck_id: str = ""
     truck_name: str = ""
+    vehicle_registration: str = ""
+    gstin: str = ""
+    eway_bill_no: str = ""
+    eway_generated_at: str = ""
     eta: str | None = None
     actual: str = ""
     delay: int = 0
@@ -98,6 +102,26 @@ class JobCreate(BaseModel):
     truck_type: str = "Container truck"
     eta: str | None = None
     weight_kg: float | None = None
+    # Local format/checksum validation only; nothing is verified with GST or NIC systems.
+    gstin: str = ""
+    eway_bill_no: str = ""
+    eway_generated_at: str = ""
+
+    @field_validator("gstin")
+    @classmethod
+    def validate_job_gstin(cls, value: str) -> str:
+        clean = value.strip().upper()
+        if clean and not validate_gstin(clean):
+            raise ValueError("gstin must be a valid GSTIN format and checksum")
+        return clean
+
+    @field_validator("eway_bill_no")
+    @classmethod
+    def validate_job_eway(cls, value: str) -> str:
+        clean = value.replace(" ", "").replace("-", "")
+        if clean and not validate_eway_bill_no(clean):
+            raise ValueError("eway_bill_no must be a 12-digit E-Way Bill number")
+        return clean
 
     @model_validator(mode="before")
     @classmethod
@@ -149,6 +173,9 @@ class JobCreate(BaseModel):
 class JobAssignTruckRequest(BaseModel):
     truck_id: str
     force: bool = False
+    # Region override is for signed-in admin/ops users only; partner API clients cannot use it.
+    region_override: bool = False
+    region_override_reason: str = Field(default="", max_length=255)
 
 
 class TrackingEventCreate(BaseModel):
