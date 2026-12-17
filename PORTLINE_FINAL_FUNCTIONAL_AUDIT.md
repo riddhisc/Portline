@@ -11,7 +11,7 @@ Implemented (`app/services/fleet.py`, `fleet_rules.py`, migration `0008_assignme
 - `assignment_history` table records every assigned / reassigned / released action with truck, driver name, reason and actor. Assign, reassign, replace, manual release, delivery and shipment deletion all write to it.
 - Trucks are released on delivery and on shipment deletion. **There is no "Cancelled" shipment status in the domain**, so release-on-cancellation cannot exist until one is defined (decision D4).
 - Capacity unit is defined: truck `cap` is tonnes ("28 t"), shipment `weight` is kilograms. Parsing is in `fleet_rules.py`.
-- Vehicle-type, region and capacity compatibility checks exist but are **off by default** (`FLEET_ENFORCE_TRUCK_TYPE`, `FLEET_ENFORCE_REGION`, `FLEET_ENFORCE_CAPACITY`). The business rules were not supplied and were not invented (decisions D1-D3). When on, unreadable values are rejected, not allowed.
+- Compatibility checks are **on by default** following the owner's decisions of 2026-12-17: (D1) truck category must equal the shipment's requested vehicle type; (D2) truck region must equal the shipment's region, and an operator may override this with `force`; (D3) load must not exceed capacity (truck tonnes vs shipment kg, no safety margin). Type and capacity cannot be overridden by `force`. Shipments with no vehicle type or weight skip those checks; an unreadable capacity or weight is rejected. Switches: `FLEET_ENFORCE_TRUCK_TYPE`, `_REGION`, `_CAPACITY`. Consequence to expect: demo trucks will no longer be assignable to shipments of a different vehicle type. The web panel already sorts matching trucks first.
 - Route compatibility (road-leg distance, corridor) is **not implemented**; there is no rule source.
 - Tests: `tests/test_fleet_rules.py` (history, maintenance, delivery release, optional rules, 4-way concurrent race with exactly one winner). The race test passes on SQLite and on PostgreSQL 16.
 
@@ -58,8 +58,8 @@ Contract and signature behaviour is covered by the existing automated tests (HMA
 ## 9. Test results (this sandbox, 2026-12-17)
 | Check | Result |
 |---|---|
-| Backend pytest, SQLite | 181 passed, 1 skipped |
-| Backend pytest, fresh PostgreSQL 16.15 | 182 passed (includes the 4-way concurrent assignment test and migration up/down/up) |
+| Backend pytest, SQLite | 184 passed, 1 skipped |
+| Backend pytest, fresh PostgreSQL 16.15 | 185 passed (includes the 4-way concurrent assignment test and migration up/down/up) |
 | Alembic upgrade head, downgrade to 0002, upgrade again (PG) | passed (`test_migrations.py` updated: it still assumed head was 0003) |
 | ruff, mypy (36 files) | clean |
 | OpenAPI contract | regenerated, `--check` fresh, changelog updated |
@@ -73,9 +73,7 @@ Contract and signature behaviour is covered by the existing automated tests (HMA
 Note: `alembic/env.py` now calls `fileConfig(..., disable_existing_loggers=False)`; without it the migration test silenced app loggers and made a log-capture test fail only in the PostgreSQL run.
 
 ## 10. Decisions required from the business
-- D1 Which truck categories may carry which cargo/shipment types (a matrix)? Then switch on `FLEET_ENFORCE_TRUCK_TYPE`.
-- D2 Which regions may serve which ports, and is cross-region work allowed with approval? Then `FLEET_ENFORCE_REGION`.
-- D3 Capacity: confirm tonnes/kilograms, whether a safety margin applies, and whether multi-shipment loads are allowed. Then `FLEET_ENFORCE_CAPACITY`.
+- D1-D3 **decided** (strict type match; region match with force override; strict capacity, tonnes/kg, no margin). Still open: whether any truck category can carry another's cargo (a compatibility matrix instead of equality), and whether one truck may carry several shipments (not supported today).
 - D4 Is there a Cancelled status, and what should it do to the truck and the Maritera event stream?
 - D5 Which remaining commands need idempotency keys (shipment create, bulk import, uploads)?
 - D6 Should drivers be allowed to change milestones themselves in the web UI, and which ones?

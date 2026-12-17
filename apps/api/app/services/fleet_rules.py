@@ -34,7 +34,7 @@ def parse_weight_kg(text: str | None) -> float | None:
     return value * 1000 if (m.group(2) or "kg").lower().startswith("t") else value
 
 
-def check_assignment_compatibility(sh: Shipment, truck: Truck) -> None:
+def check_assignment_compatibility(sh: Shipment, truck: Truck, force: bool = False) -> None:
     settings = get_settings()
     if settings.fleet_enforce_truck_type and sh.truck_type and truck.cat != sh.truck_type:
         raise AppError(
@@ -42,7 +42,7 @@ def check_assignment_compatibility(sh: Shipment, truck: Truck) -> None:
             f"{truck.name} is a {truck.cat}; {sh.ref} requires a {sh.truck_type}.",
             422,
         )
-    if settings.fleet_enforce_region and sh.region and truck.region != sh.region:
+    if settings.fleet_enforce_region and not force and sh.region and truck.region != sh.region:
         raise AppError(
             "region_mismatch",
             f"{truck.name} operates in {truck.region}; {sh.ref} is in {sh.region}.",

@@ -53,11 +53,12 @@ class Settings(BaseSettings):
     demo_login_enabled: bool = False
     demo_login_email: str = "demo@portline.demo"
 
-    # Fleet assignment rules. These encode business decisions Portline's owner has not yet made,
-    # so they default to OFF (see PORTLINE_FINAL_FUNCTIONAL_AUDIT.md, "Decisions required").
-    fleet_enforce_truck_type: bool = False
-    fleet_enforce_region: bool = False
-    fleet_enforce_capacity: bool = False
+    # Fleet assignment rules, decided by the owner 2026-12-17: truck category must match the shipment's
+    # vehicle type; region must match unless the operator uses "force"; load must not exceed capacity
+    # (tonnes vs kg, no margin). Each can be switched off with the env var.
+    fleet_enforce_truck_type: bool = True
+    fleet_enforce_region: bool = True
+    fleet_enforce_capacity: bool = True
 
     # Command idempotency: an in-progress record older than this is treated as a crashed request.
     idempotency_stale_seconds: int = 300

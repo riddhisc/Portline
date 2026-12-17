@@ -263,7 +263,7 @@ def _assign_truck(
         )
         if clash:
             raise AppError("driver_conflict", "This driver account is linked to more than one truck.", 409)
-    check_assignment_compatibility(sh, truck)
+    check_assignment_compatibility(sh, truck, force)
 
     if sh.truck_id and sh.truck_id != truck.id:
         old_truck = t_repo.get_by_any_id(str(sh.truck_id))

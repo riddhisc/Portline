@@ -75,11 +75,44 @@ def test_delivery_releases_the_truck(client: tuple[TestClient, Session]) -> None
     assert truck is not None and truck.status == "Available" and truck.assign is None
 
 
+def test_owner_decided_rules_are_on_by_default() -> None:
+    from app.core.config import Settings
+
+    s = Settings(_env_file=None)  # type: ignore[call-arg]
+    assert (s.fleet_enforce_truck_type, s.fleet_enforce_region, s.fleet_enforce_capacity) == (True, True, True)
+
+
+def test_region_mismatch_can_be_overridden_with_force(client: tuple[TestClient, Session], monkeypatch: pytest.MonkeyPatch) -> None:
+    tc, _db = client
+    h = _login(tc)
+    _ship(tc, h, "FLT-6", truckType="Refrigerated")
+    monkeypatch.setenv("FLEET_ENFORCE_REGION", "true")
+    get_settings.cache_clear()
+    blocked = tc.post("/shipments/FLT-6/assign", headers=h, json={"truck_id": "s3"})  # Chennai truck, JNPT shipment
+    assert blocked.status_code == 422 and blocked.json()["code"] == "region_mismatch"
+    forced = tc.post("/shipments/FLT-6/assign", headers=h, json={"truck_id": "s3", "force": True})
+    assert forced.status_code == 200, forced.text
+
+
+def test_type_and_capacity_are_strict_even_with_force(client: tuple[TestClient, Session], monkeypatch: pytest.MonkeyPatch) -> None:
+    tc, _db = client
+    h = _login(tc)
+    _ship(tc, h, "FLT-7", truckType="Flatbed", weight="9000")
+    monkeypatch.setenv("FLEET_ENFORCE_TRUCK_TYPE", "true")
+    get_settings.cache_clear()
+    r = tc.post("/shipments/FLT-7/assign", headers=h, json={"truck_id": "s1", "force": True})  # Box truck
+    assert r.status_code == 422 and r.json()["code"] == "truck_type_mismatch"
+    monkeypatch.setenv("FLEET_ENFORCE_CAPACITY", "true")
+    get_settings.cache_clear()
+    _ship(tc, h, "FLT-8", truckType="Box truck", weight="9000")
+    r = tc.post("/shipments/FLT-8/assign", headers=h, json={"truck_id": "s1", "force": True})  # 6 t box truck
+    assert r.status_code == 422 and r.json()["code"] == "capacity_exceeded"
+
+
 def test_optional_compatibility_rules(client: tuple[TestClient, Session], monkeypatch: pytest.MonkeyPatch) -> None:
     tc, _db = client
     h = _login(tc)
     _ship(tc, h, "FLT-5", weight="9000")
-    # Off by default: a 6 t box truck may be assigned a 9 t load (business rule not yet decided).
     monkeypatch.setenv("FLEET_ENFORCE_CAPACITY", "true")
     get_settings.cache_clear()
     res = tc.post("/shipments/FLT-5/assign", headers=h, json={"truck_id": "s1"})  # 6 t

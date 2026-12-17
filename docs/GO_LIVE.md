@@ -123,7 +123,7 @@ Set `APP_ENV=production` only when real data goes in. The API then refuses to st
 | Variable | Default | Purpose |
 |---|---|---|
 | `APP_ENV` | `development` | `production` enables the startup gate |
-| `FLEET_ENFORCE_TRUCK_TYPE` / `_REGION` / `_CAPACITY` | `false` | Assignment compatibility rules; switch on once the business rules are decided (capacity: truck `cap` in tonnes, shipment weight in kg) |
+| `FLEET_ENFORCE_TRUCK_TYPE` / `_REGION` / `_CAPACITY` | `true` | Assignment compatibility rules (type must match; region must match unless `force`; load within capacity, truck `cap` in tonnes vs shipment weight in kg) |
 | `IDEMPOTENCY_STALE_SECONDS` | `300` | Age after which an abandoned in-progress idempotency record is taken over |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | empty, `3310` | Optional malware scan of uploads via clamd |
 | `MALWARE_SCAN_REQUIRED` | `false` | Reject uploads when the scanner is missing or unreachable |

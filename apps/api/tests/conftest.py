@@ -25,6 +25,10 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[tuple[T
     monkeypatch.setenv("DATABASE_URL", test_db_url)
     monkeypatch.setenv("STORAGE_DIR", str(storage_dir))
     monkeypatch.setenv("JWT_SECRET", "test-secret-key-at-least-32-characters-long")
+    # Fleet compatibility rules are ON by default in production; most tests are about other things.
+    # tests/test_fleet_rules.py switches them on explicitly.
+    for rule in ("TRUCK_TYPE", "REGION", "CAPACITY"):
+        monkeypatch.setenv(f"FLEET_ENFORCE_{rule}", "false")
     get_settings.cache_clear()
 
     connect_args = {"check_same_thread": False} if test_db_url.startswith("sqlite") else {}
