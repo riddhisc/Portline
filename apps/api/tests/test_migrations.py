@@ -46,22 +46,19 @@ def test_upgrade_downgrade_upgrade_on_postgres(monkeypatch: pytest.MonkeyPatch) 
         with engine.connect() as conn:
             assert conn.execute(text("SELECT nextval('job_ref_seq')")).scalar() is not None
 
-        # Downgrade one revision from the current head (0007 -> 0006), then upgrade again.
-        command.downgrade(cfg, "-1")
-        inspector = inspect(create_engine(PG_URL))
-        assert "vehicle_registration" not in {c["name"] for c in inspector.get_columns("trucks")}
-        assert "gstin" not in {c["name"] for c in inspector.get_columns("shipments")}
-        assert "eway_bill_no" not in {c["name"] for c in inspector.get_columns("shipments")}
-        assert "command_idempotency" in inspector.get_table_names()
-        # Earlier migrations remain applied when only the latest revision is downgraded.
-        assert "webhook_api_key" in {c["name"] for c in inspector.get_columns("api_clients")}
+        assert "assignment_history" in insp.get_table_names()
+
+        # Every migration after 0002 downgrades cleanly (0008 back to 0002) and upgrades again
+        command.downgrade(cfg, "0002_fortline_integration")
+        assert "assignment_history" not in inspect(create_engine(PG_URL)).get_table_names()
+        assert "webhook_api_key" not in {
+            c["name"] for c in inspect(create_engine(PG_URL)).get_columns("api_clients")
+        }
         command.upgrade(cfg, "head")
-        inspector = inspect(create_engine(PG_URL))
-        assert "vehicle_registration" in {c["name"] for c in inspector.get_columns("trucks")}
-        assert "gstin" in {c["name"] for c in inspector.get_columns("shipments")}
-        assert "eway_bill_no" in {c["name"] for c in inspector.get_columns("shipments")}
-        assert "command_idempotency" in inspector.get_table_names()
-        assert "webhook_api_key" in {c["name"] for c in inspector.get_columns("api_clients")}
+        assert "assignment_history" in inspect(create_engine(PG_URL)).get_table_names()
+        assert "webhook_api_key" in {
+            c["name"] for c in inspect(create_engine(PG_URL)).get_columns("api_clients")
+        }
         engine.dispose()
     finally:
         _reset(PG_URL)

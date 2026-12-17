@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -20,6 +20,7 @@ from app.schemas.core import (
 from app.services import fleet as fleet_svc
 from app.services import shipments as ship_svc
 from app.services.auth import get_current_user, require_role
+from app.services.jobs import check_and_store_idempotency
 
 router = APIRouter(prefix="/shipments", tags=["shipments"])
 
@@ -33,7 +34,7 @@ def list_shipments(
     needsAttention: bool = False,
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=500),
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ShipmentListResponse:
     return ship_svc.list_shipments(
@@ -45,6 +46,7 @@ def list_shipments(
         needs_attn=needsAttention,
         page=page,
         page_size=page_size,
+        actor=user,
     )
 
 
@@ -74,10 +76,10 @@ def bulk_import(
 @router.get("/{ref}", response_model=ShipmentOut)
 def get_shipment(
     ref: str,
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ShipmentOut:
-    return ship_svc.get_shipment(db, ref)
+    return ship_svc.get_shipment(db, ref, user)
 
 
 @router.patch("/{ref}", response_model=ShipmentOut)
@@ -103,10 +105,16 @@ def delete_shipment(
 def update_status(
     ref: str,
     body: StatusUpdateRequest,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     user: User = Depends(require_role("admin", "ops")),
     db: Session = Depends(get_db),
 ) -> ShipmentOut:
-    return ship_svc.update_shipment_status(db, ref, body.status, body.note, user)
+    return check_and_store_idempotency(
+        db,
+        idempotency_key,
+        f"POST /shipments/{ref}/status {body.model_dump_json()}".encode(),
+        lambda: ship_svc.update_shipment_status(db, ref, body.status, body.note, user),
+    )
 
 
 @router.post("/{ref}/notes", response_model=ShipmentOut)
@@ -123,18 +131,31 @@ def add_note(
 def assign_truck(
     ref: str,
     body: AssignRequest,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     user: User = Depends(require_role("admin", "ops")),
     db: Session = Depends(get_db),
 ) -> ActionMessage:
     if not body.truck_id:
         raise AppError("validation_error", "truck_id is required.", 422)
-    return fleet_svc.assign_truck(db, ref, body.truck_id, body.force, user)
+    truck_id = body.truck_id
+    return check_and_store_idempotency(
+        db,
+        idempotency_key,
+        f"POST /shipments/{ref}/assign {body.model_dump_json()}".encode(),
+        lambda: fleet_svc.assign_truck(db, ref, truck_id, body.force, user),
+    )
 
 
 @router.post("/{ref}/release", response_model=ActionMessage)
 def release_truck(
     ref: str,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     user: User = Depends(require_role("admin", "ops")),
     db: Session = Depends(get_db),
 ) -> ActionMessage:
-    return fleet_svc.release_shipment_truck(db, ref, "released from shipment panel", user)
+    return check_and_store_idempotency(
+        db,
+        idempotency_key,
+        f"POST /shipments/{ref}/release".encode(),
+        lambda: fleet_svc.release_shipment_truck(db, ref, "released from shipment panel", user),
+    )

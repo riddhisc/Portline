@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -16,16 +17,17 @@ from app.schemas.core import (
 )
 from app.services import fleet as fleet_svc
 from app.services.auth import get_current_user, require_role
+from app.services.jobs import check_and_store_idempotency
 
 router = APIRouter(prefix="/trucks", tags=["trucks"])
 
 
 @router.get("", response_model=list[TruckOut])
 def list_trucks(
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[TruckOut]:
-    return fleet_svc.list_trucks(db)
+    return fleet_svc.list_trucks(db, user)
 
 
 @router.post("", response_model=TruckOut, status_code=201)
@@ -60,21 +62,34 @@ def delete_truck(
 def assign_to_shipment(
     truck_id: str,
     body: AssignRequest,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     user: User = Depends(require_role("admin", "ops")),
     db: Session = Depends(get_db),
 ) -> ActionMessage:
     if not body.ref:
         raise AppError("validation_error", "ref is required.", 422)
-    return fleet_svc.assign_truck(db, body.ref, truck_id, body.force, user)
+    ref = body.ref
+    return check_and_store_idempotency(
+        db,
+        idempotency_key,
+        f"POST /trucks/{truck_id}/assign {body.model_dump_json()}".encode(),
+        lambda: fleet_svc.assign_truck(db, ref, truck_id, body.force, user),
+    )
 
 
 @router.post("/{truck_id}/release", response_model=ActionMessage)
 def release(
     truck_id: str,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     user: User = Depends(require_role("admin", "ops")),
     db: Session = Depends(get_db),
 ) -> ActionMessage:
-    return fleet_svc.release_truck(db, truck_id, "", user)
+    return check_and_store_idempotency(
+        db,
+        idempotency_key,
+        f"POST /trucks/{truck_id}/release".encode(),
+        lambda: fleet_svc.release_truck(db, truck_id, "", user),
+    )
 
 
 @router.put("/{truck_id}/driver", response_model=TruckOut)
@@ -85,6 +100,27 @@ def save_driver(
     db: Session = Depends(get_db),
 ) -> TruckOut:
     return fleet_svc.save_driver(db, truck_id, body.name, body.phone, body.license, user, body.user_id)
+
+
+class DriverAccountCreate(BaseModel):
+    email: EmailStr
+    password: str | None = Field(default=None, min_length=8, max_length=128)
+
+
+class DriverAccountOut(BaseModel):
+    truck: TruckOut
+    temporary_password: str
+
+
+@router.post("/{truck_id}/driver/account", response_model=DriverAccountOut, status_code=201)
+def provision_driver_account(
+    truck_id: str,
+    body: DriverAccountCreate,
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+) -> DriverAccountOut:
+    truck, temp = fleet_svc.provision_driver_account(db, truck_id, body.email, user, body.password)
+    return DriverAccountOut(truck=truck, temporary_password=temp)
 
 
 @router.post("/{truck_id}/maintenance", response_model=TruckOut, status_code=201)

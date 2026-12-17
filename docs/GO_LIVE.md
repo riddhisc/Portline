@@ -116,3 +116,16 @@ Operator:
 ## Optional one-click demo sign-in
 
 Set `DEMO_LOGIN_ENABLED=true` on the Portline API service to show a **Continue as demo viewer (read-only)** button on the sign-in page. It signs in a dedicated `demo@portline.demo` user (change it with `DEMO_LOGIN_EMAIL`) that always has the `viewer` role. The user's password is random and never shown, so the button is the only way in, and the endpoint is rate limited. Leave it unset or `false` for a real deployment.
+
+## Production switch and new settings (functional audit)
+Set `APP_ENV=production` only when real data goes in. The API then refuses to start with the default JWT secret, demo login on, local-disk storage, SQLite, rate limiting off or localhost CORS origins.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `APP_ENV` | `development` | `production` enables the startup gate |
+| `FLEET_ENFORCE_TRUCK_TYPE` / `_REGION` / `_CAPACITY` | `false` | Assignment compatibility rules; switch on once the business rules are decided (capacity: truck `cap` in tonnes, shipment weight in kg) |
+| `IDEMPOTENCY_STALE_SECONDS` | `300` | Age after which an abandoned in-progress idempotency record is taken over |
+| `CLAMAV_HOST`, `CLAMAV_PORT` | empty, `3310` | Optional malware scan of uploads via clamd |
+| `MALWARE_SCAN_REQUIRED` | `false` | Reject uploads when the scanner is missing or unreachable |
+
+Backups: enable PostgreSQL point-in-time recovery and rehearse a restore; enable S3 bucket versioning, default encryption and a retention/lifecycle rule. None of this is configured by the repository. See `PORTLINE_FINAL_FUNCTIONAL_AUDIT.md`.

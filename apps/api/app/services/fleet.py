@@ -1,3 +1,4 @@
+import threading
 import uuid
 from typing import Any
 
@@ -5,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import AppError
-from app.models.core import Driver, Maintenance, Shipment, Truck, User
+from app.models.core import AssignmentHistory, Driver, Maintenance, Shipment, Truck, User
 from app.repositories.core import ShipmentRepository, TruckRepository
 from app.schemas.core import (
     ActionMessage,
@@ -18,6 +19,7 @@ from app.schemas.core import (
     TruckUpdate,
 )
 from app.services.audit import log_audit
+from app.services.fleet_rules import check_assignment_compatibility
 from app.services.rules import (
     TRUCK_CATEGORIES,
     now_iso,
@@ -72,14 +74,34 @@ def _append_truck_log(truck: Truck, entry: str) -> None:
     truck.log = [{"t": now_iso(), "e": entry}] + list(truck.log or [])
 
 
+def _record_assignment(
+    db: Session, sh: Shipment, truck: Truck, action: str, reason: str, actor: User | None
+) -> None:
+    db.add(
+        AssignmentHistory(
+            ref=sh.ref,
+            job_ref=sh.job_ref,
+            truck_id=truck_public_id(truck),
+            truck_name=truck.name,
+            driver_name=truck.driver.name if truck.driver else "",
+            action=action,
+            reason=reason[:255],
+            actor_id=str(actor.id) if actor else None,
+        )
+    )
+
+
 def _unlink_shipment(sh: Shipment, why: str) -> None:
     sh.truck_id = None
     sh.truck_name = ""
     sh.history = [{"t": now_iso(), "e": why}] + list(sh.history or [])
 
 
-def list_trucks(db: Session) -> list[TruckOut]:
-    return [serialize_truck(t) for t in TruckRepository(db).list_all()]
+def list_trucks(db: Session, actor: User | None = None) -> list[TruckOut]:
+    trucks = TruckRepository(db).list_all()
+    if actor is not None and actor.role == "driver":
+        trucks = [t for t in trucks if t.driver and t.driver.user_id == actor.id]
+    return [serialize_truck(t) for t in trucks]
 
 
 def create_truck(db: Session, body: TruckCreate, actor: User | None) -> TruckOut:
@@ -164,7 +186,24 @@ def delete_truck(db: Session, truck_id: str, actor: User | None) -> ActionMessag
     return ActionMessage(ok=True, msg="Truck removed.")
 
 
+# SQLite (development/tests only) has no row locks, so assignments are serialised in-process there.
+_SQLITE_ASSIGN_LOCK = threading.Lock()
+
+
 def assign_truck(
+    db: Session,
+    ref: str,
+    truck_id: str,
+    force: bool,
+    actor: User | None,
+) -> ActionMessage:
+    if db.get_bind().dialect.name == "postgresql":
+        return _assign_truck(db, ref, truck_id, force, actor)
+    with _SQLITE_ASSIGN_LOCK:
+        return _assign_truck(db, ref, truck_id, force, actor)
+
+
+def _assign_truck(
     db: Session,
     ref: str,
     truck_id: str,
@@ -181,16 +220,19 @@ def assign_truck(
         raise AppError("not_found", "Truck not found.", 404)
     # Serialize assignment decisions for this shipment and truck on PostgreSQL. The JSON
     # assignment marker cannot itself express a relational uniqueness constraint.
+    # Lock order is always shipment, then truck, so two concurrent assignments cannot deadlock.
     sh = db.scalar(select(Shipment).where(Shipment.id == sh.id).with_for_update()) or sh
     truck = db.scalar(
         select(Truck)
         .where(Truck.id == truck.id)
         .options(selectinload(Truck.driver), selectinload(Truck.maint_records))
         .with_for_update()
+        .execution_options(populate_existing=True)
     ) or truck
+    db.refresh(sh)
     if sh.status == "Delivered":
         raise AppError("shipment_delivered", f"{ref} is already delivered.", 400)
-    if truck.status == "Maintenance":
+    if truck.status == "Maintenance" or any(m.status == "In progress" for m in truck.maint_records):
         raise AppError("truck_maintenance", f"{truck.name} is in maintenance.", 400)
     if truck.assign and truck.assign.get("ref") == ref and sh.truck_id == truck.id:
         raise AppError("already_assigned", f"{truck.name} is already assigned to {ref}.", 400)
@@ -207,6 +249,21 @@ def assign_truck(
             f"{truck.name} is marked in use for another job. Set it to Available first.",
             400,
         )
+    # Another shipment may still point at this truck (stale marker): that is a conflict too.
+    other = db.scalar(
+        select(Shipment).where(Shipment.truck_id == truck.id, Shipment.id != sh.id, Shipment.status != "Delivered")
+    )
+    if other and not force:
+        raise AppError("truck_busy", f"{truck.name} is already assigned to {other.ref}. Use Reassign.", 409)
+    # A driver account can belong to one truck only, so a driver cannot be double-booked; guard it
+    # anyway in case data was imported without the unique constraint.
+    if truck.driver and truck.driver.user_id:
+        clash = db.scalar(
+            select(Driver).where(Driver.user_id == truck.driver.user_id, Driver.id != truck.driver.id)
+        )
+        if clash:
+            raise AppError("driver_conflict", "This driver account is linked to more than one truck.", 409)
+    check_assignment_compatibility(sh, truck)
 
     if sh.truck_id and sh.truck_id != truck.id:
         old_truck = t_repo.get_by_any_id(str(sh.truck_id))
@@ -215,12 +272,16 @@ def assign_truck(
             old_truck.status = "Available"
             old_truck.job = ""
             _append_truck_log(old_truck, f"Replaced on {ref} by {truck.name}")
+            _record_assignment(db, sh, old_truck, "released", f"replaced by {truck.name}", actor)
 
     if truck.assign and truck.assign.get("ref") != ref:
         old_sh = s_repo.get_by_ref(str(truck.assign["ref"]))
         if old_sh:
             _unlink_shipment(old_sh, f"{truck.name} was reassigned to {ref}")
 
+    was_reassign = bool(sh.truck_id and sh.truck_id != truck.id) or bool(
+        truck.assign and truck.assign.get("ref") != ref
+    )
     truck.assign = {"ref": ref, "at": now_iso()}
     truck.status = "In use"
     truck.job = f"{ref} · {sh.origin} → {sh.dest}"
@@ -236,6 +297,7 @@ def assign_truck(
         }
     ] + list(sh.history or [])
 
+    _record_assignment(db, sh, truck, "reassigned" if was_reassign else "assigned", "force" if force else "", actor)
     log_audit(
         db,
         actor,
@@ -306,6 +368,7 @@ def _release_truck_internal(
     truck.job = ""
     _append_truck_log(truck, f"Released from {ref}{suffix}")
     if sh:
+        _record_assignment(db, sh, truck, "released", why, actor)
         _unlink_shipment(sh, f"Vehicle released: {truck.name}{suffix}")
     log_audit(
         db,
@@ -339,6 +402,15 @@ def save_driver(
     if errors:
         raise AppError("validation_error", " ".join(errors), 422)
     drv = repo.get_or_create_driver(truck)
+    if user_id is not None:
+        account = db.get(User, user_id)
+        if account is None or account.role != "driver":
+            raise AppError("invalid_driver_user", "user_id must belong to a user with the driver role.", 422)
+        if not account.active:
+            raise AppError("invalid_driver_user", "The linked driver account is deactivated.", 422)
+        clash = db.scalar(select(Driver).where(Driver.user_id == user_id, Driver.id != drv.id))
+        if clash:
+            raise AppError("driver_user_taken", "That driver account is already linked to another truck.", 409)
     before = {"name": drv.name, "phone": drv.phone, "license": drv.license}
     if drv.name != n:
         _append_truck_log(truck, f"Driver: {drv.name or 'none'} → {n or 'none'}")
@@ -446,3 +518,43 @@ def update_maintenance_status(
     db.commit()
     db.refresh(truck)
     return serialize_truck(truck)
+
+
+def provision_driver_account(
+    db: Session, truck_id: str, email: str, actor: User | None, password: str | None = None
+) -> tuple[TruckOut, str]:
+    """Create a driver login (role driver) and link it to the truck's driver record.
+
+    Returns the truck and the one-time password (generated when none is supplied). The password is
+    never stored in clear text or written to the audit log.
+    """
+    import secrets
+
+    from app.core.security import hash_password
+    from app.repositories.core import UserRepository
+
+    repo = TruckRepository(db)
+    truck = repo.get_by_any_id(truck_id)
+    if not truck:
+        raise AppError("not_found", "Truck not found.", 404)
+    drv = repo.get_or_create_driver(truck)
+    if not drv.name:
+        raise AppError("driver_missing", "Save the driver's name, phone and licence before creating a login.", 422)
+    if drv.user_id is not None:
+        raise AppError("driver_has_account", "This driver already has a login.", 409)
+    clean = email.strip().lower()
+    users = UserRepository(db)
+    if users.get_by_email(clean):
+        raise AppError("duplicate_email", "A user with this email already exists.", 409)
+    temp = password or secrets.token_urlsafe(12)
+    if len(temp) < 8:
+        raise AppError("weak_password", "Password must be at least 8 characters.", 422)
+    user = User(email=clean, password_hash=hash_password(temp), role="driver", active=True)
+    db.add(user)
+    db.flush()
+    drv.user_id = user.id
+    _append_truck_log(truck, f"Driver login created for {drv.name}")
+    log_audit(db, actor, "driver.provision", "truck", truck_public_id(truck), None, {"email": clean, "user_id": str(user.id)})
+    db.commit()
+    db.refresh(truck)
+    return serialize_truck(truck), temp

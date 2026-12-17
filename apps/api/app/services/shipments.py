@@ -72,8 +72,11 @@ def list_shipments(
     needs_attn: bool = False,
     page: int = 1,
     page_size: int = 50,
+    actor: User | None = None,
 ) -> ShipmentListResponse:
     rows = ShipmentRepository(db).list_all()
+    if actor is not None and actor.role == "driver":
+        rows = [r for r in rows if _driver_owns(r, actor)]
     ql = q.strip().lower()
     filtered: list[Shipment] = []
     for sh in rows:
@@ -101,9 +104,14 @@ def list_shipments(
     return ShipmentListResponse(items=page_items, total=total, page=page, page_size=page_size)
 
 
-def get_shipment(db: Session, ref: str) -> ShipmentOut:
+def _driver_owns(sh: Shipment, actor: User) -> bool:
+    return bool(sh.truck and sh.truck.driver and sh.truck.driver.user_id == actor.id)
+
+
+def get_shipment(db: Session, ref: str, actor: User | None = None) -> ShipmentOut:
     sh = ShipmentRepository(db).get_by_ref(ref)
-    if not sh:
+    # A driver asking for someone else's job gets the same 404 as a missing job (no existence oracle).
+    if not sh or (actor is not None and actor.role == "driver" and not _driver_owns(sh, actor)):
         raise AppError("not_found", f"Shipment {ref} not found.", 404)
     return serialize_shipment(sh)
 

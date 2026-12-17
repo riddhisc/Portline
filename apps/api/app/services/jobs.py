@@ -8,8 +8,10 @@ from typing import Any, TypeVar
 
 from pydantic import BaseModel
 from sqlalchemy import and_, or_, select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.models.core import (
     CommandIdempotency,
@@ -52,6 +54,15 @@ def check_and_store_idempotency(
     raw_body: bytes,
     result_generator: Callable[[], T],
 ) -> T:
+    """Run ``result_generator`` at most once per ``key``, durably (PostgreSQL-backed).
+
+    The idempotency row and the command's own writes commit in ONE transaction: while the generator
+    runs, ``db.commit`` is redirected to ``db.flush``. A crash therefore leaves neither, so a retry
+    simply runs the command again; a committed command always has its completed record. Concurrent
+    duplicates block on the unique key (PostgreSQL) until the first transaction ends, then replay
+    its stored response. A legacy ``in_progress`` row older than IDEMPOTENCY_STALE_SECONDS is taken
+    over instead of blocking the key forever.
+    """
     if not key:
         return result_generator()
 
@@ -62,20 +73,34 @@ def check_and_store_idempotency(
             raise AppError("idempotency_conflict", "Idempotency key reused with mismatched body.", 409)
         if record.status == "completed" and record.response is not None:
             return record.response  # type: ignore[return-value]
-        raise AppError("idempotency_in_progress", "A request with this key is already in progress.", 409)
+        updated = record.updated_at if record.updated_at.tzinfo else record.updated_at.replace(tzinfo=UTC)
+        age = (datetime.now(UTC) - updated).total_seconds()
+        if age < get_settings().idempotency_stale_seconds:
+            raise AppError("idempotency_in_progress", "A request with this key is already in progress.", 409)
+        record.updated_at = datetime.now(UTC)  # stale: take over
+    else:
+        record = CommandIdempotency(key=key, request_hash=body_hash, status="in_progress")
+        db.add(record)
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            existing = db.scalar(select(CommandIdempotency).where(CommandIdempotency.key == key))
+            if existing and existing.request_hash != body_hash:
+                raise AppError("idempotency_conflict", "Idempotency key reused with mismatched body.", 409) from None
+            if existing and existing.status == "completed" and existing.response is not None:
+                return existing.response  # type: ignore[return-value]
+            raise AppError("idempotency_in_progress", "A request with this key is already in progress.", 409) from None
 
-    record = CommandIdempotency(key=key, request_hash=body_hash, status="in_progress")
-    db.add(record)
+    real_commit = db.commit
+    db.commit = db.flush  # type: ignore[method-assign]
     try:
-        db.flush()
-    except Exception as exc:
+        result = result_generator()
+    except BaseException:
+        db.commit = real_commit  # type: ignore[method-assign]
         db.rollback()
-        existing = db.scalar(select(CommandIdempotency).where(CommandIdempotency.key == key))
-        if existing and existing.request_hash == body_hash and existing.status == "completed":
-            return existing.response  # type: ignore[return-value]
-        raise AppError("idempotency_in_progress", "A request with this key is already in progress.", 409) from exc
-
-    result = result_generator()
+        raise
+    db.commit = real_commit  # type: ignore[method-assign]
     if isinstance(result, BaseModel):
         record.response = result.model_dump(mode="json")
     else:

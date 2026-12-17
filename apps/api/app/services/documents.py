@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import uuid
 
 from sqlalchemy.orm import Session
@@ -8,6 +9,7 @@ from app.models.core import Document, Shipment, User
 from app.repositories.core import DocumentRepository, ShipmentRepository
 from app.schemas.core import ActionMessage, DocumentOut
 from app.services.audit import log_audit
+from app.services.malware import scan_upload
 from app.services.rules import (
     ALLOWED_EXT,
     DOC_KINDS,
@@ -104,6 +106,8 @@ def upload_document(
             422,
         )
 
+    scan_upload(content)
+
     doc_id = uuid.uuid4()
     storage_key = f"{ref}/{doc_id}_{clean_name}"
     storage_path = storage.save(storage_key, content)
@@ -154,6 +158,8 @@ def get_document_download(
     sh = ShipmentRepository(db).get_by_ref(doc.ref)
     if sh:
         _require_document_access(sh, actor)
+    elif actor is not None and actor.role == "driver":
+        raise AppError("forbidden", "This document is not available to the authenticated driver.", 403)
     return doc, storage.read(doc.storage_path)
 
 
@@ -169,7 +175,7 @@ def delete_document(
         sh.history = [
             {"t": now_iso(), "e": f"Document removed: {doc.kind} ({doc.name})"}
         ] + list(sh.history or [])
-    storage.delete(doc.storage_path)
+    storage_path = doc.storage_path
     log_audit(
         db,
         actor,
@@ -181,4 +187,8 @@ def delete_document(
     )
     doc_repo.delete(doc)
     db.commit()
+    try:
+        storage.delete(storage_path)
+    except Exception:  # the record is gone; an orphaned object is reported, never user-visible
+        logging.getLogger("portline.documents").exception("orphaned object after delete: %s", storage_path)
     return ActionMessage(ok=True, msg="Document removed.")

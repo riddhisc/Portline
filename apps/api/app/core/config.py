@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,6 +8,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "Portline API"
+    # development (default) | demo | staging | production. Only "production" enables the startup gate below.
+    app_env: str = "development"
     database_url: str = "postgresql+psycopg://portline:portline@localhost:5432/portline"
     jwt_secret: str = "dev-insecure-secret-change-in-production-32chars"
     jwt_algorithm: str = "HS256"
@@ -50,12 +53,48 @@ class Settings(BaseSettings):
     demo_login_enabled: bool = False
     demo_login_email: str = "demo@portline.demo"
 
+    # Fleet assignment rules. These encode business decisions Portline's owner has not yet made,
+    # so they default to OFF (see PORTLINE_FINAL_FUNCTIONAL_AUDIT.md, "Decisions required").
+    fleet_enforce_truck_type: bool = False
+    fleet_enforce_region: bool = False
+    fleet_enforce_capacity: bool = False
+
+    # Command idempotency: an in-progress record older than this is treated as a crashed request.
+    idempotency_stale_seconds: int = 300
+
+    # Malware scanning of uploads via a ClamAV daemon (clamd). Off unless CLAMAV_HOST is set.
+    clamav_host: str = ""
+    clamav_port: int = 3310
+    malware_scan_required: bool = False
+
     seed_admin_email: str = "admin@portline.demo"
     seed_admin_password: str = "AdminDemo!2026"
     seed_ops_email: str = "ops@portline.demo"
     seed_ops_password: str = "OpsDemo!2026"
     seed_viewer_email: str = "viewer@portline.demo"
     seed_viewer_password: str = "ViewerDemo!2026"
+
+    @model_validator(mode="after")
+    def _production_gate(self) -> "Settings":
+        """Refuse to start in production with settings that are only safe for demos."""
+        if self.app_env.lower() != "production":
+            return self
+        problems: list[str] = []
+        if self.jwt_secret.startswith("dev-insecure") or len(self.jwt_secret) < 32:
+            problems.append("JWT_SECRET must be a unique random value of at least 32 characters")
+        if self.demo_login_enabled:
+            problems.append("DEMO_LOGIN_ENABLED must be false")
+        if self.storage_backend.lower() != "s3":
+            problems.append("STORAGE_BACKEND must be s3 (local disk is ephemeral on most hosts)")
+        if self.database_url.startswith("sqlite"):
+            problems.append("DATABASE_URL must be PostgreSQL")
+        if not self.rate_limit_enabled:
+            problems.append("RATE_LIMIT_ENABLED must be true")
+        if any("localhost" in o or "127.0.0.1" in o for o in self.cors_origin_list):
+            problems.append("CORS_ORIGINS must list only your real HTTPS origins")
+        if problems:
+            raise ValueError("Unsafe production configuration: " + "; ".join(problems))
+        return self
 
     @property
     def rate_limit_active(self) -> bool:

@@ -410,3 +410,44 @@
 
   window.PLData = API_URL ? createApiAdapter(API_URL) : createLocalAdapter();
 })();
+
+/* Local format checks for Indian transport identifiers. These mirror the API validators
+   (apps/api/app/services/rules.py) so users get instant feedback; the API repeats every check.
+   They prove FORMAT and CHECKSUM only. They do not prove the document exists or is valid with
+   the GST, NIC E-Way Bill or VAHAN systems: no government verification is performed. */
+(function () {
+  var ISO = { A: 10, B: 12, C: 13, D: 14, E: 15, F: 16, G: 17, H: 18, I: 19, J: 20, K: 21, L: 23, M: 24, N: 25, O: 26, P: 27, Q: 28, R: 29, S: 30, T: 31, U: 32, V: 34, W: 35, X: 36, Y: 37, Z: 38 };
+  var G36 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  function container(v) {
+    v = String(v || "").trim().toUpperCase();
+    if (!/^[A-Z]{4}\d{7}$/.test(v)) return false;
+    var t = 0;
+    for (var i = 0; i < 10; i++) t += (/\d/.test(v[i]) ? +v[i] : ISO[v[i]]) * Math.pow(2, i);
+    var c = t % 11; if (c === 10) c = 0;
+    return +v[10] === c;
+  }
+  function gstin(v) {
+    v = String(v || "").trim().toUpperCase();
+    if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(v)) return false;
+    var f = 1, t = 0;
+    for (var i = 0; i < 14; i++) { var p = G36.indexOf(v[i]) * f; t += Math.floor(p / 36) + (p % 36); f = f === 1 ? 2 : 1; }
+    return v[14] === G36[(36 - (t % 36)) % 36];
+  }
+  function vehicle(v) {
+    v = String(v || "").trim().toUpperCase();
+    return /^[A-Z]{2}[ -]?[0-9]{1,2}[ -]?[A-Z]{1,3}[ -]?[0-9]{4}$/.test(v) || /^[0-9]{2}[ -]?BH[ -]?[0-9]{4}[ -]?[A-HJ-NP-Z]{2}$/.test(v);
+  }
+  function eway(v) { return /^\d{12}$/.test(String(v || "").replace(/[\s-]/g, "")); }
+  window.PLValidate = {
+    container: container, gstin: gstin, vehicle: vehicle, eway: eway,
+    /* returns a list of plain-language problems for the compliance fields (empty values are allowed) */
+    shipment: function (o) {
+      var e = [];
+      if (o.containerNo && !container(o.containerNo)) e.push("Container number must be 4 letters + 7 digits with a valid ISO 6346 check digit.");
+      if (o.gstin && !gstin(o.gstin)) e.push("GSTIN must be 15 characters with a valid check character.");
+      if (o.ewayBillNo && !eway(o.ewayBillNo)) e.push("E-Way Bill number must be 12 digits.");
+      if (o.ewayGeneratedAt && !/^\d{4}-\d{2}-\d{2}/.test(o.ewayGeneratedAt)) e.push("E-Way Bill generated date must be a valid date.");
+      return e;
+    }
+  };
+})();

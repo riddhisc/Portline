@@ -34,7 +34,10 @@ class ShipmentRepository:
         return list(
             self.db.scalars(
                 select(Shipment)
-                .options(selectinload(Shipment.documents), selectinload(Shipment.truck))
+                .options(
+                    selectinload(Shipment.documents),
+                    selectinload(Shipment.truck).selectinload(Truck.driver),
+                )
                 .order_by(Shipment.created_at.desc())
             )
         )
@@ -43,7 +46,10 @@ class ShipmentRepository:
         return self.db.scalar(
             select(Shipment)
             .where(Shipment.ref == ref)
-            .options(selectinload(Shipment.documents), selectinload(Shipment.truck))
+            .options(
+                selectinload(Shipment.documents),
+                selectinload(Shipment.truck).selectinload(Truck.driver),
+            )
         )
 
     def create(self, shipment: Shipment) -> Shipment:

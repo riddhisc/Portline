@@ -8,6 +8,7 @@ from app.models.core import User
 from app.schemas.core import ActionMessage, DocumentOut
 from app.services import documents as doc_svc
 from app.services.auth import get_current_user, require_role
+from app.services.rules import clean_filename
 from app.services.storage import LocalDiskStorage, S3Storage, StorageBackend
 
 router = APIRouter(tags=["documents"])
@@ -66,7 +67,11 @@ def download_document(
     return Response(
         content=content,
         media_type=doc.mime,
-        headers={"Content-Disposition": f'attachment; filename="{doc.name}"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="{clean_filename(doc.name).encode("ascii", "replace").decode()}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
     )
 
 

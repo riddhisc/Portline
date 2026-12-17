@@ -335,3 +335,24 @@ class AuditLog(Base):
     at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False, index=True
     )
+
+
+class AssignmentHistory(Base):
+    """Append-only record of every truck/driver assignment, reassignment and release."""
+
+    __tablename__ = "assignment_history"
+    __table_args__ = (
+        Index("ix_assignment_history_ref", "ref"),
+        Index("ix_assignment_history_truck", "truck_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    job_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    truck_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    truck_name: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    driver_name: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    action: Mapped[str] = mapped_column(String(16), nullable=False)  # assigned | reassigned | released
+    reason: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    actor_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
