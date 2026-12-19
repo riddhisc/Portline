@@ -52,4 +52,6 @@ plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# `tests` is a namespace package (no __init__.py); put apps/api on sys.path so `from tests.x import ...` works for plain `pytest` too
+pythonpath = ["."]
 addopts = "-q"
