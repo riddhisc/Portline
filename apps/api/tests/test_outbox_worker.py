@@ -41,7 +41,10 @@ def _client(db: Session, *, key: str = WEBHOOK_KEY, active: bool = True, name: s
 
 
 def _event(db: Session) -> OutboxEvent:
-    ev = enqueue_outbox_event(db, "job.created", "JOB-2026-000999", {"customer": "Test"})
+    ev = enqueue_outbox_event(
+        db, "job.created", "JOB-2026-000999",
+        {"job_ref": "JOB-2026-000999", "customer_name": "Test", "type": "Import", "origin": "A", "destination": "B", "port": "JNPT"},
+    )
     db.commit()
     return ev
 

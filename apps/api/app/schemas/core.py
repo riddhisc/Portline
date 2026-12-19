@@ -99,6 +99,7 @@ class TruckOut(BaseModel):
     thumb: str | None = None
     make: str = ""
     vehicleRegistration: str = ""
+    photoUrl: str | None = None
     status: str = "Available"
     region: str = "Mumbai / JNPT"
     job: str = ""
@@ -201,6 +202,13 @@ class ShipmentCreate(BaseModel):
     weight: str = ""
     pkgs: str = ""
     truckType: str = "Container truck"
+
+    @field_validator("truckType")
+    @classmethod
+    def _check_truck_type(cls, value: str) -> str:
+        from app.services.rules import validate_requested_truck_type
+
+        return validate_requested_truck_type(value)
     eta: str | None = None
     actual: str = ""
     delay: int = 0
@@ -251,6 +259,13 @@ class ShipmentUpdate(BaseModel):
     weight: str | None = None
     pkgs: str | None = None
     truckType: str | None = None
+
+    @field_validator("truckType")
+    @classmethod
+    def _check_truck_type(cls, value: str | None) -> str | None:
+        from app.services.rules import validate_requested_truck_type
+
+        return value if value is None else validate_requested_truck_type(value)
     eta: str | None = None
     actual: str | None = None
 
@@ -327,6 +342,18 @@ class DocumentOut(BaseModel):
     mime: str
     sha256: str
     added: str
+    scanStatus: str = "clean"
+    scannedAt: str | None = None
+    retentionClass: str = "operational"
+    retainUntil: str | None = None
+    deletedAt: str | None = None
+
+
+class DocumentAuditOut(BaseModel):
+    at: str
+    action: str
+    actor: str
+    detail: dict[str, object] | None = None
 
 
 class ActionMessage(BaseModel):

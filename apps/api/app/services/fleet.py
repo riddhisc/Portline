@@ -1,8 +1,11 @@
+import contextlib
 import threading
 import uuid
+from collections.abc import Iterator
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import AppError
@@ -20,6 +23,7 @@ from app.schemas.core import (
 )
 from app.services.audit import log_audit
 from app.services.fleet_rules import check_assignment_compatibility, parse_capacity_tonnes
+from app.services.outbox import enqueue_outbox_event, ensure_job_created
 from app.services.rules import (
     TRUCK_CATEGORIES,
     now_iso,
@@ -44,6 +48,7 @@ def serialize_truck(truck: Truck) -> TruckOut:
         thumb=truck.thumb,
         make=truck.make,
         vehicleRegistration=truck.vehicle_registration,
+        photoUrl=f"/trucks/{truck_public_id(truck)}/photo" if truck.photo_path else None,
         status=truck.status,
         region=truck.region,
         job=truck.job,
@@ -98,6 +103,22 @@ def _record_assignment(
             shipment_region=(override or {}).get("shipment_region", ""),
         )
     )
+    if action in ("assigned", "reassigned"):
+        # Both assignment routes (UI /shipments/{ref}/assign and API /jobs/{ref}/assign-truck) end here, so
+        # Maritera hears about every assignment, in the same transaction as the assignment itself.
+        ensure_job_created(db, sh)  # jobs that pre-date this rule still get their job.created first
+        enqueue_outbox_event(
+            db, "truck.assigned", sh.job_ref,
+            {
+                "job_ref": sh.job_ref,
+                "truck_id": truck_public_id(truck),
+                "truck_name": truck.name,
+                "truck_class": truck.cat,
+                "driver_name": truck.driver.name if truck.driver else "",
+                "driver_phone": truck.driver.phone if truck.driver else "",
+                "assigned_at": now_iso(),
+            },
+        )
 
 
 def _unlink_shipment(sh: Shipment, why: str) -> None:
@@ -113,11 +134,23 @@ def list_trucks(db: Session, actor: User | None = None) -> list[TruckOut]:
     return [serialize_truck(t) for t in trucks]
 
 
+def _ensure_registration_free(db: Session, reg: str, current: Truck | None) -> None:
+    if not reg:
+        return
+    q = select(Truck).where(func.upper(Truck.vehicle_registration) == reg)
+    if current is not None:
+        q = q.where(Truck.id != current.id)
+    if db.scalar(q.limit(1)):
+        raise AppError("duplicate_registration", f"A vehicle with registration {reg} already exists.", 409)
+
+
 def create_truck(db: Session, body: TruckCreate, actor: User | None) -> TruckOut:
     if body.cat not in TRUCK_CATEGORIES:
         raise AppError("invalid_category", f"Unknown truck category: {body.cat}", 422)
     if body.cap.strip() and parse_capacity_tonnes(body.cap) is None:
         raise AppError("invalid_capacity", "Capacity must be a number of tonnes, e.g. 20 t.", 422)
+    reg = body.vehicleRegistration.strip().upper()
+    _ensure_registration_free(db, reg, None)
     truck = Truck(
         name=body.name.strip(),
         cat=body.cat,
@@ -135,11 +168,16 @@ def create_truck(db: Session, body: TruckCreate, actor: User | None) -> TruckOut
         log=[{"t": now_iso(), "e": "Added to fleet"}],
     )
     repo = TruckRepository(db)
-    repo.create(truck)
-    db.add(Driver(truck_id=truck.id, name="", phone="", license=""))
-    db.flush()
-    log_audit(db, actor, "truck.create", "truck", truck_public_id(truck), None, {"name": truck.name})
-    db.commit()
+    try:
+        repo.create(truck)  # flushes: a concurrent duplicate loses on the unique index here
+        db.add(Driver(truck_id=truck.id, name="", phone="", license=""))
+        log_audit(db, actor, "truck.create", "truck", truck_public_id(truck), None,
+                  {"name": truck.name, "vehicleRegistration": reg, "cat": truck.cat, "cap": truck.cap, "region": truck.region})
+        db.flush()
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise AppError("duplicate_registration", f"A vehicle with registration {reg} already exists.", 409) from exc
     db.refresh(truck)
     return serialize_truck(truck)
 
@@ -169,7 +207,9 @@ def update_truck(
     truck.status = ns
     truck.region = nr
     if body.vehicleRegistration is not None:
-        truck.vehicle_registration = body.vehicleRegistration.strip().upper()
+        new_reg = body.vehicleRegistration.strip().upper()
+        _ensure_registration_free(db, new_reg, truck)
+        truck.vehicle_registration = new_reg
     if body.job is not None:
         truck.job = body.job.strip()
     after = {"status": truck.status, "region": truck.region, "job": truck.job, "vehicleRegistration": truck.vehicle_registration}
@@ -199,6 +239,19 @@ def delete_truck(db: Session, truck_id: str, actor: User | None) -> ActionMessag
 
 # SQLite (development/tests only) has no row locks, so assignments are serialised in-process there.
 _SQLITE_ASSIGN_LOCK = threading.Lock()
+
+
+@contextlib.contextmanager
+def shipment_write_lock(db: Session) -> Iterator[None]:
+    """Serialise state changes that must not interleave (cancel vs milestones vs assignment).
+
+    PostgreSQL relies on row locks taken inside the command; SQLite (dev/tests) uses the process lock.
+    """
+    if db.get_bind().dialect.name == "postgresql":
+        yield
+    else:
+        with _SQLITE_ASSIGN_LOCK:
+            yield
 
 
 def assign_truck(
@@ -247,6 +300,8 @@ def _assign_truck(
     db.refresh(sh)
     if sh.status == "Delivered":
         raise AppError("shipment_delivered", f"{ref} is already delivered.", 400)
+    if sh.status == "Cancelled":
+        raise AppError("shipment_cancelled", f"{ref} is cancelled and cannot be dispatched.", 409)
     if truck.status == "Maintenance" or any(m.status == "In progress" for m in truck.maint_records):
         raise AppError("truck_maintenance", f"{truck.name} is in maintenance.", 400)
     if truck.assign and truck.assign.get("ref") == ref and sh.truck_id == truck.id:
@@ -595,3 +650,67 @@ def provision_driver_account(
     db.commit()
     db.refresh(truck)
     return serialize_truck(truck), temp
+
+
+PHOTO_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
+
+def _truck_for_photo(db: Session, truck_id: str, actor: User | None, write: bool) -> Truck:
+    truck = TruckRepository(db).get_by_any_id(truck_id)
+    if not truck:
+        raise AppError("not_found", "Truck not found.", 404)
+    if actor and actor.role == "driver":
+        if write or not truck.driver or truck.driver.user_id != actor.id:
+            raise AppError("forbidden", "Not available to the authenticated driver.", 403)
+    return truck
+
+
+def upload_truck_photo(
+    db: Session, storage: Any, truck_id: str, filename: str, content: bytes, actor: User | None
+) -> TruckOut:
+    from app.services.malware import scan_bytes
+    from app.services.rules import clean_filename, sniff_magic_bytes
+
+    truck = _truck_for_photo(db, truck_id, actor, write=True)
+    ext = clean_filename(filename).rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if ext not in PHOTO_TYPES:
+        raise AppError("invalid_file_type", "Truck photos must be PNG, JPG or WEBP.", 422)
+    if not content:
+        raise AppError("empty_file", "The file is empty.", 422)
+    if len(content) > MAX_PHOTO_BYTES:
+        raise AppError("file_too_large", "The photo is larger than 5 MB.", 422)
+    if not sniff_magic_bytes(content[:1024], ext):
+        raise AppError("content_mismatch", f"The file contents do not match a .{ext} image.", 422)
+    verdict = scan_bytes(content)
+    if verdict.verdict == "infected":
+        raise AppError("malware_detected", "The file was rejected by the malware scanner.", 422)
+    if verdict.verdict == "error":
+        # Photos are not quarantined; an unscanned image is never stored when scanning is required.
+        raise AppError("scanner_unavailable", "Malware scanning is unavailable; try again shortly.", 503)
+    old = truck.photo_path
+    key = f"trucks/{truck.id}/photo_{uuid.uuid4().hex}.{ext}"
+    path = storage.save(key, content)
+    truck.photo_path, truck.photo_mime = path, PHOTO_TYPES[ext]
+    _append_truck_log(truck, "Photo updated")
+    log_audit(db, actor, "truck.photo", "truck", truck_public_id(truck), None, {"mime": truck.photo_mime, "size": len(content)})
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        storage.delete(path)
+        raise
+    if old:
+        try:
+            storage.delete(old)
+        except Exception:  # an orphaned old photo is harmless
+            pass
+    db.refresh(truck)
+    return serialize_truck(truck)
+
+
+def get_truck_photo(db: Session, storage: Any, truck_id: str, actor: User | None) -> tuple[bytes, str]:
+    truck = _truck_for_photo(db, truck_id, actor, write=False)
+    if not truck.photo_path:
+        raise AppError("not_found", "This truck has no photo.", 404)
+    return storage.read(truck.photo_path), truck.photo_mime or "application/octet-stream"

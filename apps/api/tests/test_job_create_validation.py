@@ -58,7 +58,7 @@ def test_bad_eta_is_422_not_500(client: tuple[TestClient, Session], bad_eta: str
     assert "eta" in res.text
 
 
-@pytest.mark.parametrize(("field", "length"), [("hs", 33), ("cargo", 256), ("truck_type", 65)])
+@pytest.mark.parametrize(("field", "length"), [("hs", 33), ("cargo", 256)])
 def test_values_longer_than_their_column_are_422(
     client: tuple[TestClient, Session], field: str, length: int
 ) -> None:
@@ -72,7 +72,7 @@ def test_values_at_the_limit_are_accepted(client: tuple[TestClient, Session]) ->
     tc, _db = client
     res = tc.post(
         "/api/jobs",
-        json=_body(hs="9" * 32, cargo="c" * 255, truck_type="t" * 64),
+        json=_body(hs="9" * 32, cargo="c" * 255, truck_type="Container truck"),
         headers=_token(tc),
     )
     assert res.status_code == 201, res.text

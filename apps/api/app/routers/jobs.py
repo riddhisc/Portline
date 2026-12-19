@@ -10,6 +10,7 @@ from app.schemas.integration import (
     AvailableTruckOut,
     ContractVersionOut,
     JobAssignTruckRequest,
+    JobCancelRequest,
     JobCreate,
     JobLegOut,
     JobOut,
@@ -19,6 +20,7 @@ from app.schemas.integration import (
     TrackingEventOut,
 )
 from app.services import jobs as job_svc
+from app.services.cancellation import cancel_job
 from app.services.security_hmac import require_api_scope
 
 router = APIRouter(tags=["jobs-and-fleet"])
@@ -126,6 +128,21 @@ async def assign_truck(
         lambda: job_svc.assign_truck_to_job(
             db, job_ref, body.truck_id, body.force, actor, body.region_override, body.region_override_reason
         ),
+    )
+
+
+@router.post("/jobs/{job_ref}/cancel", response_model=JobOut)
+async def cancel_job_endpoint(
+    request: Request,
+    job_ref: str,
+    body: JobCancelRequest,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
+    auth: Any = Depends(require_api_scope("jobs:write")),
+    db: Session = Depends(get_db),
+) -> JobOut:
+    raw_body = await request.body()
+    return job_svc.check_and_store_idempotency(
+        db, idempotency_key, raw_body, lambda: cancel_job(db, job_ref, body.reason, auth)
     )
 
 

@@ -66,7 +66,27 @@ class Settings(BaseSettings):
     # Malware scanning of uploads via a ClamAV daemon (clamd). Off unless CLAMAV_HOST is set.
     clamav_host: str = ""
     clamav_port: int = 3310
-    malware_scan_required: bool = False
+    clamav_timeout_seconds: float = 10.0
+    # required (default): every upload is quarantined until a scanner says it is clean.
+    # disabled: development only; documents are stored as "unscanned" and the API says so.
+    malware_scan_mode: str = "required"
+
+    # Retention, in days. 0 means keep until someone deletes it. The legal periods have NOT been
+    # decided: these must be set from the business/legal retention schedule before real data.
+    retention_pod_days: int = 0
+    retention_compliance_days: int = 0
+    retention_operational_days: int = 0
+    # Soft-deleted documents stay recoverable (admin restore) for this many days, then are purged.
+    document_recovery_days: int = 30
+    # Documents of these kinds are treated as compliance documents for retention purposes.
+    compliance_document_kinds: str = "Commercial invoice,Bill of lading,Certificate of origin,Customs document,E-way bill,Shipping bill,Bill of entry"
+    pod_document_kinds: str = "Proof of delivery"
+    document_maintenance_interval_seconds: int = 3600
+
+    # Maritera's published event contract has no job.cancelled schema. Keep false until Maritera adds one.
+    maritera_cancel_event_enabled: bool = False
+    # Maritera has no schema yet for truck.arrived_pickup / pickup.completed / truck.in_transit. Off until it does.
+    maritera_extended_events_enabled: bool = False
 
     seed_admin_email: str = "admin@portline.demo"
     seed_admin_password: str = "AdminDemo!2026"
@@ -91,6 +111,8 @@ class Settings(BaseSettings):
             problems.append("DATABASE_URL must be PostgreSQL")
         if not (self.fleet_enforce_truck_type and self.fleet_enforce_region and self.fleet_enforce_capacity):
             problems.append("FLEET_ENFORCE_TRUCK_TYPE, FLEET_ENFORCE_REGION and FLEET_ENFORCE_CAPACITY must all be true")
+        if self.malware_scan_mode.lower() != "required" or not self.clamav_host:
+            problems.append("MALWARE_SCAN_MODE must be required and CLAMAV_HOST must be set")
         if not self.rate_limit_enabled:
             problems.append("RATE_LIMIT_ENABLED must be true")
         if any("localhost" in o or "127.0.0.1" in o for o in self.cors_origin_list):

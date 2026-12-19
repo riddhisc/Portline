@@ -190,7 +190,8 @@ def test_rules_are_enabled_in_deployment_config() -> None:
     for rule in ("TRUCK_TYPE", "REGION", "CAPACITY"):
         assert f'key: FLEET_ENFORCE_{rule}\n        value: "true"' in text
     prod = dict(app_env="production", jwt_secret="x" * 40, storage_backend="s3", rate_limit_enabled=True,
-                cors_origins="https://p.example.com", database_url="postgresql+psycopg://u:p@db/p")
+                cors_origins="https://p.example.com", database_url="postgresql+psycopg://u:p@db/p",
+                clamav_host="clam.internal", malware_scan_mode="required")
     Settings(_env_file=None, **prod)  # type: ignore[arg-type]
     for off in ("fleet_enforce_truck_type", "fleet_enforce_region", "fleet_enforce_capacity"):
         with pytest.raises(ValidationError):

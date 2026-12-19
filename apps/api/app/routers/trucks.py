@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, File, Header, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
 from app.db.session import get_db
 from app.models.core import User
+from app.routers.documents import get_storage
 from app.schemas.core import (
     ActionMessage,
     AssignRequest,
@@ -18,6 +19,7 @@ from app.schemas.core import (
 from app.services import fleet as fleet_svc
 from app.services.auth import get_current_user, require_role
 from app.services.jobs import check_and_store_idempotency
+from app.services.storage import StorageBackend
 
 router = APIRouter(prefix="/trucks", tags=["trucks"])
 
@@ -39,6 +41,33 @@ def create_truck(
 ) -> TruckOut:
     return check_and_store_idempotency(
         db, idempotency_key, f"POST /trucks {body.model_dump_json()}".encode(), lambda: fleet_svc.create_truck(db, body, user)
+    )
+
+
+@router.post("/{truck_id}/photo", response_model=TruckOut)
+async def upload_photo(
+    truck_id: str,
+    file: UploadFile = File(...),
+    user: User = Depends(require_role("admin", "ops")),
+    db: Session = Depends(get_db),
+    storage: StorageBackend = Depends(get_storage),
+) -> TruckOut:
+    content = await file.read()
+    return fleet_svc.upload_truck_photo(db, storage, truck_id, file.filename or "photo", content, user)
+
+
+@router.get("/{truck_id}/photo")
+def get_photo(
+    truck_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    storage: StorageBackend = Depends(get_storage),
+) -> Response:
+    content, mime = fleet_svc.get_truck_photo(db, storage, truck_id, user)
+    return Response(
+        content=content,
+        media_type=mime,
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
     )
 
 

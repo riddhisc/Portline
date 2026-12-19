@@ -86,3 +86,54 @@ Note: `alembic/env.py` now calls `fileConfig(..., disable_existing_loggers=False
 ## 11. Unresolved issues
 - Production GO requires: real S3 with versioning/retention/backup proven by a restore; a managed PostgreSQL backup and restore rehearsal; a real Maritera staging lifecycle test; mobile driver testing; Docker build; HMAC secrets encrypted at rest; `APP_ENV=production` with demo login off; decisions D4-D8.
 - Outbox worker inside the API process is not durable when the host sleeps; use a separate worker service.
+
+
+---
+
+## Update: final business rules (D4, D6, D7, D8), Add Truck photo, document security
+
+Full status, evidence, exact test counts and remaining external dependencies are in `PORTLINE_FINAL_STAGING_CHECKLIST.md`. Summary of what changed in code:
+
+- **D4 cancellation** (`app/services/cancellation.py`): admin/ops only, reason required, truck/driver released with history, actor/time/reason stored, idempotent, serialised against milestones and assignment by a shipment row lock (PostgreSQL) or process lock (SQLite). Maritera `job.cancelled` is gated off until Maritera has a schema.
+- **D6 milestones** (`record_tracking_event`): ordered milestones, driver permission set, actor columns on `tracking_events`, duplicates return the original event, backward/closed/cancelled refused.
+- **D7 documents**: quarantine key until scanned; `malware_scan_mode` (`required` / `disabled`); scanner errors keep the file `pending`; infected files are deleted and audited; `scan_status`, retention class/until, soft delete, restore, purge, audit history, maintenance loop in the worker.
+- **D8**: explicit category validation on job and shipment create/update.
+- **Add Truck**: unique registration (service check + partial unique index), photo upload/download with signature check, scan and permissions.
+- Previous item "D7 malware-scan policy" is now decided as mandatory (`required`); retention periods remain open for you.
+- Migration `0010_cancel_docs` (guards against duplicate registrations, marks pre-existing documents `legacy_unscanned`, which stay downloadable but are flagged for rescan).
+
+
+---
+
+## Update: Maritera integration readiness check
+
+Details in `PORTLINE_MARITERA_INTEGRATION_CONTRACT.md` and section 2 of `PORTLINE_FINAL_STAGING_CHECKLIST.md`.
+
+- **Defects found and fixed**: UI truck assignments never reached Maritera (`truck.assigned` is now emitted where both assign routes meet, including reassignment); departed, gate-in and delivery events lacked fields Maritera requires and would have been dead-lettered; uploading a POD document sent no `pod.uploaded`.
+- **No silent loss**: new outbox status `not_synced` for events Maritera cannot accept (no schema, bad `job_ref`, missing required field). Visible, never sent, never `delivered`, replay refused until sendable. Admin replay is now audited and resets the retry time.
+- **Ordering and concurrency**: later events of a job are held behind an earlier one that awaits retry; PostgreSQL workers take rows with `SKIP LOCKED`.
+- **Tests**: `test_maritera_contract.py` validates every emitted event against the vendored schemas; `test_maritera_delivery_reliability.py` covers not-synced, order, outage and restart recovery, dead letter and replay, duplicates, POD gating. `jsonschema` was added to the dev dependencies.
+- **Not done**: no real Maritera staging run (Maritera not ready, no credentials).
+
+## Update: six approved integration corrections
+
+Details in `PORTLINE_MARITERA_INTEGRATION_CONTRACT.md` (sections 4, 5, 6) and section 2 of the staging checklist. Tests: `tests/test_integration_corrections.py`.
+
+1. **No placeholder recipient data.** `received_by` ("Not recorded") and `consignee_address` ("Consignee address not recorded") are no longer sent. Without a genuine value the event is `not_synced` and names the missing field. Recovery: `POST /admin/outbox/{event_id}/replay` with `{"supply": {...}}` fills only missing fields; event_id, payload and the original reason and data (in the audit log) are kept.
+2. **UI-created jobs.** `POST /shipments`, bulk import and `POST /jobs` all emit exactly one `job.created`, in the job's own transaction, before any `truck.assigned` (a job without one gets it at its first assignment). Repeats and reassignment never add a second. If a UI job has no origin or destination, `job.created` is `not_synced` and all later events of that job wait until an admin supplies them and replays it.
+3. **4xx isolation.** A permanent 4xx dead-letters only its own event; other events and jobs continue in the same tick. 429 honours `Retry-After`, counts no failure, never dead-letters, and stops that tick. 401/403 keep the event pending without burning attempts. 408, 5xx and network errors keep the old backoff.
+4. **Per-job ordering.** A later event of a job is never sent while an earlier one is pending, including one in flight in another worker. PostgreSQL: per-job advisory lock plus a re-check. Reproduced the earlier race, then verified two real workers no longer reorder; unrelated jobs ran concurrently; crash after send, before commit, re-sends the same event_id.
+5. **POD gate.** `pod.uploaded` only for a `clean`, live POD document, once per document. `unscanned`, quarantined, infected, rejected and deleted documents emit nothing. Manual POD events need such a document (409 `pod_document_required`). **Behaviour change:** with `MALWARE_SCAN_MODE=disabled` no POD event is sent.
+6. **Contract doc and cancellation.** Ordering text corrected (per job, not global). `port_node` default labelled UNVERIFIED. New regression tests: inbound events cannot reopen a cancelled job.
+
+## Update: final two blockers
+
+- **Creation first.** A job's other events are not sent while its `job.created` is `not_synced`, `pending` or `dead_letter`. They stay pending with original IDs, payloads and timestamps; unrelated jobs continue. Replaying `job.created` (with `supply` for missing origin/destination) sends it first, then the waiting events in order in a second pass. Jobs with no `job.created` row are not held. This supersedes the earlier statement that later events were not held back.
+- **Recipient info.** Never invented; `delivery.completed` and `truck.arrived_consignee` stay `not_synced` until an admin supplies the real value through replay (blank refused, only missing fields, `supply` refused on non-`not_synced` events so nothing is re-sent altered). Same event ID, audit keeps original reason and data, one delivery. No UI change.
+- Tests: `test_integration_corrections.py` (now 21).
+
+Open points from the six-corrections change: the web UI does not collect recipient name or consignee address, so delivery and arrival events recorded from it wait as `not_synced` until supplied; whether Maritera wants those fields from the driver app is Maritera's/the business's decision.
+
+## Update: origin/destination workflow check
+
+Already supported by the replay `supply` mechanism; only validation was tightened (blank, control-character and over-long values are 422; a partial or still-blocked supply is checked before anything is stored). Workflow documented in the integration contract (section 6). Tests: `test_admin_supply_of_origin_and_destination_workflow`, `test_unrelated_job_keeps_syncing_while_another_is_held`. Limitation: API only, no UI form.

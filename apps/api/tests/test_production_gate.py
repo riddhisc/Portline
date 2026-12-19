@@ -10,6 +10,8 @@ GOOD = dict(
     rate_limit_enabled=True,
     cors_origins="https://portline.example.com",
     database_url="postgresql+psycopg://u:p@db/portline",
+    clamav_host="clamav.internal",
+    malware_scan_mode="required",
 )
 
 
@@ -26,6 +28,8 @@ def test_production_accepts_safe_settings() -> None:
         {"rate_limit_enabled": False},
         {"cors_origins": "http://localhost:3000"},
         {"database_url": "sqlite:///x.db"},
+        {"malware_scan_mode": "disabled"},
+        {"clamav_host": ""},
     ],
 )
 def test_production_rejects_demo_or_unsafe_settings(override: dict[str, object]) -> None:

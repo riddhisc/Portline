@@ -126,6 +126,12 @@ Set `APP_ENV=production` only when real data goes in. The API then refuses to st
 | `FLEET_ENFORCE_TRUCK_TYPE` / `_REGION` / `_CAPACITY` | `true` | Assignment compatibility rules (type must match; region must match unless `force`; load within capacity, truck `cap` in tonnes vs shipment weight in kg) |
 | `IDEMPOTENCY_STALE_SECONDS` | `300` | Age after which an abandoned in-progress idempotency record is taken over |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | empty, `3310` | Optional malware scan of uploads via clamd |
-| `MALWARE_SCAN_REQUIRED` | `false` | Reject uploads when the scanner is missing or unreachable |
+| `MALWARE_SCAN_MODE` | `required` | `required`: uploads are quarantined until ClamAV says clean (scanner down = stays quarantined, never served). `disabled`: development only, rejected when `APP_ENV=production` |
+| `CLAMAV_TIMEOUT_SECONDS` | `10` | Scanner connect/read timeout; a timeout leaves the document quarantined |
+| `RETENTION_POD_DAYS`, `RETENTION_COMPLIANCE_DAYS`, `RETENTION_OPERATIONAL_DAYS` | `0` | Minimum retention per class; `0` = no automatic expiry. **Legal values need approval; none are assumed.** |
+| `DOCUMENT_RECOVERY_DAYS` | `30` | Soft-deleted documents can be restored by an admin for this long, then purged |
+| `COMPLIANCE_DOCUMENT_KINDS`, `POD_DOCUMENT_KINDS` | see config | Which document kinds fall in each retention class |
+| `DOCUMENT_MAINTENANCE_INTERVAL_SECONDS` | `3600` | Worker cadence: rescan pending, expire, purge |
+| `MARITERA_CANCEL_EVENT_ENABLED` | `false` | Send `job.cancelled` to Maritera. Maritera has no schema for it yet; keep off until it does |
 
 Backups: enable PostgreSQL point-in-time recovery and rehearse a restore; enable S3 bucket versioning, default encryption and a retention/lifecycle rule. None of this is configured by the repository. See `PORTLINE_FINAL_FUNCTIONAL_AUDIT.md`.

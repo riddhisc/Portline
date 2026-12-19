@@ -4,7 +4,12 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.services.rules import validate_container_no, validate_eway_bill_no, validate_gstin
+from app.services.rules import (
+    validate_container_no,
+    validate_eway_bill_no,
+    validate_gstin,
+    validate_requested_truck_type,
+)
 
 
 class ContractVersionOut(BaseModel):
@@ -51,6 +56,8 @@ class TrackingEventOut(BaseModel):
     payload: dict[str, Any]
     location: dict[str, Any] | None = None
     idempotency_key: str | None = None
+    actor_id: str | None = None
+    actor_role: str = ""
 
     @model_validator(mode="after")
     def populate_aliases(self) -> "TrackingEventOut":
@@ -85,6 +92,8 @@ class JobOut(BaseModel):
     actual: str = ""
     delay: int = 0
     held_from: str | None = None
+    cancelled_at: datetime | None = None
+    cancel_reason: str = ""
     created_at: datetime
     updated_at: datetime
 
@@ -106,6 +115,11 @@ class JobCreate(BaseModel):
     gstin: str = ""
     eway_bill_no: str = ""
     eway_generated_at: str = ""
+
+    @field_validator("truck_type")
+    @classmethod
+    def validate_job_truck_type(cls, value: str) -> str:
+        return validate_requested_truck_type(value)
 
     @field_validator("gstin")
     @classmethod
@@ -288,3 +302,7 @@ class OutboxEventOut(BaseModel):
     last_error: str | None = None
     created_at: datetime
     delivered_at: datetime | None = None
+
+
+class JobCancelRequest(BaseModel):
+    reason: str = Field(min_length=1, max_length=255)

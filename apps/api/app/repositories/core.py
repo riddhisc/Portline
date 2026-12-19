@@ -126,12 +126,11 @@ class DocumentRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
-    def list_by_ref(self, ref: str) -> list[Document]:
-        return list(
-            self.db.scalars(
-                select(Document).where(Document.ref == ref).order_by(Document.added.desc())
-            )
-        )
+    def list_by_ref(self, ref: str, include_deleted: bool = False) -> list[Document]:
+        q = select(Document).where(Document.ref == ref)
+        if not include_deleted:
+            q = q.where(Document.deleted_at.is_(None))
+        return list(self.db.scalars(q.order_by(Document.added.desc())))
 
     def get_by_id(self, doc_id: str) -> Document | None:
         try:

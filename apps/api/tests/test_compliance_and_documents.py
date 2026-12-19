@@ -95,24 +95,7 @@ def test_upload_rejects_bad_signature_ext_empty_and_oversize(client: tuple[TestC
     assert docs[0]["name"] == "passwd.pdf"
 
 
-def test_malware_scanner_required_fails_closed(client: tuple[TestClient, Session], monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    tc, _db = client
-    h = _login(tc)
-    _mk(tc, h, "DOC-2")
-    monkeypatch.setenv("MALWARE_SCAN_REQUIRED", "true")
-    get_settings.cache_clear()
-    r = tc.post("/shipments/DOC-2/documents", headers=h, data={"kind": _kind()}, files={"file": ("a.pdf", b"%PDF-1.4 x", "application/pdf")})
-    assert r.status_code == 503 and r.json()["code"] == "scanner_unavailable"
-    monkeypatch.delenv("MALWARE_SCAN_REQUIRED")
-    get_settings.cache_clear()
-    r = tc.post("/shipments/DOC-2/documents", headers=h, data={"kind": _kind()}, files={"file": ("a.pdf", b"%PDF-1.4 x", "application/pdf")})
-    assert r.status_code == 201
-
-
 def test_clamav_verdicts(monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    import pytest
-
-    from app.core.errors import AppError
     from app.services import malware
 
     class FakeSock:
@@ -120,19 +103,33 @@ def test_clamav_verdicts(monkeypatch) -> None:  # type: ignore[no-untyped-def]
             self.reply, self.sent = reply, b""
         def __enter__(self): return self  # noqa: E704
         def __exit__(self, *a): return False  # noqa: E704
+        def settimeout(self, t: float) -> None: pass  # noqa: E704
         def sendall(self, d: bytes) -> None: self.sent += d  # noqa: E704
         def recv(self, n: int) -> bytes:
             r, self.reply = self.reply, b""
             return r
 
+    monkeypatch.setenv("MALWARE_SCAN_MODE", "required")
     monkeypatch.setenv("CLAMAV_HOST", "clam.local")
     get_settings.cache_clear()
     monkeypatch.setattr(malware.socket, "create_connection", lambda *a, **k: FakeSock(b"stream: OK\0"))
-    malware.scan_upload(b"clean")
+    assert malware.scan_bytes(b"clean").verdict == "clean"
     monkeypatch.setattr(malware.socket, "create_connection", lambda *a, **k: FakeSock(b"stream: Eicar-Test FOUND\0"))
-    with pytest.raises(AppError) as e:
-        malware.scan_upload(b"bad")
-    assert e.value.code == "malware_detected"
+    assert malware.scan_bytes(b"bad").verdict == "infected"
+    monkeypatch.setattr(malware.socket, "create_connection", lambda *a, **k: FakeSock(b"garbage\0"))
+    assert malware.scan_bytes(b"x").verdict == "error"  # never treated as clean
+
+    def boom(*a: object, **k: object) -> None:
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(malware.socket, "create_connection", boom)
+    assert malware.scan_bytes(b"x").verdict == "error"
+    monkeypatch.setenv("CLAMAV_HOST", "")
+    get_settings.cache_clear()
+    assert malware.scan_bytes(b"x").verdict == "error"  # required but no scanner configured
+    monkeypatch.setenv("MALWARE_SCAN_MODE", "disabled")
+    get_settings.cache_clear()
+    assert malware.scan_bytes(b"x").verdict == "disabled"
     get_settings.cache_clear()
 
 

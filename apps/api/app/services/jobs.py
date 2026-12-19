@@ -36,8 +36,13 @@ from app.schemas.integration import (
     TrackingEventOut,
 )
 from app.services.audit import log_audit
-from app.services.fleet import assign_truck, release_shipment_truck, truck_public_id
-from app.services.outbox import enqueue_outbox_event
+from app.services.fleet import (
+    assign_truck,
+    release_shipment_truck,
+    shipment_write_lock,
+    truck_public_id,
+)
+from app.services.outbox import enqueue_outbox_event, ensure_job_created
 from app.services.rules import PORTS, compute_delay, now_iso
 
 T = TypeVar("T")
@@ -156,6 +161,8 @@ def serialize_job(sh: Shipment) -> JobOut:
         actual=sh.actual,
         delay=sh.delay,
         held_from=sh.held_from,
+        cancelled_at=sh.cancelled_at,
+        cancel_reason=sh.cancel_reason or "",
         created_at=sh.created_at,
         updated_at=sh.updated_at,
     )
@@ -314,23 +321,8 @@ def create_job(db: Session, body: JobCreate, actor: User | None = None) -> JobOu
     db.add(leg)
     db.flush()
 
-    # Outbox event
-    enqueue_outbox_event(
-        db,
-        event_type="job.created",
-        job_ref=job_ref,
-        data={
-            "job_ref": job_ref,
-            "customer_name": sh.cust,
-            "type": sh.type,
-            "origin": sh.origin,
-            "destination": sh.dest,
-            "port": sh.port,
-            "container_no": body.container_no,
-            "cargo": sh.cargo,
-            "eta": sh.eta,
-        },
-    )
+    # Outbox event (once per job, shared with the UI creation paths)
+    ensure_job_created(db, sh)
 
     log_audit(db, actor, "job.create", "shipment", job_ref, None, {"job_ref": job_ref, "cust": sh.cust})
     db.commit()
@@ -365,21 +357,6 @@ def assign_truck_to_job(
         leg.truck_id = sh.truck.id
         leg.driver_id = sh.truck.driver.id if sh.truck.driver else None
 
-    # Outbox event
-    enqueue_outbox_event(
-        db,
-        event_type="truck.assigned",
-        job_ref=sh.job_ref,
-        data={
-            "job_ref": sh.job_ref,
-            "truck_id": truck_public_id(sh.truck) if sh.truck else "",
-            "truck_name": sh.truck_name,
-            "truck_class": sh.truck.cat if sh.truck else "",
-            "driver_name": sh.truck.driver.name if sh.truck and sh.truck.driver else "",
-            "driver_phone": sh.truck.driver.phone if sh.truck and sh.truck.driver else "",
-            "assigned_at": now_iso(),
-        },
-    )
     db.commit()
     return serialize_job(sh)
 
@@ -402,9 +379,12 @@ def _road_event_data(event_type: str, payload: dict[str, Any], occurred: datetim
         return data, f"Road leg delayed: {data['reason']}"
     if event_type == "truck.arrived_consignee":
         data = {
-            "consignee_address": str(p.get("consignee_address") or note or "Consignee address not recorded"),
             "arrived_at": str(p.get("arrived_at") or occurred.isoformat().replace("+00:00", "Z")),
         }
+        # Never invent an address: without a genuine one the event is held as not_synced (see outbox).
+        addr = str(p.get("consignee_address") or "").strip()
+        if addr:
+            data["consignee_address"] = addr
         if location:
             data["location"] = location
         return data, "Truck arrived at consignee"
@@ -417,20 +397,101 @@ def _road_event_data(event_type: str, payload: dict[str, Any], occurred: datetim
     return data, f"Compliance issue ({severity}): {data['description']}"
 
 
+def _location(payload: dict[str, Any]) -> dict[str, float] | None:
+    loc = (payload or {}).get("location")
+    if isinstance(loc, dict) and isinstance(loc.get("lat"), int | float) and isinstance(loc.get("lng"), int | float):
+        return {"lat": loc["lat"], "lng": loc["lng"]}
+    return None
+
+
+def _milestone_data(event_type: str, payload: dict[str, Any], sh: Shipment, occurred: datetime) -> dict[str, Any]:
+    """Outbound data for the milestones whose Maritera schema has required fields.
+
+    Values come from the request or the job record. Nothing is invented: a field with no source stays
+    absent and the outbox records the event as "not_synced" with the missing field names.
+    """
+    p = dict(payload or {})
+    stamp = occurred.isoformat().replace("+00:00", "Z")
+    if event_type == "truck.departed_pickup":
+        data = {k: v for k, v in p.items() if k in {"lr_no", "eway_bill_no", "eway_valid_until"}}
+        data["container_no"] = str(p.get("container_no") or sh.container_no or "")
+        loc = _location(p)
+        if loc:
+            data["location"] = loc
+        return data
+    if event_type == "container.gated_in_port":
+        data = {k: v for k, v in p.items() if k in {"gate_terminal", "weight_kg"}}
+        data["container_no"] = str(p.get("container_no") or sh.container_no or "")
+        data["port_node"] = str(p.get("port_node") or sh.port or "")
+        data["gated_in_at"] = str(p.get("gated_in_at") or stamp)
+        return data
+    if event_type == "delivery.completed":
+        data = {"delivered_at": str(p.get("delivered_at") or stamp),
+                }
+        # received_by is only sent when a genuine value was recorded; otherwise the event is held as not_synced.
+        if str(p.get("received_by") or "").strip():
+            data["received_by"] = str(p["received_by"]).strip()
+        if p.get("signature_ref"):
+            data["signature_ref"] = str(p["signature_ref"])
+        return data
+    return p
+
+
+# Ordered driver milestones (D6). Skipping forward is allowed; going backwards is not.
+MILESTONE_RANK = {
+    "truck.arrived_pickup": 1,
+    "pickup.completed": 2,
+    "truck.departed_pickup": 3,
+    "truck.in_transit": 4,
+    "truck.arrived_consignee": 5,
+    "delivery.completed": 6,
+}
+MILESTONE_LABEL = {
+    "truck.arrived_pickup": "Arrived at pickup",
+    "pickup.completed": "Pickup completed",
+    "truck.departed_pickup": "Truck departed pickup",
+    "truck.in_transit": "In transit",
+    "truck.arrived_consignee": "Arrived at consignee",
+    "delivery.completed": "Delivery completed",
+}
+
+
 def record_tracking_event(
     db: Session,
     job_ref: str,
     body: TrackingEventCreate,
     actor: User | None = None,
 ) -> TrackingEventOut:
+    with shipment_write_lock(db):
+        return _record_tracking_event(db, job_ref, body, actor)
+
+
+def _record_tracking_event(
+    db: Session,
+    job_ref: str,
+    body: TrackingEventCreate,
+    actor: Any = None,
+) -> TrackingEventOut:
+    found = db.scalar(select(Shipment.id).where((Shipment.job_ref == job_ref) | (Shipment.ref == job_ref)))
+    if not found:
+        raise AppError("not_found", f"Job {job_ref} not found.", 404)
     sh = db.scalar(
         select(Shipment)
-        .where((Shipment.job_ref == job_ref) | (Shipment.ref == job_ref))
+        .where(Shipment.id == found)
         .options(selectinload(Shipment.legs), selectinload(Shipment.truck).selectinload(Truck.driver))
+        .with_for_update(of=Shipment)
+        .execution_options(populate_existing=True)
     )
-    if not sh:
-        raise AppError("not_found", f"Job {job_ref} not found.", 404)
-    require_assigned_driver(sh, actor)
+    assert sh is not None
+    user = actor if isinstance(actor, User) else None
+    require_assigned_driver(sh, user)
+    is_driver = user is not None and user.role == "driver"
+    if is_driver and body.type not in MILESTONE_RANK:
+        raise AppError(
+            "milestone_not_permitted",
+            "Drivers can only record delivery milestones for their own assigned job.",
+            403,
+        )
 
     if body.idempotency_key:
         existing = db.scalar(
@@ -438,6 +499,43 @@ def record_tracking_event(
         )
         if existing:
             return TrackingEventOut.model_validate(existing)
+
+    if sh.status == "Cancelled":
+        raise AppError("job_cancelled", f"{sh.ref} is cancelled; no further events are accepted.", 409)
+
+    rank = MILESTONE_RANK.get(body.type)
+    if rank is not None:
+        prior = list(
+            db.scalars(
+                select(TrackingEvent)
+                .where(TrackingEvent.shipment_id == sh.id, TrackingEvent.type.in_(list(MILESTONE_RANK)))
+                .order_by(TrackingEvent.occurred_at)
+            )
+        )
+        dup = next((e for e in prior if e.type == body.type), None)
+        if dup is not None:
+            return TrackingEventOut.model_validate(dup)  # duplicate submission: same event, no side effects
+        top = max((MILESTONE_RANK[e.type] for e in prior), default=0)
+        if rank < top:
+            raise AppError(
+                "invalid_transition",
+                f"'{MILESTONE_LABEL[body.type]}' cannot be recorded after a later milestone.",
+                409,
+            )
+        if sh.status == "Delivered" and body.type != "delivery.completed":
+            raise AppError("job_closed", f"{sh.ref} is already delivered.", 409)
+        if is_driver and sh.status == "Held":
+            raise AppError("job_held", f"{sh.ref} is on hold; ask operations.", 409)
+
+    pod_doc: Any = None
+    if body.type == "pod.uploaded":
+        # Reject before anything is recorded: a POD event must be backed by a clean, live POD document.
+        from app.services.documents import (
+            resolve_manual_pod,  # local: documents imports the outbox too
+        )
+
+        raw_doc_id = body.payload.get("document_id") if isinstance(body.payload, dict) else None
+        pod_doc = resolve_manual_pod(db, sh, str(raw_doc_id) if raw_doc_id else None)
 
     occurred = body.occurred_at or datetime.now(UTC)
     leg_id = sh.legs[0].id if sh.legs else None
@@ -451,32 +549,46 @@ def record_tracking_event(
         source=body.source,
         payload=body.payload,
         idempotency_key=body.idempotency_key,
+        actor_id=str(user.id) if user else "integration",
+        actor_role=user.role if user else "integration",
     )
     db.add(event)
 
+    if rank is not None:
+        label = MILESTONE_LABEL[body.type]
+        who = f" by {user.email}" if user else ""
+        sh.history = [{"t": now_iso(), "e": label + who}] + list(sh.history or [])
+        log_audit(db, user, "job.milestone", "shipment", sh.ref, None,
+                  {"type": body.type, "at": occurred.isoformat()})
+
     # Map driver/road operational events to shipment status & outbound events
-    if body.type == "truck.departed_pickup":
-        sh.status = "In transit"
-        sh.history = [{"t": now_iso(), "e": "Truck departed pickup"}] + list(sh.history or [])
-        enqueue_outbox_event(db, "truck.departed_pickup", sh.job_ref, body.payload)
+    if body.type in ("truck.departed_pickup", "truck.in_transit"):
+        if sh.status not in {"Held", "Delivered"}:
+            sh.status = "In transit"
+        enqueue_outbox_event(db, body.type, sh.job_ref, _milestone_data(body.type, body.payload, sh, occurred))
     elif body.type == "container.gated_in_port":
         sh.status = "Delivered" if sh.type == "Export" else "Customs"
         sh.history = [{"t": now_iso(), "e": "Container gated in at port"}] + list(sh.history or [])
-        enqueue_outbox_event(db, "container.gated_in_port", sh.job_ref, body.payload)
+        enqueue_outbox_event(db, "container.gated_in_port", sh.job_ref, _milestone_data(body.type, body.payload, sh, occurred))
     elif body.type == "delivery.completed":
         sh.status = "Delivered"
         sh.actual = occurred.date().isoformat()
         sh.delay = compute_delay("Delivered", sh.actual, sh.eta)
-        sh.history = [{"t": now_iso(), "e": "Delivery completed"}] + list(sh.history or [])
-        release_shipment_truck(db, sh.ref, "delivery completed", actor, commit=False)
-        enqueue_outbox_event(db, "delivery.completed", sh.job_ref, body.payload)
+        release_shipment_truck(db, sh.ref, "delivery completed", user, commit=False)
+        enqueue_outbox_event(db, "delivery.completed", sh.job_ref, _milestone_data(body.type, body.payload, sh, occurred))
     elif body.type == "pod.uploaded":
         sh.history = [{"t": now_iso(), "e": "Proof of Delivery uploaded"}] + list(sh.history or [])
-        enqueue_outbox_event(db, "pod.uploaded", sh.job_ref, body.payload)
+        from app.services.documents import _announce_pod
+
+        _announce_pod(db, pod_doc, sh)
+    elif rank is not None and body.type != "truck.arrived_consignee":
+        # arrived_pickup / pickup.completed: no Maritera schema yet. enqueue records them as "not_synced".
+        enqueue_outbox_event(db, body.type, sh.job_ref, body.payload)
 
     if body.type in ROAD_EVENT_TYPES:
         road_data, road_note = _road_event_data(body.type, body.payload, occurred)
-        sh.history = [{"t": now_iso(), "e": road_note}] + list(sh.history or [])
+        if body.type != "truck.arrived_consignee":
+            sh.history = [{"t": now_iso(), "e": road_note}] + list(sh.history or [])
         enqueue_outbox_event(db, body.type, sh.job_ref, road_data)
 
     db.commit()
@@ -595,6 +707,12 @@ def handle_inbound_fortline_event(db: Session, payload: dict[str, Any]) -> dict[
     if not sh:
         inbound.status = "ignored"
         inbound.error = f"Shipment/Job {job_ref} not found."
+        db.commit()
+        return {"status": "ignored", "reason": inbound.error}
+
+    if sh.status == "Cancelled" and event_type in {"container.released", "shipment.held", "shipment.customs_cleared"}:
+        inbound.status = "ignored"
+        inbound.error = f"Job {sh.job_ref} is cancelled."
         db.commit()
         return {"status": "ignored", "reason": inbound.error}
 

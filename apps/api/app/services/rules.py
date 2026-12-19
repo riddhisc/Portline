@@ -390,3 +390,23 @@ def validate_eway_bill_no(eway_no: str) -> bool:
     clean = re.sub(r"[\s-]", "", str(eway_no or ""))
     return bool(re.match(r"^\d{12}$", clean))
 
+
+
+def validate_requested_truck_type(value: str | None) -> str:
+    """Explicit mapping of requested vehicle categories (D8). Unknown values are rejected, never guessed.
+
+    Empty means "not specified" and is kept as is. A valid category with no compatible truck is fine:
+    the job simply stays unassigned.
+    """
+    from app.services.fleet_rules import COMPATIBLE_TRUCK_TYPES, canonical_truck_type
+
+    if value is None or not value.strip():
+        return value or ""
+    canon = canonical_truck_type(value)
+    if canon not in COMPATIBLE_TRUCK_TYPES:
+        raise ValueError(
+            f"Unsupported vehicle category '{value.strip()}'. Supported categories: "
+            + ", ".join(COMPATIBLE_TRUCK_TYPES)
+            + "."
+        )
+    return canon

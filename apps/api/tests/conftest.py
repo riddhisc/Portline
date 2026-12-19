@@ -29,6 +29,8 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[tuple[T
     # tests/test_fleet_rules.py switches them on explicitly.
     for rule in ("TRUCK_TYPE", "REGION", "CAPACITY"):
         monkeypatch.setenv(f"FLEET_ENFORCE_{rule}", "false")
+    # Malware scanning is required in production; tests opt in with a fake scanner.
+    monkeypatch.setenv("MALWARE_SCAN_MODE", "disabled")
     get_settings.cache_clear()
 
     connect_args = {"check_same_thread": False} if test_db_url.startswith("sqlite") else {}

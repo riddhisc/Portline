@@ -37,6 +37,30 @@ def run_outbox_tick() -> int:
         db.close()
 
 
+def run_document_maintenance_tick() -> dict[str, int]:
+    from app.routers.documents import get_storage
+    from app.services.documents import run_document_maintenance
+
+    db = get_session_factory()()
+    try:
+        return run_document_maintenance(db, get_storage())
+    finally:
+        db.close()
+
+
+async def _document_maintenance_loop(interval: float) -> None:
+    while True:
+        try:
+            stats = await asyncio.to_thread(run_document_maintenance_tick)
+            if any(stats.values()):
+                logger.info("Document maintenance: %s", stats)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Document maintenance tick failed")
+        await asyncio.sleep(interval)
+
+
 async def _outbox_worker_loop(interval: float) -> None:
     logger.info("Outbox worker started (interval %.1fs)", interval)
     while True:
@@ -57,13 +81,19 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         task = asyncio.create_task(
             _outbox_worker_loop(max(1.0, float(settings.outbox_worker_interval_seconds)))
         )
+    doc_task: asyncio.Task[None] | None = None
+    if settings.outbox_worker_enabled:  # same switch: the worker process runs both loops
+        doc_task = asyncio.create_task(
+            _document_maintenance_loop(max(60.0, float(settings.document_maintenance_interval_seconds)))
+        )
     try:
         yield
     finally:
-        if task is not None:
-            task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await task
+        for t in (task, doc_task):
+            if t is not None:
+                t.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await t
 
 
 def create_app() -> FastAPI:

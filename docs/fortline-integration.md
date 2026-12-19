@@ -149,4 +149,5 @@ sequenceDiagram
 - **Pickup requests.** Fortline calls `POST /api/pickup-requests` with `job_ref`, `container_no`, `from_node`, `to_address`. The `Idempotency-Key` header makes a retry safe.
 - **Signature v2.** `X-Signature: t=<unix>,v1=<hex>,v2=<hex>`. `v1` is HMAC-SHA256 over `"<t>." + raw body`. `v2` is HMAC-SHA256 over `"v2.<t>.<METHOD>.<path-and-query>." + raw body` with the same secret. A receiver that sees `v2` verifies it and ignores `v1`. With `HMAC_REQUIRE_V2=true` a request without `v2` is rejected with `signature_v2_required`.
 - **Delivery attempts.** `OUTBOX_MAX_ATTEMPTS` now defaults to 10, the delivery timeout allows a cold start (75 seconds, 15 for connect), and a batch stops after the first transient failure.
+- **Maritera readiness.** Events with no Maritera schema, or that cannot be filled truthfully, are kept as `not_synced` in the outbox instead of being sent or dropped. See `PORTLINE_MARITERA_INTEGRATION_CONTRACT.md`.
 <!-- integration-updates:end -->

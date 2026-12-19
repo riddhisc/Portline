@@ -17,9 +17,11 @@ from app.schemas.core import (
     ShipmentUpdate,
     StatusUpdateRequest,
 )
+from app.schemas.integration import JobCancelRequest
 from app.services import fleet as fleet_svc
 from app.services import shipments as ship_svc
 from app.services.auth import get_current_user, require_role
+from app.services.cancellation import cancel_job
 from app.services.jobs import check_and_store_idempotency
 
 router = APIRouter(prefix="/shipments", tags=["shipments"])
@@ -125,6 +127,23 @@ def update_status(
         idempotency_key,
         f"POST /shipments/{ref}/status {body.model_dump_json()}".encode(),
         lambda: ship_svc.update_shipment_status(db, ref, body.status, body.note, user),
+    )
+
+
+@router.post("/{ref}/cancel", response_model=ShipmentOut)
+def cancel_shipment(
+    ref: str,
+    body: JobCancelRequest,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
+    user: User = Depends(require_role("admin", "ops")),
+    db: Session = Depends(get_db),
+) -> ShipmentOut:
+    def run() -> ShipmentOut:
+        cancel_job(db, ref, body.reason, user)
+        return ship_svc.get_shipment(db, ref, user)
+
+    return check_and_store_idempotency(
+        db, idempotency_key, f"POST /shipments/{ref}/cancel {body.model_dump_json()}".encode(), run
     )
 
 

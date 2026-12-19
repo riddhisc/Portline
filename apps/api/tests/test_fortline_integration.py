@@ -370,7 +370,7 @@ def test_driver_mode_and_available_trucks(client: tuple[TestClient, Session]) ->
     assert len(trucks) > 0
     assert "driver_name" in trucks[0]
 
-    shipment = db.scalar(select(Shipment))
+    shipment = db.scalar(select(Shipment).where(Shipment.status != "Delivered"))
     assert shipment is not None
 
     # 2. Driver records tracking event with GPS location
@@ -597,7 +597,7 @@ def test_road_events_are_sent_to_fortline_with_required_fields(client: tuple[Tes
         scopes=["jobs:read", "jobs:write", "events:write"], active=True,
     ))
     db.commit()
-    shipment = db.scalar(select(Shipment))
+    shipment = db.scalar(select(Shipment).where(Shipment.status != "Delivered"))
     assert shipment is not None
 
     def post(event: dict) -> None:

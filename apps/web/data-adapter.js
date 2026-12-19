@@ -355,6 +355,18 @@
           body: JSON.stringify(truck)
         });
       },
+      uploadTruckPhoto: async function (truckId, file) {
+        var fd = new FormData();
+        fd.append("file", file);
+        return jsonFetch("/trucks/" + encodeURIComponent(truckId) + "/photo", { method: "POST", body: fd });
+      },
+      cancelJob: async function (ref, reason) {
+        return jsonFetch("/shipments/" + encodeURIComponent(ref) + "/cancel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: reason })
+        });
+      },
       syncDeleteTruck: function (truckId, rollback) {
         writeThrough(function () {
           return jsonFetch("/trucks/" + encodeURIComponent(truckId), { method: "DELETE" });

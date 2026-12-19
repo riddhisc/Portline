@@ -41,6 +41,10 @@ services:
         value: "true"
       - key: FLEET_ENFORCE_CAPACITY
         value: "true"
+      # Demo deployment has no ClamAV. Documents are stored as "unscanned" and flagged. A staging or
+      # production deployment must remove this line (default is "required") and set CLAMAV_HOST.
+      - key: MALWARE_SCAN_MODE
+        value: "disabled"
       - key: DEMO_LOGIN_ENABLED
         value: "true"
       - key: SKIP_SEED

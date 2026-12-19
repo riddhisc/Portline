@@ -17,6 +17,7 @@ from app.schemas.core import (
 from app.services.audit import log_audit
 from app.services.fleet import release_shipment_truck, truck_public_id
 from app.services.jobs import get_next_job_ref
+from app.services.outbox import ensure_job_created
 from app.services.rules import (
     PORTS,
     apply_status_transition,
@@ -87,7 +88,7 @@ def list_shipments(
         if region != "All" and (sh.region or "Unassigned") != region:
             continue
         if needs_attn:
-            uploaded_kinds = {d.kind for d in (sh.documents or [])}
+            uploaded_kinds = {d.kind for d in (sh.documents or []) if d.deleted_at is None}
             if not needs_attention(
                 sh.status, sh.eta, list(sh.flags or []), sh.type, uploaded_kinds
             ):
@@ -168,6 +169,7 @@ def create_shipment(db: Session, body: ShipmentCreate, actor: User | None) -> Sh
         history=history,
     )
     repo.create(sh)
+    ensure_job_created(db, sh)  # Maritera must hear job.created before any later event of this job
     log_audit(db, actor, "shipment.create", "shipment", sh.ref, None, {"ref": sh.ref, "cust": sh.cust})
     db.commit()
     db.refresh(sh)
@@ -222,6 +224,7 @@ def bulk_create_shipments(
             history=history,
         )
         repo.create(sh)
+        ensure_job_created(db, sh)
         added_refs.append(ref)
     log_audit(
         db,
@@ -315,6 +318,10 @@ def update_shipment_status(
     sh = repo.get_by_ref(ref)
     if not sh:
         raise AppError("not_found", f"Shipment {ref} not found.", 404)
+    if new_status == "Cancelled":
+        raise AppError("use_cancel_endpoint", "Use the cancel action (with a reason) to cancel a job.", 400)
+    if sh.status == "Cancelled":
+        raise AppError("shipment_cancelled", f"{ref} is cancelled; its status can no longer change.", 409)
     before = {"status": sh.status, "actual": sh.actual, "heldFrom": sh.held_from}
     state: dict[str, Any] = {
         "status": sh.status,

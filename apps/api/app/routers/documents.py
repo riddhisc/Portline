@@ -7,7 +7,7 @@ from app.core.config import get_settings
 from app.core.ratelimit import limit_user
 from app.db.session import get_db
 from app.models.core import User
-from app.schemas.core import ActionMessage, DocumentOut
+from app.schemas.core import ActionMessage, DocumentAuditOut, DocumentOut
 from app.services import documents as doc_svc
 from app.services.auth import get_current_user, require_role
 from app.services.jobs import check_and_store_idempotency
@@ -88,8 +88,27 @@ def download_document(
 @router.delete("/documents/{doc_id}", response_model=ActionMessage)
 def delete_document(
     doc_id: str,
+    reason: str = "",
     user: User = Depends(require_role("admin", "ops")),
     db: Session = Depends(get_db),
     storage: StorageBackend = Depends(get_storage),
 ) -> ActionMessage:
-    return doc_svc.delete_document(db, storage, doc_id, user)
+    return doc_svc.delete_document(db, storage, doc_id, user, reason)
+
+
+@router.post("/documents/{doc_id}/restore", response_model=ActionMessage)
+def restore_document(
+    doc_id: str,
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+) -> ActionMessage:
+    return doc_svc.restore_document(db, doc_id, user)
+
+
+@router.get("/documents/{doc_id}/history", response_model=list[DocumentAuditOut])
+def document_history(
+    doc_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[DocumentAuditOut]:
+    return doc_svc.document_history(db, doc_id, user)

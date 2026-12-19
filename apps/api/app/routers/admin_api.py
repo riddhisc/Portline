@@ -1,7 +1,9 @@
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,7 +18,8 @@ from app.schemas.integration import (
     OutboxEventOut,
 )
 from app.services import auth as auth_svc
-from app.services.outbox import dispatch_outbox_events
+from app.services.audit import log_audit
+from app.services.outbox import dispatch_outbox_events, missing_required, not_synced_reason
 from app.services.security_hmac import generate_credentials, hash_key
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -99,18 +102,64 @@ def list_outbox_events(
     return list(db.scalars(stmt))
 
 
+class OutboxReplayBody(BaseModel):
+    """Optional genuine values for required fields that were missing when the event was recorded."""
+
+    supply: dict[str, str] = Field(default_factory=dict)
+
+
 @router.post("/outbox/{event_id}/replay", dependencies=[Depends(limit_user("admin_action"))])
 def replay_outbox_event(
     event_id: uuid.UUID,
+    body: OutboxReplayBody | None = None,
     _admin: User = Depends(auth_svc.require_role("admin")),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     ev = db.scalar(select(OutboxEvent).where(OutboxEvent.event_id == event_id))
     if not ev:
         raise AppError("not_found", "Outbox event not found.", 404)
+    audit_after: dict[str, Any] = {"event_type": ev.event_type, "previous_status": ev.status}
+    if body and body.supply and ev.status != "not_synced":
+        raise AppError("supply_not_applicable", "Values can only be supplied for a not_synced event.", 409)
+    if ev.status == "not_synced":
+        raw = body.supply if body else {}
+        supply: dict[str, str] = {}
+        for k, v in raw.items():
+            val = (v or "").strip()
+            if not val:
+                raise AppError("invalid_supply", f"'{k}' is blank; supply the real value.", 422)
+            if len(val) > 255 or any(ord(ch) < 32 for ch in val):
+                raise AppError("invalid_supply", f"'{k}' must be one line of at most 255 characters.", 422)
+            supply[k] = val
+        data_now = dict(ev.payload.get("data") or {})
+        merged = data_now
+        if supply:
+            allowed = set(missing_required(ev.event_type, data_now))
+            bad = sorted(set(supply) - allowed)
+            if bad:
+                raise AppError(
+                    "invalid_supply",
+                    f"Only fields that were missing can be supplied ({', '.join(sorted(allowed)) or 'none'}); "
+                    f"not: {', '.join(bad)}.",
+                    422,
+                )
+            merged = {**data_now, **supply}
+        # Checked before anything is stored: a replay that still cannot be sent changes nothing.
+        reason = not_synced_reason(ev.event_type, ev.job_ref, merged)
+        if reason:
+            raise AppError("not_replayable", reason, 409)
+        if supply:
+            # Same event, same event_id: missing values are filled in (never overwritten); the original reason
+            # and data stay in the audit trail.
+            audit_after["original_reason"] = ev.last_error
+            audit_after["original_data"] = data_now
+            audit_after["supplied_fields"] = sorted(supply)
+            ev.payload = {**ev.payload, "data": merged}
     ev.status = "pending"
     ev.attempts = 0
     ev.last_error = None
+    ev.next_attempt_at = datetime.now(UTC)
+    log_audit(db, _admin, "outbox.replay", "outbox_event", str(event_id), None, audit_after)
     db.commit()
     dispatch_outbox_events(db)
     return {"status": "replayed", "event_id": str(event_id)}

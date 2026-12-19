@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -33,6 +33,16 @@ class Customer(Base, TimestampMixin):
 
 class Truck(Base, TimestampMixin):
     __tablename__ = "trucks"
+    __table_args__ = (
+        # One physical vehicle, one registration. Blank registrations (not yet entered) may repeat.
+        Index(
+            "uq_trucks_vehicle_registration",
+            "vehicle_registration",
+            unique=True,
+            postgresql_where=text("vehicle_registration <> ''"),
+            sqlite_where=text("vehicle_registration <> ''"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
     legacy_id: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
@@ -44,6 +54,8 @@ class Truck(Base, TimestampMixin):
     thumb: Mapped[str | None] = mapped_column(Text, nullable=True)
     make: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     vehicle_registration: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    photo_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    photo_mime: Mapped[str | None] = mapped_column(String(64), nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="Available")
     region: Mapped[str] = mapped_column(String(64), nullable=False, default="Mumbai / JNPT")
     job: Mapped[str] = mapped_column(String(255), nullable=False, default="")
@@ -128,6 +140,9 @@ class Shipment(Base, TimestampMixin):
     gstin: Mapped[str] = mapped_column(String(15), nullable=False, default="")
     eway_bill_no: Mapped[str] = mapped_column(String(12), nullable=False, default="")
     eway_generated_at: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancelled_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    cancel_reason: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     weight: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     pkgs: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     truck_type: Mapped[str] = mapped_column(String(64), nullable=False, default="Container truck")
@@ -209,6 +224,8 @@ class TrackingEvent(Base):
     source: Mapped[str] = mapped_column(String(32), nullable=False, default="portline")
     payload: Mapped[dict[str, Any]] = mapped_column(JSONType, nullable=False, default=dict)
     idempotency_key: Mapped[str | None] = mapped_column(String(128), unique=True, nullable=True)
+    actor_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    actor_role: Mapped[str] = mapped_column(String(16), nullable=False, default="")
 
     shipment: Mapped["Shipment"] = relationship(back_populates="events")
 
@@ -315,6 +332,16 @@ class Document(Base, TimestampMixin):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     added: Mapped[str] = mapped_column(String(64), nullable=False)
+    # pending (quarantined, not downloadable) | clean | infected | unscanned (scanner disabled in dev)
+    # | legacy_unscanned (stored before scanning existed; downloadable, flagged, should be rescanned)
+    scan_status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    scan_detail: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    scanned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    retention_class: Mapped[str] = mapped_column(String(16), nullable=False, default="operational")
+    retain_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    delete_reason: Mapped[str] = mapped_column(String(255), nullable=False, default="")
 
     shipment: Mapped["Shipment"] = relationship(back_populates="documents")
 
