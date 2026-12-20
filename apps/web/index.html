@@ -299,22 +299,73 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 .pk-r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
 .pk-r:last-child{border-bottom:0}.pk-r b{font-weight:700}.pk-r span{color:var(--muted)}
 .pk-r small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.kpis.kp9{grid-template-columns:repeat(3,1fr);gap:10px}
-.kpis.kp9.dbk{grid-template-columns:repeat(3,1fr)}@media(max-width:560px){.kpis.kp9.dbk{grid-template-columns:repeat(2,1fr)}}
-.dbk .kpi{display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;color:inherit;position:relative}.dbk .kpi .dbi{color:var(--accent);margin-bottom:6px}.dbk .kpi span{order:1}.dbk .kpi b{order:2;margin-top:2px}.dbk .kpi small{order:3;color:var(--muted);font-size:12px;min-height:16px}
-.dbk button.kpi{cursor:pointer}.dbk button.kpi:hover{border-color:var(--accent)}.dbk button.kpi:focus-visible,.dbr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.dg2{display:grid;grid-template-columns:2fr 1fr;gap:12px}.dg3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
-@media(max-width:980px){.dg3{grid-template-columns:1fr}.dg2{grid-template-columns:1fr}}
-.box2 h3 .dbl{float:right;font:500 13px Inter,sans-serif;color:var(--accent)}
-.dbt{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.dbu{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 12px}.dbu span{display:block;color:var(--muted);font-size:12px}.dbu b{font:700 22px 'Plus Jakarta Sans',sans-serif}
+#bv.wrap{max-width:2100px;padding-left:clamp(16px,2.2vw,40px);padding-right:clamp(16px,2.2vw,40px)}
+.kpis.kp9{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(min-width:1500px){.kpis.kp9{grid-template-columns:repeat(9,minmax(0,1fr))}}
+.kpis.kp9.dbk .kpi{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:16px;text-align:left;font:inherit;color:inherit;position:relative}
+.dbk .kpi .dbi{color:var(--accent);margin-bottom:6px}.dbk .kpi span{order:1}.dbk .kpi b{order:2;margin-top:2px;font-size:28px}.dbk .kpi small{order:3;color:var(--muted);font-size:12px;min-height:16px}
+.dbk button.kpi{cursor:pointer}.dbk button.kpi:hover{border-color:var(--accent)}.dbk button.kpi:focus-visible,.dbr:focus-visible,.dsc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dx{display:grid;gap:12px;margin-top:12px;align-items:start;grid-template-columns:minmax(0,1fr)}
+.dx>*{min-width:0}
+.dx-f{display:grid;gap:12px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.dx-m{display:grid;gap:12px;align-content:start}
+@media(min-width:900px){.dx-a{grid-template-columns:minmax(300px,.9fr) minmax(0,1.5fr)}.dx-a .dx-f{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1360px){.dx-a{grid-template-columns:minmax(330px,1fr) minmax(0,1.75fr) minmax(300px,.95fr)}.dx-a .dx-f{grid-column:auto;grid-template-columns:minmax(0,1fr)}}
+@media(min-width:760px){.dx-b,.dx-c{grid-template-columns:repeat(2,minmax(0,1fr))}.dx-b .w2,.dx-c .w2{grid-column:1/-1}}
+@media(min-width:1360px){.dx-b{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}.dx-c{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}.dx-b .w2,.dx-c .w2{grid-column:auto}}
+.dx .box2 h3 .dbl,.box2 h3 .dbl{float:right;font:500 13px Inter,sans-serif;color:var(--accent)}
+.dx .box2 svg{max-width:100%}
+.dsr{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;margin-bottom:12px}
+.dsr:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.dbls{display:grid;gap:10px;max-height:min(78vh,860px);overflow:auto;padding:2px;margin-top:12px}
+.dsc{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer}
+.dsc:hover{border-color:var(--accent)}.dsc.sel{border:2px solid var(--accent);padding:13px}
+.dsc>span{display:block}
+.dsc-h{display:flex!important;justify-content:space-between;align-items:flex-start;gap:12px}
+.dsc-h>span{display:block;min-width:0}.dsc-h small{display:block;color:var(--muted);font-size:12px}
+.dsc-h b{display:block;font:700 17px 'Plus Jakarta Sans',sans-serif;margin:2px 0 4px;overflow-wrap:anywhere}
+.dsc-c{color:var(--muted);font-size:13px;overflow-wrap:anywhere}.dsc-c b{display:inline;font:600 13px Inter,sans-serif;margin:0;color:var(--ink)}
+.dsc-t{flex:0 0 auto;width:88px;height:auto;color:var(--accent)}
+.dsw{position:relative;display:grid!important;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.dsw>span{display:block;position:relative;padding-left:26px;font-size:13px;min-width:0}
+.dsw>span::before{content:"";position:absolute;left:0;top:3px;width:12px;height:12px;border-radius:50%;background:var(--accent)}
+.dsw>span+span::before{background:transparent;border:3px solid var(--accent);box-sizing:border-box}
+.dsw>span:first-child::after{content:"";position:absolute;left:5px;top:19px;bottom:-12px;border-left:2px dashed var(--line)}
+.dsw b{display:block;font-weight:600;overflow-wrap:anywhere}.dsw small{display:block;color:var(--muted);font-size:12px}
+.dsf{display:flex!important;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13px}
+.dsf>span{display:block;min-width:0;flex:1}.dsf b{display:block;font-weight:600;overflow-wrap:anywhere}.dsf small{display:block;color:var(--muted);font-size:12px}
+.dsf em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;margin-left:auto}.dsf em.l{color:#c58a00;font-weight:600}.dsf em.h{color:#e0600f;font-weight:600}
+.dwarn{color:#e0600f}
+.dav{flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:rgba(18,148,90,.15);color:var(--accent);display:grid;place-items:center;font:700 12px Inter,sans-serif;font-style:normal}
+.dpl{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}.dpl i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dth{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.dth small{display:block;color:var(--muted);font-size:12px}.dth b{display:block;font:700 22px 'Plus Jakarta Sans',sans-serif;overflow-wrap:anywhere}.dth span.s{color:var(--muted);font-size:13px}
+.dtr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dtg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px 20px}
+.dti{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.dti>i{flex:0 0 38px;height:38px;border-radius:10px;background:rgba(18,148,90,.1);display:grid;place-items:center;color:var(--accent)}
+.dti>span{display:block;min-width:0}.dti small{display:block;color:var(--muted);font-size:12px}.dti b{display:block;font-weight:600;overflow-wrap:anywhere}.dti em{display:block;font-style:normal;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.dti a{color:var(--accent)}
+.dst{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:22px 0 4px}
+.dst>span{position:relative;display:block;text-align:center;font-size:12px;color:var(--muted);padding-top:20px;overflow-wrap:anywhere}
+.dst>span::before{content:"";position:absolute;top:4px;left:0;right:0;height:6px;border-radius:99px;background:var(--line)}
+.dst>span.done::before{background:var(--accent)}
+.dst>span.dnow{color:var(--ink);font-weight:600}
+.dst>span.dnow::after{content:"";position:absolute;top:0;left:50%;margin-left:-7px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:var(--card);border:4px solid var(--accent)}
+.dhb{border:1px solid #e0600f;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:16px}
+.dah{margin:20px 0 4px;font:700 14px 'Plus Jakarta Sans',sans-serif}
+.dmap{border:1px dashed var(--line);border-radius:12px;padding:22px 18px;display:flex;gap:14px;align-items:center;color:var(--muted);font-size:13px}
+.dmap>i{flex:0 0 44px;height:44px;border-radius:12px;background:rgba(18,148,90,.1);display:grid;place-items:center;color:var(--accent)}
+.dmap b{display:block;color:var(--ink);margin-bottom:2px}.dmap p{margin:0}
+.dbt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}.dbu{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 12px}.dbu span{display:block;color:var(--muted);font-size:12px}.dbu b{font:700 22px 'Plus Jakarta Sans',sans-serif}
+.dbtot{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--muted);margin-bottom:12px}.dbtot b{font:700 18px 'Plus Jakarta Sans',sans-serif;color:var(--ink)}
 .dbb{height:12px;margin-top:2px}
 .dbe{border:1px dashed var(--line);border-radius:10px;padding:18px;color:var(--muted);font-size:13px}.dbe b{color:var(--ink);display:block;margin-bottom:4px}.dbe p{margin:0}
 .dbli{list-style:none;margin:0;padding:0}.dbli li{border-bottom:1px solid var(--line)}.dbli li:last-child{border-bottom:0}
 .dbr{display:flex;gap:8px;align-items:center;width:100%;padding:9px 0;background:none;border:0;color:inherit;font:inherit;font-size:13px;text-align:left;min-width:0}button.dbr{cursor:pointer}button.dbr:hover b{color:var(--accent)}
 .dbr span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}.dbr em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;margin-left:auto}.dbr em.h{color:#e0600f;font-weight:600}.dbr em.l{color:#c58a00;font-weight:600}
 .dbq span{flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dbq{overflow:hidden}.dbq .dbx{display:block;height:8px;border-radius:99px;background:var(--accent);flex:0 0 auto;max-width:30%}.dbq b{margin-left:auto}
-.kpis.kp9 .kpi{display:flex;align-items:baseline;gap:12px;padding:14px 18px}.kpis.kp9 .kpi b{font-size:28px;min-width:2.4ch}
-@media(max-width:560px){.kpis.kp9{grid-template-columns:repeat(2,1fr)}.pk-h{display:none}.kpis.kp9 .kpi{flex-direction:column;gap:2px}}
+@media(max-width:560px){.kpis.kp9{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis.kp9 .kpi:last-child{grid-column:span 2}.pk-h{display:none}.dst{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}.dsc-t{width:72px}}
+.dx .w2 svg{width:100%;height:auto}
 </style>
 <style id="pl-guide-css">
 .gd{display:flex;flex-direction:column;gap:22px}
@@ -966,25 +1017,55 @@ var ev=[];R.forEach(function(o){(o.history||[]).forEach(function(h){if(h&&h.t&&h
 X.maint=tr.filter(function(t){return t.status=='Maintenance'}).slice(0,6).map(function(t){var j=(t.maint||[]).filter(function(x){return x.status=='In progress'})[0];return{name:t.name,why:j?j.type:'In maintenance'}});
 X.exc=[['Held',m.held,'Held'],['Past ETA',m.delayed],['No truck assigned',X.noTruck],['No ETA date',X.noEta],['Missing data (HS code, port or date)',X.flagged],['Delivered late',X.dLate]].filter(function(e){return e[1]>0}).sort(function(a,b){return b[1]-a[1]}).slice(0,5);return X}
 function kpis(K){return'<div class="kpis kp9 dbk">'+K.map(function(k){var inner=ico(k[4])+'<span>'+k[0]+'</span><b>'+k[1]+'</b><small>'+esc(k[3]||'')+'</small>',a=k[5]?(k[5]=='t'?' data-kt="'+k[6]+'"':' data-st="'+k[6]+'"'):'';return a?'<button class="kpi dbc" type="button"'+a+(k[2]?' title="'+esc(k[2])+'"':'')+'>'+inner+'</button>':'<div class="kpi"'+(k[2]?' title="'+esc(k[2])+'"':'')+'>'+inner+'</div>'}).join('')+'</div>'}
-function fleetBox(X){var n=X.tr.length;if(!n)return'<div class="box2"><h3>Fleet overview</h3><p class="hint" style="color:var(--muted)">No trucks yet. Add vehicles in Fleet and vehicles to see utilisation here.</p></div>';
-var tiles=[['Total trucks',n,'var(--muted)'],['In use',X.use,'#f2b61b'],['Available',X.av,'#2fbf6a'],['In maintenance',X.mt,'#f26a1b'],['Assigned to a job',X.assigned,'var(--accent)'],['Unassigned',X.idle,'#3d9ad1']];
+IC.pin='M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11zM12 11a1.5 1.5 0 100-.01';IC.user='M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0';IC.cal='M4 7h16v13H4zM4 11h16M8 3v4M16 3v4';IC.flag='M5 21V4M5 4h11l-2 4 2 4H5';IC.route='M6 19a2 2 0 100-.01M18 5a2 2 0 100-.01M8 18h6a3 3 0 000-6h-4a3 3 0 010-6h6';
+var TAB=null,SEL=null,Q='',LX=null,GR={ongoing:['Ordered','Documentation','Customs','Held'],transit:['In transit','Out for Delivery'],done:['Delivered']},GL={ongoing:'Ongoing',transit:'In transit',done:'Delivered'},PIPE=['Ordered','Documentation','Customs','In transit','Out for Delivery','Delivered'];
+var TRK='<svg class="dsc-t" viewBox="0 0 120 54" aria-hidden="true"><rect x="2" y="6" width="74" height="34" rx="3" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="2"/><path d="M80 14h20l14 14v12H80z" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M88 19h10l7 8H88z" style="fill:var(--card)"/><path d="M2 40h112" stroke="currentColor" stroke-width="2"/><circle cx="22" cy="43" r="7" style="fill:var(--card)" stroke="currentColor" stroke-width="3"/><circle cx="58" cy="43" r="7" style="fill:var(--card)" stroke="currentColor" stroke-width="3"/><circle cx="100" cy="43" r="7" style="fill:var(--card)" stroke="currentColor" stroke-width="3"/></svg>';
+function truckOf(o){return o.truckId?trucks().filter(function(t){return t.id==o.truckId})[0]||null:null}
+function ini(n){return String(n).split(/\s+/).map(function(w){return w.charAt(0)}).join('').slice(0,2).toUpperCase()}
+function inList(X,g){return X.R.filter(function(o){return GR[g].indexOf(o.status)>-1})}
+function order(a,b){var d=(b.status=='Held')-(a.status=='Held')||P.late(b)-P.late(a);if(d)return d;var x=a.eta||'9999',y=b.eta||'9999';return x<y?-1:x>y?1:0}
+function shown(X){var q=Q.trim().toLowerCase();return inList(X,TAB).filter(function(o){return!q||[o.ref,o.cust,o.cargo,o.origin,o.dest,o.port,o.truckName].join(' ').toLowerCase().indexOf(q)>-1}).sort(order)}
+function etaTxt(o){if(!o.eta)return['No ETA date',''];var d=o.status=='Delivered'?(o.delay||0):P.late(o);return['ETA '+P.fd(o.eta),o.status=='Held'?'h':d>0?'l':'']}
+function card(o,sel){var t=truckOf(o),dn=t&&t.driver&&t.driver.name,e=etaTxt(o),f;
+if(t)f='<i class="dav" aria-hidden="true">'+esc(dn?ini(dn):'TR')+'</i><span><b>'+esc(t.name)+'</b><small>'+(dn?'Driver '+esc(dn):'No driver recorded')+'</small></span>';
+else if(o.status=='Delivered')f='<span><small>Delivered'+(o.truckName?' with '+esc(o.truckName):'')+'</small></span>';
+else f='<span><b class="dwarn">No truck assigned</b><small>Needs '+esc(o.truckType||'a truck')+'</small></span>';
+return'<button type="button" class="dsc'+(sel?' sel':'')+'" data-sel="'+esc(o.ref)+'" aria-pressed="'+(sel?'true':'false')+'"><span class="dsc-h"><span><small>Shipment number</small><b>#'+esc(o.ref)+'</b><span class="dsc-c">Category: <b>'+esc(o.cargo||'Not recorded')+'</b></span></span>'+TRK+'</span><span class="dsw"><span><b>'+esc(o.origin||'Not recorded')+'</b><small>Origin</small></span><span><b>'+esc(o.dest||'Not recorded')+'</b><small>Destination</small></span></span><span class="dsf">'+f+'<em class="'+e[1]+'">'+esc(e[0])+'</em></span></button>'}
+function tabs(X){return'<div class="chips" role="group" aria-label="Shipment groups">'+['ongoing','transit','done'].map(function(g){return'<button type="button" class="fc'+(TAB==g?' on':'')+'" data-tab="'+g+'">'+GL[g]+' '+inList(X,g).length+'</button>'}).join('')+'</div>'}
+function pill(st){return'<span class="dpl"><i style="background:'+(P.SC[st]||'var(--muted)')+'"></i>'+esc(st)+'</span>'}
+function ti(ic,l,v,s){return'<div class="dti"><i>'+ico(ic)+'</i><span><small>'+l+'</small><b>'+v+'</b>'+(s?'<em>'+s+'</em>':'')+'</span></div>'}
+function trackHTML(o){if(!o)return'<h3>Tracking details</h3><p class="hint" style="color:var(--muted)">Select a shipment to see its tracking details.</p>';
+var t=truckOf(o),dr=t&&t.driver||{},d=o.status=='Delivered'?(o.delay||0):P.late(o),ix=PIPE.indexOf(o.status),ph=String(dr.phone||'').replace(/[^0-9+]/g,'');
+var eta=o.eta?esc(P.fd(o.eta)):'Not set',es=!o.eta?'':o.status=='Delivered'?(d>0?d+' day'+(d>1?'s':'')+' late':'On time'):d>0?d+' day'+(d>1?'s':'')+' past ETA':'On schedule';
+var h='<h3>Tracking details</h3><div class="dth"><div><small>Shipment number</small><b>#'+esc(o.ref)+'</b><span class="s">'+esc(o.cust||'')+(o.cargo?' · '+esc(o.cargo):'')+(o.hs?' (HS '+esc(o.hs)+')':'')+'</span></div><div class="dtr">'+pill(o.status)+'<button type="button" class="fc" data-st="'+esc(o.status)+'">Open '+esc(o.status)+' in Shipments</button></div></div>';
+h+='<div class="dtg">'+ti('pin','Origin',esc(o.origin||'Not recorded'),esc(o.type||''))+ti('flag','Status',esc(o.status),o.status=='Held'?'Needs a decision':'')+ti('pin','Destination',esc(o.dest||'Not recorded'),o.port?'Port '+esc(o.port)+(o.region?' · '+esc(o.region):''):'')+ti('cal','ETA',eta,es)+ti('truck','Truck',t?esc(t.name):'Not assigned',t?esc((t.cat||'')+(t.region?' · '+t.region:'')):'Needs '+esc(o.truckType||'a truck'))+ti('user','Driver',dr.name?esc(dr.name):'Not recorded',ph?'<a href="tel:'+ph+'">'+esc(dr.phone)+'</a>':'')+'</div>';
+h+='<div class="dst" role="img" aria-label="Progress: '+esc(o.status)+'">'+PIPE.map(function(s,i){return'<span class="'+(ix>-1&&i<ix?'done':'')+(i==ix?' dnow'+(i==5?' done':''):'')+'">'+esc(s)+'</span>'}).join('')+'</div>';
+if(o.status=='Held')h+='<div class="dhb" role="status"><b>On hold.</b> This shipment is held and is not moving along the steps above until it is released.</div>';
+var hs=(o.history||[]).slice(0,6);h+='<h4 class="dah">Activity</h4>'+(hs.length?'<ul class="dbli">'+hs.map(function(a){return li('<div class="dbr"><span style="color:var(--ink)">'+esc(a.e)+'</span><em>'+esc(fdate(a.t))+'</em></div>')}).join('')+'</ul>':'<p class="hint" style="color:var(--muted)">No activity recorded for this shipment yet.</p>');return h}
+function pane(){if(!LX)return;var L=shown(LX),o=L.filter(function(x){return x.ref==SEL})[0]||L[0]||null;SEL=o?o.ref:null;
+var a=$('dbtabs'),b=$('dbls'),c=$('dbtr');if(a)a.innerHTML=tabs(LX);if(b)b.innerHTML=L.length?L.map(function(x){return card(x,x.ref==SEL)}).join(''):'<p class="hint" style="color:var(--muted)">'+(Q.trim()?'No shipments match your search.':'No '+GL[TAB].toLowerCase()+' shipments.')+'</p>';if(c)c.innerHTML=trackHTML(o)}
+function actBox(X){return'<div class="box2"><h3>Shipment activities</h3><input id="dbq-in" class="dsr" type="search" placeholder="Search shipment, customer, cargo or place" aria-label="Search shipments" value="'+esc(Q)+'" autocomplete="off"><div id="dbtabs"></div><div id="dbls" class="dbls"></div></div>'}
+function fleetBox(X){var n=X.tr.length;if(!n)return'<div class="box2"><h3>Unit status summary</h3><p class="hint" style="color:var(--muted)">No trucks yet. Add vehicles in Fleet to see their status here.</p></div>';
+var tiles=[['In use',X.use,'#f2b61b'],['Available',X.av,'#2fbf6a'],['In maintenance',X.mt,'#f26a1b'],['Assigned to a job',X.assigned,'var(--accent)'],['Unassigned',X.idle,'#3d9ad1']];
 var bar=[['In use',X.use,'#f2b61b'],['Available',X.av,'#2fbf6a'],['Maintenance',X.mt,'#f26a1b']].map(function(b){return b[1]?'<i style="flex:'+b[1]+';background:'+b[2]+'" tabindex="0" data-tip="'+esc(b[0]+': '+b[1])+'" aria-label="'+esc(b[0]+': '+b[1])+'"></i>':''}).join('');
-return'<div class="box2"><h3>Fleet overview <a class="dbl" href="#fleet">Open fleet</a></h3><div class="dbt">'+tiles.map(function(t){return'<div class="dbu" style="border-left-color:'+t[2]+'"><span>'+t[0]+'</span><b>'+t[1]+'</b></div>'}).join('')+'</div><div class="rgb dbb" role="img" aria-label="Fleet status split">'+bar+'</div><div class="leg"><span><i style="background:#f2b61b"></i>In use</span><span><i style="background:#2fbf6a"></i>Available</span><span><i style="background:#f26a1b"></i>Maintenance</span></div></div>'}
-function mapBox(){return'<div class="box2"><h3>Fleet map</h3><div class="dbe" role="status"><b>Locations not available</b><p>Portline does not record vehicle GPS positions yet, so no map is drawn. Nothing here is simulated.</p></div></div>'}
+return'<div class="box2"><h3>Unit status summary <a class="dbl" href="#fleet">Open fleet</a></h3><div class="dbt">'+tiles.map(function(t){return'<div class="dbu" style="border-left-color:'+t[2]+'"><span>'+t[0]+'</span><b>'+t[1]+'</b></div>'}).join('')+'</div><div class="dbtot"><span>Total fleet</span><b>'+n+'</b></div><div class="rgb dbb" role="img" aria-label="Fleet status split">'+bar+'</div><div class="leg"><span><i style="background:#f2b61b"></i>In use</span><span><i style="background:#2fbf6a"></i>Available</span><span><i style="background:#f26a1b"></i>Maintenance</span></div></div>'}
+function mapBox(X){var u=X.tr.length?'<div class="leg" style="margin-top:12px"><span><i style="background:#f2b61b"></i>In use '+X.use+'</span><span><i style="background:#2fbf6a"></i>Available '+X.av+'</span><span><i style="background:#f26a1b"></i>Maintenance '+X.mt+'</span></div>':'';return'<div class="box2"><h3>Fleet map</h3><div class="dmap" role="status"><i>'+ico('pin')+'</i><div><b>Locations not available</b><p>Portline does not record vehicle GPS positions yet, so no map is drawn. Nothing here is simulated.</p></div></div>'+u+'</div>'}
+function maintBox(X){var M=X.maint.length?'<ul class="dbli">'+X.maint.map(function(x){return li('<div class="dbr"><b>'+esc(x.name)+'</b> <span>'+esc(x.why)+'</span></div>')}).join('')+'</ul>':'<p class="hint" style="color:var(--muted)">No vehicles in maintenance.</p>';return'<div class="box2"><h3>Vehicles in maintenance</h3>'+M+'</div>'}
+function attnBox(X){var A=X.attn.length?'<ul class="dbli">'+X.attn.map(function(o){var d=P.late(o);return li('<button type="button" class="dbr" data-st="'+esc(o.status)+'"><b>'+esc(o.ref)+'</b> <span>'+esc(o.cust)+'</span><em class="'+(o.status=='Held'?'h':'l')+'">'+(o.status=='Held'?'Held':d+' day'+(d>1?'s':'')+' late')+'</em></button>')}).join('')+'</ul>':'<p class="hint" style="color:var(--muted)">Nothing is held or past its ETA.</p>';return'<div class="box2"><h3>Needs attention</h3>'+A+'</div>'}
+function actvBox(X){var V=X.act.length?'<ul class="dbli">'+X.act.map(function(a){return li('<div class="dbr"><b>'+esc(a.ref)+'</b> <span>'+esc(a.e)+'</span><em>'+esc(fdate(a.t))+'</em></div>')}).join('')+'</ul>':'<p class="hint" style="color:var(--muted)">No shipment activity recorded yet.</p>';return'<div class="box2"><h3>Recent activity</h3>'+V+'</div>'}
 function li(t){return'<li>'+t+'</li>'}
-function attn(X){var A=X.attn.length?'<ul class="dbli">'+X.attn.map(function(o){var d=P.late(o);return li('<button type="button" class="dbr" data-st="'+esc(o.status)+'"><b>'+esc(o.ref)+'</b> <span>'+esc(o.cust)+'</span><em class="'+(o.status=='Held'?'h':'l')+'">'+(o.status=='Held'?'Held':d+' day'+(d>1?'s':'')+' late')+'</em></button>')}).join('')+'</ul>':'<p class="hint" style="color:var(--muted)">Nothing is held or past its ETA.</p>';
-var V=X.act.length?'<ul class="dbli">'+X.act.map(function(a){return li('<div class="dbr"><b>'+esc(a.ref)+'</b> <span>'+esc(a.e)+'</span><em>'+esc(fdate(a.t))+'</em></div>')}).join('')+'</ul>':'<p class="hint" style="color:var(--muted)">No shipment activity recorded yet.</p>';
-var M=X.maint.length?'<ul class="dbli">'+X.maint.map(function(x){return li('<div class="dbr"><b>'+esc(x.name)+'</b> <span>'+esc(x.why)+'</span></div>')}).join('')+'</ul>':'<p class="hint" style="color:var(--muted)">No vehicles in maintenance.</p>';
-return'<div class="dg3"><div class="box2"><h3>Needs attention</h3>'+A+'</div><div class="box2"><h3>Recent activity</h3>'+V+'</div><div class="box2"><h3>Vehicles in maintenance</h3>'+M+'</div></div>'}
 function perf(X){var n=X.dOk+X.dLate;if(!n)return'<p class="hint" style="color:var(--muted)">No deliveries yet, so there is no delivery performance to show.</p>';return'<div class="rgb dbb" role="img" aria-label="Delivered on time and late"><i tabindex="0" style="flex:'+X.dOk+';background:#2fbf6a" data-tip="'+esc('Delivered on time: '+X.dOk)+'"></i>'+(X.dLate?'<i tabindex="0" style="flex:'+X.dLate+';background:#f2b61b" data-tip="'+esc('Delivered late: '+X.dLate)+'"></i>':'')+'</div><div class="leg"><span><i style="background:#2fbf6a"></i>On time '+X.dOk+'</span><span><i style="background:#f2b61b"></i>Late '+X.dLate+'</span></div>'}
 function exc(X){if(!X.exc.length)return'<p class="hint" style="color:var(--muted)">No operational exceptions in the current data.</p>';var mx=X.exc[0][1];return'<ul class="dbli">'+X.exc.map(function(e){var inner='<span>'+esc(e[0])+'</span><i class="dbx" style="width:'+Math.max(6,e[1]/mx*100)+'%"></i><b>'+e[1]+'</b>';return li(e[2]?'<button type="button" class="dbr dbq" data-st="'+esc(e[2])+'">'+inner+'</button>':'<div class="dbr dbq">'+inner+'</div>')}).join('')+'</ul>'}
 function render(){var el=$('dbw');if(!el)return;try{var m=metrics(),hasDemo=P.rows().some(function(r){return/^DEMO-/.test(r.ref)});
-var X=m.total?extras(m):null,openN=m.total-m.delivered,dn=X?X.dOk+X.dLate:0,
+var X=m.total?extras(m):null,dn=X?X.dOk+X.dLate:0,
 K=[['Total shipments',m.total,'','All statuses, '+(T=='All'?'imports and exports':T.toLowerCase()+'s'),'box','t','All'],['Imports',m.imports,'',m.total?Math.round(m.imports/m.total*100)+'% of total':'','down','t','Import'],['Exports',m.exports,'',m.total?Math.round(m.exports/m.total*100)+'% of total':'','up','t','Export'],['Active',m.active,'Not yet delivered',m.active?(m.status['In transit']||0)+' in transit':'','act'],['Delivered',m.delivered,'',X?X.dOk+' on time, '+X.dLate+' late':'','ok','s','Delivered'],['Delayed',m.delayed,'Open and past their ETA',m.delayed?'Open and past ETA':'None past ETA','clock'],['Held',m.held,'',m.held?'Needs a decision':'None held','pause','s','Held'],['On-time delivery',m.ontime==null?'—':m.ontime+'%','Delivered on or before the ETA',dn?X.dOk+' of '+dn+' delivered':'No deliveries yet','pct'],['Fleet utilisation',m.util==null?'—':m.util+'%','Trucks in use, excluding those in maintenance',X&&X.tr.length?X.use+' in use of '+X.tr.length+' trucks':'No trucks yet','truck']];
 var h='<div class="chips" style="margin:20px 0" role="group" aria-label="Show">'+['All','Import','Export'].map(function(t){return'<button class="fc'+(T==t?' on':'')+'" data-t="'+t+'" type="button">'+(t=='All'?'All shipments':t+'s')+'</button>'}).join('')+'</div>';
+LX=null;
 if(!m.total)h+='<div class="box2" role="status"><h3>No shipments yet</h3><p class="hint" style="color:var(--muted);margin:0">Add shipments in the Data centre to see your dashboard.</p></div>';
-else{h+=kpis(K)+'<div class="dg2" style="margin-top:12px">'+fleetBox(X)+mapBox()+'</div>';
-h+='<div class="dg"><div class="box2 w2"><h3>Imports and exports by month</h3>'+monthly(m)+(m.undated?'<p class="hint" style="color:var(--muted)">'+m.undated+' shipment'+(m.undated>1?'s have':' has')+' no date and is not charted.</p>':'')+'</div><div class="box2"><h3>Shipment status</h3>'+donut(m)+'</div></div>'+attn(X)+'<div class="dg2" style="margin-top:12px"><div class="box2"><h3>Delivery performance</h3>'+perf(X)+'<h3 style="margin-top:18px">Top operational exceptions</h3>'+exc(X)+'</div><div class="box2"><h3>Regional performance</h3>'+region(m)+'</div></div>'}
+else{LX=X;if(!TAB||!inList(X,TAB).length)TAB=['ongoing','transit','done'].filter(function(g){return inList(X,g).length})[0]||'ongoing';
+h+=kpis(K)+'<div class="dx dx-a">'+actBox(X)+'<div class="dx-m"><div class="box2" id="dbtr"></div>'+mapBox(X)+'</div><div class="dx-f">'+fleetBox(X)+maintBox(X)+'<div class="box2"><h3>Top operational exceptions</h3>'+exc(X)+'</div></div></div>';
+h+='<div class="dx dx-b"><div class="box2 w2"><h3>Imports and exports by month</h3>'+monthly(m)+(m.undated?'<p class="hint" style="color:var(--muted)">'+m.undated+' shipment'+(m.undated>1?'s have':' has')+' no date and is not charted.</p>':'')+'</div><div class="box2"><h3>Shipment status</h3>'+donut(m)+'</div><div class="box2"><h3>Delivery performance</h3>'+perf(X)+'</div></div>';
+h+='<div class="dx dx-c"><div class="box2 w2"><h3>Regional performance</h3>'+region(m)+'</div>'+attnBox(X)+actvBox(X)+'</div>'}
 h+='<p class="hint" style="color:var(--muted);margin-top:16px">Every figure is calculated from your shipments and fleet. '+(hasDemo?'Demo history is included.':'<button class="fc" id="dd-demo" type="button">Add 24 demo shipments (past 6 months)</button> to see the charts with more data.')+'</p><div id="dtip" class="dtip" role="tooltip" hidden></div>';var pendingPickups = P.rows().filter(function(r){ return r.type === 'Import' && r.status !== 'Delivered' && (!r.truckId || r.status === 'Ordered'); });
 var pickupPanel = '';
 if (pendingPickups.length) {
@@ -994,11 +1075,12 @@ if (pendingPickups.length) {
   }).join('') + '</div></details>';
 }
 h = pickupPanel + h;
-el.innerHTML=h}catch(e){el.innerHTML='<div class="box2" role="alert"><h3>The dashboard could not be drawn</h3><p class="hint" style="color:var(--muted)">Reload the page. Your data is safe.</p></div>'}}
+el.innerHTML=h;if(LX)pane()}catch(e){el.innerHTML='<div class="box2" role="alert"><h3>The dashboard could not be drawn</h3><p class="hint" style="color:var(--muted)">Reload the page. Your data is safe.</p></div>'}}
 function tip(e,on){var t=$('dtip');if(!t)return;var n=e.target.closest&&e.target.closest('[data-tip]');if(!on||!n){t.hidden=true;return}t.textContent=n.dataset.tip;t.hidden=false;var b=$('bv').getBoundingClientRect(),x=(e.clientX!=null&&e.clientX?e.clientX:n.getBoundingClientRect().left+10)-b.left,y=(e.clientY!=null&&e.clientY?e.clientY:n.getBoundingClientRect().top)-b.top;t.style.left=Math.min(Math.max(x+12,0),b.width-170)+'px';t.style.top=(y-38)+'px'}
 ['mouseover','mousemove','focusin'].forEach(function(ev){document.addEventListener(ev,function(e){if($('bv')&&!$('bv').hidden)tip(e,true)})});['mouseout','focusout'].forEach(function(ev){document.addEventListener(ev,function(e){tip(e,false)})});
-document.addEventListener('click',function(e){var bv=$('bv');if(!bv||!bv.contains(e.target))return;var t=e.target.closest('[data-t]');if(t){T=t.dataset.t;return render()}
+document.addEventListener('click',function(e){var bv=$('bv');if(!bv||!bv.contains(e.target))return;var t=e.target.closest('[data-t]');if(t){T=t.dataset.t;return render()}var sl=e.target.closest('[data-sel]');if(sl){SEL=sl.dataset.sel;return pane()}var tb=e.target.closest('[data-tab]');if(tb){TAB=tb.dataset.tab;return pane()}
 var kt=e.target.closest('[data-kt]');if(kt){P.setFilter('All',kt.dataset.kt=='All'?T:kt.dataset.kt);location.hash='#shipments';return}var s=e.target.closest('[data-st]');if(s){P.setFilter(s.dataset.st,T);location.hash='#shipments';return}if(e.target.id=='dd-demo'){demo();render()}});
+document.addEventListener('input',function(e){if(e.target&&e.target.id=='dbq-in'){Q=e.target.value;pane()}});
 document.addEventListener('keydown',function(e){if((e.key=='Enter'||e.key==' ')&&e.target.matches&&e.target.matches('.seg')){e.preventDefault();P.setFilter(e.target.dataset.st,T);location.hash='#shipments'}});
 window.PLdash=render;window.PLdash._T={metrics:metrics,demo:demo,setT:function(t){T=t}};if(location.hash=='#dashboard')render();
 })();
