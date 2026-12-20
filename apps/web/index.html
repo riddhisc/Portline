@@ -23,7 +23,7 @@ html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Inter,system-ui,sans-serif}
 .mono{font-family:Inter,system-ui,sans-serif;font-size:13px;letter-spacing:.02em;font-weight:500}
-.wrap{max-width:1280px;margin:0 auto;padding:0 clamp(16px,2.4vw,32px)}
+.wrap{max-width:1440px;margin:0 auto;padding:0 clamp(16px,2.4vw,32px)}
 /* HERO */
 .hero{position:relative;background:var(--teal);color:#fff;min-height:min(100svh,760px);overflow:hidden}
 #grid{position:absolute;inset:0;width:100%;height:100%}
@@ -367,6 +367,29 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 .vsv{--sw:2.5;--sw2:3;display:block}.vsv .vb{fill:currentColor;fill-opacity:.14;stroke:currentColor;stroke-width:var(--sw)}.vsv .vc{fill:currentColor;fill-opacity:.3;stroke:currentColor;stroke-width:var(--sw);stroke-linejoin:round}.vsv .vl{fill:none;stroke:currentColor;stroke-width:var(--sw);stroke-opacity:.65}.vsv .vg{fill:var(--card);stroke:none}.vsv .vw{fill:var(--card);stroke:currentColor;stroke-width:var(--sw2)}
 .vk{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;color:var(--accent);line-height:1}.vk .vsv{width:30px;height:auto;flex:0 0 auto;--sw:4.5;--sw2:5}.vk>span{color:var(--muted);font-size:12px;font-weight:500}
 .vka{display:block;text-align:right;color:var(--accent)}.vka .vsv.vsl{width:88px;height:auto;margin-left:auto}.vka small{display:block;margin-top:2px;color:var(--muted);font-size:12px;font-weight:500}
+html.pl-touring,html.pl-touring body{overflow:hidden}
+#pl-tour{position:fixed;inset:0;z-index:1000}
+.tour-shield{position:absolute;inset:0;background:transparent;cursor:default}
+.tour-nt .tour-shield{background:rgba(8,20,19,.62)}
+.tour-ring{position:fixed;border:2px solid var(--mint);border-radius:12px;box-shadow:0 0 0 9999px rgba(8,20,19,.62);pointer-events:none;transition:left .2s,top .2s,width .2s,height .2s}
+.tour-card{position:fixed;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px 18px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);font-size:14px;line-height:1.5}
+.tour-card::before{content:"";position:absolute;left:var(--ax,50%);width:12px;height:12px;background:var(--card);border:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}
+.tour-card[data-side="b"]::before{top:-7px;border-right:0;border-bottom:0}
+.tour-card[data-side="t"]::before{bottom:-7px;border-left:0;border-top:0}
+.tour-card[data-side=""]::before{display:none}
+.tour-n{display:block;color:var(--muted);font-size:12px}
+.tour-card h4{margin:2px 0 6px;font:700 17px 'Plus Jakarta Sans',sans-serif;padding-right:28px}
+.tour-card p{margin:0 0 12px}
+.tour-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;background:transparent;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;border-radius:8px}
+.tour-x:hover{color:var(--ink)}
+.tour-dots{display:flex;gap:5px;margin-bottom:12px}.tour-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tour-dots i.on{background:var(--accent)}
+.tour-act{display:flex;justify-content:space-between;align-items:center;gap:8px}.tour-act>span{display:flex;gap:8px}
+.tour-act button{font:500 13px Inter,sans-serif;border-radius:99px;padding:8px 14px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.tour-act .tour-skip{border-color:transparent;color:var(--muted)}
+.tour-act .tour-p{background:var(--mint);color:var(--deep);border-color:var(--mint)}
+.tour-act button:disabled{opacity:.4;cursor:default}
+.tour-card button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.tour-ring{transition:none}}
 </style>
 <style id="pl-guide-css">
 .gd{display:flex;flex-direction:column;gap:22px}
@@ -1952,34 +1975,145 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}else{i
 
   // --- GUIDED TOUR (8 STEPS) ---
   var tourSteps = [
-    { target: '#t1', text: 'Welcome to Portline! Home gives you a bird\'s eye view of the entire logistics platform.' },
-    { target: '#t3', text: 'Shipments: Monitor live import and export container legs moving across India.' },
-    { target: '#t2', text: 'Operations: Access fleet assignments, driver mode, and the transactional outbox.' },
-    { target: '#t2a', text: 'Fleet: Manage trucks, assign drivers, and schedule vehicle maintenance.' },
-    { target: '#t2b', text: 'Driver Mode: Mobile-first interface for drivers to report departure, gate-in, and upload POD.' },
-    { target: '#t2c', text: 'Outbox Manager: Reliable transactional outbox delivering events to Maritera.' },
-    { target: '#t6', text: 'Impact: Verified database metrics: on-time rates, fleet utilization, and corridor delays.' },
-    { target: '#t7', text: 'Field Guide: Read real-world technical architecture, glossary, and deployment workflows.' }
+    { target: '#t1', title: 'Home', text: 'Start here. Home explains what Portline does and how the road leg connects with the ocean and customs side.' },
+    { target: '#t3', title: 'Shipments', text: 'Every import and export in one list. Filter by status, open a shipment for its details, and assign a vehicle.' },
+    { target: '#t2', menu: true, title: 'Operations', text: 'This menu holds the fleet, the driver view and the outbox. The next three steps open each one.' },
+    { target: '#t2a', menu: true, title: 'Fleet and vehicles', text: 'See which trucks are in use, free or in maintenance, and open any truck to update its driver or status.' },
+    { target: '#t2b', menu: true, title: 'Driver mode', text: 'The phone-friendly view drivers use to report departure and gate-in, and to upload proof of delivery.' },
+    { target: '#t2c', menu: true, title: 'Outbox manager', text: 'Follow the messages sent to Maritera and replay any that failed. Admin only.' },
+    { target: '#t6', title: 'Impact', text: 'On-time rates, fleet utilisation and corridor delays, calculated from your shipments.' },
+    { target: '#t7', title: 'Field Guide', text: 'How Portline and Maritera fit together, a glossary and the go-live steps.' }
   ];
-  var tourIdx = 0;
+  var tourEl = null, tourI = 0, tourPrev = null;
 
-  function showTourStep(idx){
-    if (idx >= tourSteps.length) {
-      window.PLToast && window.PLToast('Tour completed! You are ready to operate Portline.');
-      return;
+  function tourDd(el, s){
+    document.querySelectorAll('.dd').forEach(function(d){
+      var want = !!(el && s.menu && d.contains(el));
+      d.classList.toggle('open', want);
+      var b = d.querySelector('button');
+      if (b) b.setAttribute('aria-expanded', want ? 'true' : 'false');
+    });
+  }
+
+  function tourPlace(){
+    if (!tourEl) return;
+    var s = tourSteps[tourI], el = document.querySelector(s.target);
+    var ring = tourEl.querySelector('.tour-ring'), card = tourEl.querySelector('.tour-card');
+    var vw = window.innerWidth, vh = window.innerHeight, r = el ? el.getBoundingClientRect() : null;
+    var ok = !!(r && r.width > 0 && r.height > 0);
+    var cw = Math.min(340, vw - 24);
+    card.style.width = cw + 'px';
+    var ch = card.offsetHeight;
+    tourEl.classList.toggle('tour-nt', !ok);
+    if (ok) {
+      var pad = 6;
+      ring.hidden = false;
+      ring.style.left = (r.left - pad) + 'px';
+      ring.style.top = (r.top - pad) + 'px';
+      ring.style.width = (r.width + pad * 2) + 'px';
+      ring.style.height = (r.height + pad * 2) + 'px';
+      var below = vh - r.bottom - pad - 12;
+      var side = below >= ch + 8 ? 'b' : 't';
+      var top = side === 'b' ? r.bottom + pad + 12 : r.top - pad - 12 - ch;
+      top = Math.min(Math.max(12, top), Math.max(12, vh - ch - 12));
+      var left = Math.min(Math.max(12, r.left + r.width / 2 - cw / 2), vw - cw - 12);
+      card.style.top = top + 'px';
+      card.style.left = left + 'px';
+      card.setAttribute('data-side', side);
+      card.style.setProperty('--ax', Math.min(Math.max(22, r.left + r.width / 2 - left), cw - 22) + 'px');
+    } else {
+      ring.hidden = true;
+      card.style.top = Math.max(12, (vh - ch) / 2) + 'px';
+      card.style.left = Math.max(12, (vw - cw) / 2) + 'px';
+      card.setAttribute('data-side', '');
     }
-    var step = tourSteps[idx];
-    var msg = 'Step ' + (idx + 1) + ' of ' + tourSteps.length + ': ' + step.text;
-    if (window.PLToast) window.PLToast(msg);
-    var el = document.querySelector(step.target);
-    if (el) el.focus && el.focus();
-    setTimeout(function(){ showTourStep(idx + 1); }, 4000);
+  }
+
+  function tourGo(i){
+    if (!tourEl || i < 0) return;
+    if (i >= tourSteps.length) { tourClose(true); return; }
+    tourI = i;
+    var s = tourSteps[i], el = document.querySelector(s.target);
+    tourDd(el, s);
+    if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) {} }
+    tourEl.querySelector('.tour-n').textContent = 'Step ' + (i + 1) + ' of ' + tourSteps.length;
+    tourEl.querySelector('#pl-tour-t').textContent = s.title;
+    tourEl.querySelector('#pl-tour-d').textContent = s.text;
+    tourEl.querySelector('.tour-dots').innerHTML = tourSteps.map(function(_, k){ return '<i' + (k === i ? ' class="on"' : '') + '></i>'; }).join('');
+    var back = tourEl.querySelector('[data-tour="back"]'), next = tourEl.querySelector('[data-tour="next"]');
+    back.disabled = i === 0;
+    next.textContent = i === tourSteps.length - 1 ? 'Finish' : 'Next';
+    tourPlace();
+    next.focus();
+  }
+
+  function tourKey(e){
+    if (!tourEl) return;
+    var k = e.key;
+    if (k === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); tourClose(false); return; }
+    if (k === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); tourGo(tourI + 1); return; }
+    if (k === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); tourGo(tourI - 1); return; }
+    if (k === 'Tab') {
+      var f = [].slice.call(tourEl.querySelectorAll('.tour-card button:not([disabled])'));
+      if (!f.length) return;
+      var at = f.indexOf(document.activeElement);
+      if (e.shiftKey) { if (at <= 0) { e.preventDefault(); f[f.length - 1].focus(); } }
+      else if (at === -1 || at === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    }
+  }
+  function tourFocus(e){
+    if (tourEl && !tourEl.contains(e.target)) { var n = tourEl.querySelector('.tour-p'); if (n) n.focus(); }
+  }
+
+  function tourClose(done){
+    if (!tourEl) return;
+    document.removeEventListener('keydown', tourKey, true);
+    document.removeEventListener('focusin', tourFocus, true);
+    window.removeEventListener('resize', tourPlace);
+    window.removeEventListener('scroll', tourPlace, true);
+    tourEl.remove();
+    tourEl = null;
+    document.documentElement.classList.remove('pl-touring');
+    tourDd(null, {});
+    var back = tourPrev && document.contains(tourPrev) ? tourPrev : $('pl-tour-btn');
+    tourPrev = null;
+    if (back && back.focus) back.focus();
+    if (done && window.PLToast) window.PLToast('Tour finished. You can restart it any time from Guided tour.');
+  }
+
+  function tourOpen(){
+    if (tourEl) return;
+    tourPrev = document.activeElement;
+    tourEl = document.createElement('div');
+    tourEl.id = 'pl-tour';
+    tourEl.innerHTML = '<div class="tour-shield"></div><div class="tour-ring" hidden></div>' +
+      '<div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="pl-tour-t" aria-describedby="pl-tour-d">' +
+      '<button type="button" class="tour-x" data-tour="close" aria-label="Close tour">&times;</button>' +
+      '<div aria-live="polite"><small class="tour-n"></small><h4 id="pl-tour-t"></h4><p id="pl-tour-d"></p></div>' +
+      '<div class="tour-dots" aria-hidden="true"></div>' +
+      '<div class="tour-act"><button type="button" class="tour-skip" data-tour="close">Skip tour</button>' +
+      '<span><button type="button" data-tour="back">Back</button><button type="button" class="tour-p" data-tour="next">Next</button></span></div></div>';
+    document.body.appendChild(tourEl);
+    document.documentElement.classList.add('pl-touring');
+    tourEl.addEventListener('click', function(e){
+      e.stopPropagation();
+      var b = e.target.closest('[data-tour]');
+      if (!b) { var n = tourEl && tourEl.querySelector('.tour-p'); if (n) n.focus(); return; }
+      var a = b.getAttribute('data-tour');
+      if (a === 'close') tourClose(false); else if (a === 'back') tourGo(tourI - 1); else tourGo(tourI + 1);
+    });
+    document.addEventListener('keydown', tourKey, true);
+    document.addEventListener('focusin', tourFocus, true);
+    window.addEventListener('resize', tourPlace);
+    window.addEventListener('scroll', tourPlace, true);
+    tourGo(0);
   }
 
   var tourBtn = $('pl-tour-btn');
   if (tourBtn) {
-    tourBtn.onclick = function(){ showTourStep(0); };
+    tourBtn.onclick = function(e){ if (e) e.stopPropagation(); tourOpen(); };
   }
+  window.PLTour = { open: tourOpen, close: function(){ tourClose(false); }, go: tourGo, step: function(){ return tourEl ? tourI : -1; } };
 
   // --- DEMO LOADER (ADMIN ONLY) ---
   var demoBtn = $('pl-demo-btn');
@@ -2034,7 +2168,6 @@ if(window.PLData){if(PLData.isDemo()){applyAuthUI()}else{window.PLBoot()}}else{i
   window.PLOutbox = renderOutbox;
   window.PLImpact = renderImpact;
   window.PLGuide = renderGuide;
-  window.PLTour = showTourStep;
   window.PLTourSteps = tourSteps;
   window.PLsetGuideKey = function(k){ curGuideKey = k; };
   window.PLsetOutboxFilter = function(f){ obFilter = f; };

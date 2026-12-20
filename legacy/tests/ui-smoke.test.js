@@ -20,9 +20,9 @@ const mk = id => ({
   textContent: '',
   hidden: true,
   className: '',
-  style: {},
+  style: { setProperty() {} },
   dataset: {},
-  classList: { contains: () => false, add() {}, remove() {} },
+  classList: { contains: () => false, add() {}, remove() {}, toggle() {} },
   contains: () => true,
   querySelector: () => mk('q'),
   querySelectorAll: () => [],
@@ -97,6 +97,7 @@ Object.assign(global, {
   matchMedia: () => ({ matches: false }),
   devicePixelRatio: 1,
   addEventListener() {},
+  removeEventListener() {},
   requestAnimationFrame() {},
   performance: { now: () => 0 },
   MutationObserver: class { observe() {} },
@@ -106,10 +107,11 @@ Object.assign(global, {
     getElementById: el,
     createElement: () => mk('c'),
     addEventListener() {},
+    removeEventListener() {},
     querySelector: () => mk('q'),
     querySelectorAll: () => [],
     body: { appendChild() {} },
-    documentElement: { getAttribute: () => 'dark', setAttribute() {} },
+    documentElement: { getAttribute: () => 'dark', setAttribute() {}, classList: { add() {}, remove() {} } },
     activeElement: null,
     contains: () => true
   },
@@ -288,15 +290,21 @@ new Function(fs.readFileSync(path.join(__dirname, '..', '..', 'apps', 'web', 'vo
   await global.PLvoiceHandle('not delivered yet');
   chk('Voice: a negative sentence is refused and nothing is sent', eventsSent().length === 0 && el('drv-ui').innerHTML.includes('Nothing was recorded'));
 
-  // 5. Guided Tour Tests (8 steps)
+  // 5. Guided Tour Tests (8 steps). The tour is a step-by-step guide that waits for the person:
+  //    it never advances on a timer, and it ends only on Finish, Skip or Close.
   chk('Guided tour: defines exactly 8 steps', global.PLTourSteps && global.PLTourSteps.length === 8);
+  chk('Guided tour: every step has a target, a title and text', global.PLTourSteps.every(s => s.target && s.title && s.text));
+  chk('Guided tour: starts closed', global.PLTour.step() === -1);
   lastToast = '';
-  global.PLTour(0);
-  chk('Guided tour: step 1 focuses #t1 and triggers toast', lastToast.includes('Step 1 of 8'));
-  global.PLTour(7);
-  chk('Guided tour: step 8 focuses #t7 and triggers toast', lastToast.includes('Step 8 of 8'));
-  global.PLTour(8);
-  chk('Guided tour: completes cleanly', lastToast.includes('Tour completed!'));
+  global.PLTour.open();
+  chk('Guided tour: opens on step 1 without any toast', global.PLTour.step() === 0 && lastToast === '');
+  global.PLTour.go(7);
+  chk('Guided tour: step 8 is reachable and the tour stays open', global.PLTour.step() === 7 && lastToast === '');
+  global.PLTour.go(8);
+  chk('Guided tour: finishing closes it cleanly', global.PLTour.step() === -1 && lastToast.includes('Tour finished'));
+  global.PLTour.open();
+  global.PLTour.close();
+  chk('Guided tour: Skip or Close ends it without a completion message', global.PLTour.step() === -1);
 
   // 6. Dashboard regression (the page showed "The dashboard could not be drawn" because the
   //    Fortline pickup panel used an undefined variable; the render error was swallowed by a catch).
