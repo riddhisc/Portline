@@ -167,6 +167,18 @@ h2{font-weight:600;letter-spacing:-.025em;line-height:1.12}
 .cta{border-radius:22px;background:linear-gradient(135deg,#143e3a,#0a1817);border:1px solid var(--line)}
 .pn{border-radius:20px;border:1px solid var(--line)}
 footer{border-top:1px solid var(--line);margin-top:60px}
+footer.pf{margin-top:60px;padding:0;text-align:left;border-top:1px solid var(--line);background:var(--card);color:var(--muted)}
+.pf-in{max-width:1440px;margin:0 auto;padding:44px clamp(16px,2.4vw,32px) 28px;display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:32px}
+@media(max-width:860px){.pf-in{grid-template-columns:repeat(2,minmax(0,1fr))}.pf-brand{grid-column:1/-1}}
+.pf-logo{display:flex;align-items:center;gap:10px;font:800 24px 'Plus Jakarta Sans',Inter,sans-serif;color:var(--ink);letter-spacing:-.02em}.pf-logo svg{width:32px;height:32px}
+.pf-brand p{margin:12px 0 14px;font-size:14px;line-height:1.6;max-width:30em}
+.pf-st{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:6px 12px;color:var(--ink)}.pf-st i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.pf-c{display:flex;flex-direction:column;align-items:flex-start;gap:9px}.pf-c h4{margin:0 0 4px;font:700 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.pf-c a,.pf-c button{font:500 14px Inter,sans-serif;color:var(--muted);background:none;border:0;padding:0;cursor:pointer;text-decoration:none;text-align:left}.pf-c a:hover,.pf-c button:hover,.pf-b button:hover{color:var(--accent)}
+.pf a:focus-visible,.pf button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.pf-b{max-width:1440px;margin:0 auto;padding:16px clamp(16px,2.4vw,32px) 26px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;font-size:12.5px}
+.pf-b button{background:none;border:1px solid var(--line);border-radius:99px;padding:6px 14px;font:500 12.5px Inter,sans-serif;color:var(--muted);cursor:pointer}
+
 
 :root:root:root{--panel:rgba(9,22,21,.82);--accent:#5de68f;--navbg:rgba(8,16,15,.72);--glow:#10302d;--herobg:#0a1817}
 :root:root:root[data-theme="light"]{--bg:#f2f6f5;--ink:#0f2220;--muted:#53696a;--line:rgba(12,40,38,.13);--card:#fff;--panel:rgba(255,255,255,.88);--accent:#12935a;--navbg:rgba(255,255,255,.82);--glow:#d9ede6;--herobg:#e6efed;color-scheme:light}
@@ -609,7 +621,13 @@ tb.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.documentElement.classList.contains('pl-touring'))set(false)})})();
 </script>
 <div class="ov" id="pl-auth" hidden></div>
-<footer class="mono">© 2026 Portline · Road Logistics &amp; Fleet Execution · Synthetic demo data</footer>
+<footer class="pf" aria-label="Site footer"><div class="pf-in"><div class="pf-brand"><b class="pf-logo"><svg class="plm-s" viewBox="0 0 60 56" aria-hidden="true"><path fill="#12945A" d="M0 56V32Q0 20 12 20h20v13H17v23z"/><path fill="#12945A" d="M22 56V40q0-8 8-8h30V8H26q-9 0-9 9v3H4v-4Q4 0 22 0h38v45H35v11z"/></svg>Portline</b><p>Road logistics and fleet execution, from dispatch to delivery. Trucks, drivers, jobs and proof of delivery in one workspace.</p><span class="pf-st"><i aria-hidden="true"></i>Connected to Maritera for ocean and customs exceptions</span></div><nav class="pf-c" aria-label="Workspace"><h4>Workspace</h4><a href="#dashboard">Dashboard</a><a href="#shipments">Shipments</a><a href="#impact">Impact</a><a href="#data">Data centre</a></nav><nav class="pf-c" aria-label="Operations"><h4>Operations</h4><a href="#fleet">Fleet and vehicles</a><a href="#driver">Driver mode</a><a href="#outbox">Outbox manager</a></nav><nav class="pf-c" aria-label="Help"><h4>Help</h4><a href="#guide">Field Guide</a><a href="#home">About Portline</a><button type="button" id="pf-tour">Guided tour</button></nav></div><div class="pf-b"><span>© 2026 Portline · Road Logistics &amp; Fleet Execution</span><span>Synthetic demo data only. The free server can take about a minute to wake.</span><button type="button" id="pf-top">Back to top ↑</button></div></footer>
+<script>
+(function(){var t=document.getElementById('pf-top'),g=document.getElementById('pf-tour');
+if(t)t.addEventListener('click',function(){try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){window.scrollTo(0,0)}});
+if(g)g.addEventListener('click',function(e){e.stopPropagation();var b=document.getElementById('pl-tour-btn');if(b)b.click()})})();
+</script>
+
 
 <script>
 (function(){
