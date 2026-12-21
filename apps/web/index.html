@@ -326,15 +326,17 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 .dx>*{min-width:0}
 .dx-f{display:grid;gap:12px;align-content:start;grid-template-columns:minmax(0,1fr)}
 .dx-m{display:grid;gap:12px;align-content:start}
-@media(min-width:900px){.dx-a{grid-template-columns:minmax(300px,.9fr) minmax(0,1.5fr)}.dx-a .dx-f{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:1360px){.dx-a{grid-template-columns:minmax(330px,1fr) minmax(0,1.75fr) minmax(300px,.95fr)}.dx-a .dx-f{grid-column:auto;grid-template-columns:minmax(0,1fr)}}
+@media(min-width:900px){.dx-a{grid-template-columns:minmax(360px,.85fr) minmax(0,1.15fr)}}
+@media(min-width:700px){.dx-f4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1280px){.dx-f4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:760px){.dx-b,.dx-c{grid-template-columns:repeat(2,minmax(0,1fr))}.dx-b .w2,.dx-c .w2{grid-column:1/-1}}
 @media(min-width:1360px){.dx-b{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}.dx-c{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}.dx-b .w2,.dx-c .w2{grid-column:auto}}
 .dx .box2 h3 .dbl,.box2 h3 .dbl{float:right;font:500 13px Inter,sans-serif;color:var(--accent)}
 .dx .box2 svg{max-width:100%}
 .dsr{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;margin-bottom:12px}
 .dsr:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.dbls{display:grid;gap:10px;max-height:min(78vh,860px);overflow:auto;padding:2px;margin-top:12px}
+.dx-a{align-items:stretch}
+.dbls{display:grid;gap:10px;max-height:min(68vh,540px);overflow:auto;padding:2px;margin-top:12px}
 .dsc{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer}
 .dsc:hover{border-color:var(--accent)}.dsc.sel{border:2px solid var(--accent);padding:13px}
 .dsc>span{display:block}
@@ -384,7 +386,7 @@ body{background:radial-gradient(1200px 600px at 80% -10%,var(--glow) 0%,transpar
 .dx .w2 svg{width:100%;height:auto}
 .vsv{--sw:2.5;--sw2:3;display:block}.vsv .vb{fill:currentColor;fill-opacity:.14;stroke:currentColor;stroke-width:var(--sw)}.vsv .vc{fill:currentColor;fill-opacity:.3;stroke:currentColor;stroke-width:var(--sw);stroke-linejoin:round}.vsv .vl{fill:none;stroke:currentColor;stroke-width:var(--sw);stroke-opacity:.65}.vsv .vg{fill:var(--card);stroke:none}.vsv .vw{fill:var(--card);stroke:currentColor;stroke-width:var(--sw2)}
 .vk{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;color:var(--accent);line-height:1}.vk .vsv{width:30px;height:auto;flex:0 0 auto;--sw:4.5;--sw2:5}.vk>span{color:var(--muted);font-size:12px;font-weight:500}
-.vka{display:block;text-align:right;color:var(--accent)}.vka .vsv.vsl{width:88px;height:auto;margin-left:auto}.vka small{display:block;margin-top:2px;color:var(--muted);font-size:12px;font-weight:500}
+.vka{display:block;text-align:right;color:var(--accent)}.vka .vsv.vsl{width:108px;height:auto;margin-left:auto}.vka small{display:block;margin-top:2px;color:var(--muted);font-size:12px;font-weight:500}
 html.pl-touring,html.pl-touring body{overflow:hidden}
 #pl-tour{position:fixed;inset:0;z-index:1000}
 .tour-shield{position:absolute;inset:0;background:transparent;cursor:default}
@@ -1178,7 +1180,7 @@ var h='<div class="chips" style="margin:20px 0" role="group" aria-label="Show">'
 LX=null;
 if(!m.total)h+='<div class="box2" role="status"><h3>No shipments yet</h3><p class="hint" style="color:var(--muted);margin:0">Add shipments in the Data centre to see your dashboard.</p></div>';
 else{LX=X;if(!TAB||!inList(X,TAB).length)TAB=['ongoing','transit','done'].filter(function(g){return inList(X,g).length})[0]||'ongoing';
-h+=kpis(K)+'<div class="dx dx-a">'+actBox(X)+'<div class="dx-m"><div class="box2" id="dbtr"></div>'+mapBox(X)+'</div><div class="dx-f">'+fleetBox(X)+maintBox(X)+'<div class="box2"><h3>Top operational exceptions</h3>'+exc(X)+'</div></div></div>';
+h+=kpis(K)+'<div class="dx dx-a">'+actBox(X)+'<div class="box2" id="dbtr"></div></div><div class="dx dx-f4">'+fleetBox(X)+mapBox(X)+maintBox(X)+'<div class="box2"><h3>Top operational exceptions</h3>'+exc(X)+'</div></div>';
 h+='<div class="dx dx-b"><div class="box2 w2"><h3>Imports and exports by month</h3>'+monthly(m)+(m.undated?'<p class="hint" style="color:var(--muted)">'+m.undated+' shipment'+(m.undated>1?'s have':' has')+' no date and is not charted.</p>':'')+'</div><div class="box2"><h3>Shipment status</h3>'+donut(m)+'</div><div class="box2"><h3>Delivery performance</h3>'+perf(X)+'</div></div>';
 h+='<div class="dx dx-c"><div class="box2 w2"><h3>Regional performance</h3>'+region(m)+'</div>'+attnBox(X)+actvBox(X)+'</div>'}
 h+='<p class="hint" style="color:var(--muted);margin-top:16px">Every figure is calculated from your shipments and fleet. '+(hasDemo?'Demo history is included.':'<button class="fc" id="dd-demo" type="button">Add 24 demo shipments (past 6 months)</button> to see the charts with more data.')+'</p><div id="dtip" class="dtip" role="tooltip" hidden></div>';var pendingPickups = P.rows().filter(function(r){ return r.type === 'Import' && r.status !== 'Delivered' && (!r.truckId || r.status === 'Ordered'); });
