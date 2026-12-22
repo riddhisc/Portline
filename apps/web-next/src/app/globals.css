@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Same tokens as the current Portline app: green accent, dark and light themes. */
+:root {
+  --bg: #08100f;
+  --ink: #e8eeed;
+  --muted: #8a9d9b;
+  --line: rgba(255, 255, 255, 0.09);
+  --card: #0f1918;
+  --accent: #5de68f;
+  --navbg: rgba(8, 16, 15, 0.72);
+  --warn: #f2b61b;
+  --bad: #f2742b;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #f2f6f5;
+  --ink: #0f2220;
+  --muted: #53696a;
+  --line: rgba(12, 40, 38, 0.13);
+  --card: #ffffff;
+  --accent: #12935a;
+  --navbg: rgba(255, 255, 255, 0.82);
+  --warn: #8a5f00;
+  --bad: #c2480a;
+  color-scheme: light;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Inter, system-ui, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+
+@layer components {
+  .box { @apply rounded-2xl border border-line bg-card p-5; }
+  :root[data-theme="light"] .box { box-shadow: 0 1px 3px rgba(12, 40, 38, 0.06); }
+  .pill-btn { @apply inline-flex items-center rounded-full border border-line bg-transparent px-3.5 py-2 text-[13px] font-medium text-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-50; }
+  .pill-btn[aria-pressed="true"] { @apply border-accent text-accent; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .pill-solid { @apply inline-flex items-center rounded-full bg-accent px-4 py-2 text-[13px] font-semibold text-[#06140c] transition-opacity hover:opacity-90; }
+  .tag { @apply rounded-full px-2 py-0.5 text-[11.5px] font-bold; }
+  .tag-bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+  .tag-warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+}
