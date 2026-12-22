@@ -1,4 +1,5 @@
 import { PORTS, REGIONS, lateDays } from "./domain";
+import type { Truck } from "./fleet";
 import { STATUSES, type Shipment, type Status } from "./types";
 
 export type DeliveryClass = "ontime" | "late" | "open" | "overdue";
@@ -46,6 +47,31 @@ export interface Metrics {
   avgDelay: number;
   openCount: number;
   openLate: number;
+  noTruck: number;
+}
+
+export interface FleetStats {
+  total: number;
+  available: number;
+  inUse: number;
+  maintenance: number;
+  /** share of in-service trucks that are in use, or null when there are none */
+  utilisationPct: number | null;
+  inMaintenance: Array<{ name: string; why: string }>;
+}
+
+export function computeFleet(trucks: Truck[]): FleetStats {
+  const maintenance = trucks.filter((t) => t.status === "Maintenance");
+  const inUse = trucks.filter((t) => t.status === "In use").length;
+  const inService = trucks.length - maintenance.length;
+  return {
+    total: trucks.length,
+    available: trucks.filter((t) => t.status === "Available").length,
+    inUse,
+    maintenance: maintenance.length,
+    utilisationPct: inService > 0 ? Math.round((inUse / inService) * 100) : null,
+    inMaintenance: maintenance.slice(0, 6).map((t) => ({ name: t.name, why: t.maint.find((x) => x.status === "In progress")?.type ?? "In maintenance" })),
+  };
 }
 
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -130,6 +156,7 @@ export function computeMetrics(all: Shipment[], today: string, filter: "All" | "
     avgDelay: lateRows.length ? Math.round((lateRows.reduce((a, r) => a + r.delay, 0) / lateRows.length) * 10) / 10 : 0,
     openCount: open.length,
     openLate: open.filter((r) => lateDays(r, today) > 0).length,
+    noTruck,
   };
 }
 export { PORTS };

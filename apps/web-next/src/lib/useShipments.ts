@@ -9,7 +9,7 @@ import { demoShipments, seedShipments } from "./seed";
 import { todayISO } from "./domain";
 import type { Shipment } from "./types";
 
-const SHIP_KEY = ["shipments"] as const;
+export const SHIP_KEY = ["shipments"] as const;
 const DOCS_KEY = ["doc-kinds"] as const;
 
 /**

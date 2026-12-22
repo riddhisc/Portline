@@ -6,10 +6,15 @@ import { ImportCard } from "@/components/ImportCard";
 import { ShipmentFilters, NO_FILTERS, type Filters } from "@/components/ShipmentFilters";
 import { ShipmentsTable } from "@/components/ShipmentsTable";
 import { useShipments } from "@/lib/useShipments";
+import { useFleet } from "@/lib/useFleet";
+import { ShipmentDialog } from "@/components/ShipmentDialog";
+import { PickupsPanel } from "@/components/PickupsPanel";
 import { needsAttention, lateDays, todayISO } from "@/lib/domain";
 
 export default function ShipmentsPage() {
   const s = useShipments();
+  const fleet = useFleet();
+  const [openRef, setOpenRef] = useState<string | null>(null);
   const [f, setF] = useState<Filters>(NO_FILTERS);
   const today = useMemo(() => todayISO(), []);
 
@@ -58,11 +63,13 @@ export default function ShipmentsPage() {
         ))}
       </div>
       <div className="mt-3 flex min-w-0 flex-col gap-3">
+        <PickupsPanel rows={s.rows} fleet={fleet} onOpen={setOpenRef} />
         <ImportCard importFile={s.importFile} onUndo={s.undoImport} onReset={s.reset} />
         <ShipmentFilters f={f} onChange={setF} />
-        {s.loading ? <p className="box text-sm text-muted" role="status">Loading shipments…</p> : <ShipmentsTable rows={list} today={today} docKinds={s.docKinds} />}
+        {s.loading ? <p className="box text-sm text-muted" role="status">Loading shipments…</p> : <ShipmentsTable rows={list} today={today} docKinds={s.docKinds} onOpen={setOpenRef} />}
       </div>
       <p className="mt-4 text-[13px] text-muted">Demo data is saved in this browser only.</p>
+      {openRef && <ShipmentDialog refId={openRef} shipments={s.rows} fleet={fleet} onClose={() => setOpenRef(null)} />}
     </>
   );
 }

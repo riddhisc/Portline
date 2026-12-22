@@ -17,13 +17,15 @@ import { STATUSES, type Shipment } from "@/lib/types";
 const col = createColumnHelper<Shipment>();
 const PAGE_SIZE = 20;
 
-export function ShipmentsTable({ rows, today, docKinds }: { rows: Shipment[]; today: string; docKinds: Record<string, string[]> }) {
+export function ShipmentsTable({ rows, today, docKinds, onOpen }: { rows: Shipment[]; today: string; docKinds: Record<string, string[]>; onOpen: (ref: string) => void }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const columns = useMemo(
     () => [
       col.accessor("ref", {
         header: "Reference",
-        cell: (c) => <b className="block">{c.getValue()}</b>,
+        cell: (c) => (
+          <button type="button" onClick={() => onOpen(c.getValue())} aria-label={`Open shipment ${c.getValue()}`} className="font-bold underline-offset-2 hover:text-accent hover:underline">{c.getValue()}</button>
+        ),
       }),
       col.accessor("cust", {
         header: "Customer",
@@ -82,7 +84,7 @@ export function ShipmentsTable({ rows, today, docKinds }: { rows: Shipment[]; to
         },
       }),
     ],
-    [today, docKinds],
+    [today, docKinds, onOpen],
   );
 
   const table = useReactTable({
@@ -130,7 +132,7 @@ export function ShipmentsTable({ rows, today, docKinds }: { rows: Shipment[]; to
           </thead>
           <tbody>
             {table.getRowModel().rows.map((r) => (
-              <tr key={r.id} className="border-t border-line align-top">
+              <tr key={r.id} className="cursor-pointer border-t border-line align-top hover:bg-line/40" onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) onOpen(r.original.ref); }}>
                 {r.getVisibleCells().map((c) => (
                   <td key={c.id} className="px-2 py-3.5">{flexRender(c.column.columnDef.cell, c.getContext())}</td>
                 ))}

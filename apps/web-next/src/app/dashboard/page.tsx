@@ -5,7 +5,9 @@ import { PageHead } from "@/components/PageHead";
 import { MonthlyChart, RegionBars, StatusDonut } from "@/components/dashboard/Charts";
 import { StatusPill } from "@/components/StatusPill";
 import { lateDays, todayISO } from "@/lib/domain";
-import { computeMetrics } from "@/lib/metrics";
+import { computeFleet, computeMetrics } from "@/lib/metrics";
+import { TRUCK_COLOR, TRUCK_STATUSES } from "@/lib/fleet";
+import { useFleet } from "@/lib/useFleet";
 import { useShipments } from "@/lib/useShipments";
 import Link from "next/link";
 
@@ -17,9 +19,11 @@ const when = (t: string) => {
 
 export default function DashboardPage() {
   const s = useShipments();
+  const fleet = useFleet();
   const [type, setType] = useState<TypeFilter>("All");
   const today = useMemo(() => todayISO(), []);
   const m = useMemo(() => computeMetrics(s.rows, today, type), [s.rows, today, type]);
+  const fs = useMemo(() => computeFleet(fleet.trucks), [fleet.trucks]);
   const hasDemo = s.rows.some((r) => r.ref.startsWith("DEMO-"));
 
   const kpis: Array<[string, string | number, string]> = [
@@ -30,6 +34,8 @@ export default function DashboardPage() {
     ["Delivered", m.delivered, `${m.deliveredOnTime} on time, ${m.deliveredLate} late`],
     ["Delayed", m.delayed, m.delayed ? "Open and past ETA" : "None past ETA"],
     ["Held", m.held, m.held ? "Needs a decision" : "None held"],
+    ["Needs a truck", m.noTruck, m.noTruck ? "Open shipments with no vehicle" : "All have a vehicle"],
+    ["Fleet utilisation", fs.utilisationPct == null ? "—" : `${fs.utilisationPct}%`, fs.total ? `${fs.inUse} in use of ${fs.total} trucks` : "No trucks yet"],
     ["On-time delivery", m.ontimePct == null ? "—" : `${m.ontimePct}%`, m.delivered ? `${m.deliveredOnTime} of ${m.delivered} delivered` : "No deliveries yet"],
   ];
 
@@ -55,7 +61,7 @@ export default function DashboardPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             {kpis.map(([label, value, sub]) => (
               <div key={label} className="box !p-4">
                 <span className="text-[13.5px] text-muted">{label}</span>
@@ -154,8 +160,43 @@ export default function DashboardPage() {
             </section>
           </div>
 
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className="box" aria-labelledby="fu-h">
+              <h2 id="fu-h" className="mb-3 text-base font-bold">Unit status summary</h2>
+              {fs.total ? (
+                <>
+                  <div className="flex h-3 overflow-hidden rounded-full" role="img" aria-label={`${fs.available} available, ${fs.inUse} in use, ${fs.maintenance} in maintenance`}>
+                    {TRUCK_STATUSES.map((k) => {
+                      const n = k === "Available" ? fs.available : k === "In use" ? fs.inUse : fs.maintenance;
+                      return n > 0 && <i key={k} style={{ flex: n, background: TRUCK_COLOR[k] }} />;
+                    })}
+                  </div>
+                  <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                    {([["Total fleet", fs.total, "var(--ink)"], ["Available", fs.available, TRUCK_COLOR.Available], ["In use", fs.inUse, TRUCK_COLOR["In use"]], ["In maintenance", fs.maintenance, TRUCK_COLOR.Maintenance]] as const).map(([k, v, c]) => (
+                      <div key={k} className="rounded-xl border border-line px-4 py-3"><dd className="text-xl font-bold" style={{ color: c }}>{v}</dd><dt className="text-[13px] text-muted">{k}</dt></div>
+                    ))}
+                  </dl>
+                </>
+              ) : (
+                <p className="text-sm text-muted">{fleet.loading ? "Loading fleet…" : "No vehicles yet."}</p>
+              )}
+              <Link href="/fleet/" className="mt-4 inline-block text-[13px] text-accent underline">Open fleet</Link>
+            </section>
+            <section className="box" aria-labelledby="mt-h">
+              <h2 id="mt-h" className="mb-3 text-base font-bold">Vehicles in maintenance</h2>
+              <p className="font-display text-3xl font-extrabold">{fs.maintenance} <span className="font-sans text-sm font-normal text-muted">of {fs.total} vehicle{fs.total === 1 ? "" : "s"}</span></p>
+              {fs.inMaintenance.length ? (
+                <ul className="mt-3 divide-y divide-line text-sm">
+                  {fs.inMaintenance.map((x) => <li key={x.name} className="flex justify-between gap-3 py-2.5"><b>{x.name}</b><span className="text-muted">{x.why}</span></li>)}
+                </ul>
+              ) : (
+                <p className="mt-3 text-sm text-muted">No vehicles in maintenance.</p>
+              )}
+            </section>
+          </div>
+
           <p className="text-[13px] text-muted">
-            Every figure is calculated from your shipments.{" "}
+            Every figure is calculated from your shipments and fleet.{" "}
             {!hasDemo && <button type="button" className="underline hover:text-ink" onClick={s.addDemo}>Add 24 demo shipments (past 6 months)</button>}
             {!hasDemo && " to see the charts with more data."}
           </p>

@@ -41,5 +41,6 @@ export interface Shipment {
   actual: string;
   truckId?: string;
   truckName?: string;
+  heldFrom?: string | null;
   [extra: string]: unknown;
 }

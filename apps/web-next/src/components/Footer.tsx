@@ -16,6 +16,7 @@ export function Footer() {
           <ul className="mt-3 space-y-2 text-sm text-muted">
             <li><Link className="hover:text-ink" href="/dashboard/">Dashboard</Link></li>
             <li><Link className="hover:text-ink" href="/shipments/">Shipments</Link></li>
+            <li><Link className="hover:text-ink" href="/fleet/">Fleet</Link></li>
           </ul>
         </div>
       </div>

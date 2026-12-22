@@ -8,6 +8,7 @@ import { ThemeToggle } from "./ThemeToggle";
 const LINKS = [
   { href: "/dashboard/", label: "Dashboard" },
   { href: "/shipments/", label: "Shipments" },
+  { href: "/fleet/", label: "Fleet" },
 ];
 
 export function Nav() {
@@ -18,7 +19,7 @@ export function Nav() {
         <Link href="/dashboard/" aria-label="Portline home">
           <Logo hideTextOnPhone />
         </Link>
-        <nav aria-label="Main" className="flex gap-1">
+        <nav aria-label="Main" className="flex min-w-0 gap-0.5 sm:gap-1">
           {LINKS.map((l) => {
             const on = path.startsWith(l.href.slice(0, -1));
             return (
@@ -26,14 +27,14 @@ export function Nav() {
                 key={l.href}
                 href={l.href}
                 aria-current={on ? "page" : undefined}
-                className={`rounded-full px-3 py-2 text-[15px] sm:px-4 font-medium transition-colors ${on ? "bg-line text-ink" : "text-muted hover:text-ink"}`}
+                className={`rounded-full px-2.5 py-2 text-sm sm:px-4 sm:text-[15px] font-medium transition-colors ${on ? "bg-line text-ink" : "text-muted hover:text-ink"}`}
               >
                 {l.label}
               </Link>
             );
           })}
         </nav>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex flex-none items-center gap-3">
           <span className="hidden rounded-full border border-accent/40 px-3 py-1 text-xs font-semibold text-accent sm:inline" style={{ background: "color-mix(in srgb, var(--accent) 10%, transparent)" }}>
             Demo mode
           </span>
