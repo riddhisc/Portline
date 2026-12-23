@@ -174,3 +174,26 @@ describe("ApiClient uploadPod when the scan is not clean", () => {
     expect(r.msg).toMatch(/file was uploaded, but/);
   });
 });
+
+describe("ApiClient outbox", () => {
+  const row = { event_id: "11111111-2222-3333-4444-555555555555", event_type: "truck.departed_pickup", job_ref: "IMP-1", status: "failed", attempts: 5, last_error: "timeout", created_at: "2026-12-23T00:00:00Z", payload: {} };
+  it("lists with an optional status filter and omits it for All", async () => {
+    handler = () => json([row]);
+    const c = new ApiClient("http://api.test");
+    expect((await c.outbox("failed"))[0]!.attempts).toBe(5);
+    await c.outbox("All");
+    expect(calls[0]!.url).toBe("http://api.test/admin/outbox?status=failed");
+    expect(calls[1]!.url).toBe("http://api.test/admin/outbox");
+  });
+  it("shows the server's reason when a replay is refused", async () => {
+    handler = () => json({ code: "not_replayable", message: "Not sent: Maritera has no published schema." }, 409);
+    const r = await new ApiClient("http://api.test").replayOutbox(row.event_id);
+    expect(r).toMatchObject({ ok: false, code: "not_replayable" });
+  });
+  it("reports how many events a dispatch sent", async () => {
+    handler = () => json({ dispatched: 3 });
+    expect((await new ApiClient("http://api.test").dispatchOutbox()).msg).toBe("3 events sent.");
+    handler = () => json({ dispatched: 0 });
+    expect((await new ApiClient("http://api.test").dispatchOutbox()).msg).toMatch(/Nothing was waiting/);
+  });
+});

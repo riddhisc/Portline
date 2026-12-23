@@ -15,6 +15,23 @@ export interface ActionResult {
   code?: string;
 }
 
+export interface OutboxEvent {
+  event_id: string;
+  event_type: string;
+  job_ref: string;
+  status: string;
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+  delivered_at: string | null;
+  payload: Record<string, unknown>;
+}
+const OutboxRow = z.looseObject({
+  event_id: z.string(), event_type: z.string(), job_ref: z.string(), status: z.string(), attempts: z.number(),
+  last_error: z.string().nullable().default(null), created_at: z.string().default(""), delivered_at: z.string().nullable().default(null),
+  payload: z.record(z.string(), z.unknown()).default({}),
+});
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -284,6 +301,23 @@ export class ApiClient {
         throw e;
       }
       return `Proof of delivery uploaded: ${file.name}.`;
+    });
+  }
+  /** Admin only. The newest 100 events, optionally one status. */
+  async outbox(status?: string): Promise<OutboxEvent[]> {
+    const q = status && status !== "All" ? `?status=${this.e(status)}` : "";
+    return this.json(`/admin/outbox${q}`, z.array(OutboxRow));
+  }
+  replayOutbox(id: string) {
+    return this.act(async () => {
+      await this.send(`/admin/outbox/${this.e(id)}/replay`, { method: "POST" });
+      return "Event queued again and a send was tried.";
+    });
+  }
+  dispatchOutbox() {
+    return this.act(async () => {
+      const r = await this.json("/admin/outbox/dispatch", z.object({ dispatched: z.number() }), { method: "POST" });
+      return r.dispatched ? `${r.dispatched} event${r.dispatched === 1 ? "" : "s"} sent.` : "Nothing was waiting to be sent.";
     });
   }
   /** Sends imported rows to the server in one request. */

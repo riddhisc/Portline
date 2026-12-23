@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/shipments/", label: "Shipments" },
   { href: "/fleet/", label: "Fleet" },
   { href: "/driver/", label: "Driver" },
+  { href: "/outbox/", label: "Outbox" },
   { href: "/impact/", label: "Impact" },
   { href: "/data/", label: "Data" },
 ];
@@ -20,6 +21,8 @@ export function Nav() {
   const path = usePathname() ?? "";
   const s = useSession();
   const [open, setOpen] = useState(false);
+  // the outbox is an admin screen, so other accounts (and demo mode) do not get the link
+  const links = LINKS.filter((l) => l.href !== "/outbox/" || (s.mode === "api" && s.user?.role === "admin"));
   useEffect(() => setOpen(false), [path]);
   return (
     <header className="sticky top-0 z-30 border-b border-line backdrop-blur" style={{ background: "var(--navbg)" }}>
@@ -27,8 +30,8 @@ export function Nav() {
         <Link href="/dashboard/" aria-label="Portline home">
           <Logo hideTextOnPhone />
         </Link>
-        <nav aria-label="Main" className="hidden min-w-0 gap-1 md:flex">
-          {LINKS.map((l) => {
+        <nav aria-label="Main" className="hidden min-w-0 gap-1 lg:flex">
+          {links.map((l) => {
             const on = path.startsWith(l.href.slice(0, -1));
             return (
               <Link
@@ -59,15 +62,15 @@ export function Nav() {
             </>
           ) : null}
           <ThemeToggle />
-          <button type="button" className="grid h-10 w-10 place-items-center rounded-full border border-line md:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(!open)}>
+          <button type="button" className="grid h-10 w-10 place-items-center rounded-full border border-line lg:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(!open)}>
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
           </button>
         </div>
       </div>
       {open && (
-        <nav id="mobile-nav" aria-label="Main (menu)" className="border-t border-line px-[clamp(16px,2.4vw,32px)] py-2 md:hidden">
+        <nav id="mobile-nav" aria-label="Main (menu)" className="border-t border-line px-[clamp(16px,2.4vw,32px)] py-2 lg:hidden">
           <ul>
-            {LINKS.map((l) => (
+            {links.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} aria-current={path.startsWith(l.href.slice(0, -1)) ? "page" : undefined} className="block border-b border-line py-3 text-[16px] font-medium last:border-0 aria-[current=page]:text-accent">{l.label}</Link>
               </li>
