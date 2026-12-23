@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
+import { Tour } from "@/components/Tour";
 import { AuthGate } from "@/components/AuthGate";
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Nav />
           <main className="mx-auto min-w-0 max-w-wrap overflow-x-clip px-[clamp(16px,2.4vw,32px)] pt-10"><AuthGate>{children}</AuthGate></main>
           <Footer />
+          <Tour />
         </Providers>
       </body>
     </html>

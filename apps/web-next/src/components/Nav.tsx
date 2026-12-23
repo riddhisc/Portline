@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { useSession } from "@/lib/session";
+import { TOUR_EVENT } from "@/lib/tour";
 
 const LINKS = [
   { href: "/dashboard/", label: "Dashboard" },
@@ -28,7 +29,7 @@ export function Nav() {
   return (
     <header className="sticky top-0 z-30 border-b border-line backdrop-blur" style={{ background: "var(--navbg)" }}>
       <div className="mx-auto flex h-16 max-w-wrap items-center gap-6 px-[clamp(16px,2.4vw,32px)]">
-        <Link href="/dashboard/" aria-label="Portline home">
+        <Link href="/" aria-label="Portline home">
           <Logo hideTextOnPhone />
         </Link>
         <nav aria-label="Main" className="hidden min-w-0 gap-1 lg:flex">
@@ -62,6 +63,9 @@ export function Nav() {
               </button>
             </>
           ) : null}
+          <button type="button" onClick={() => window.dispatchEvent(new Event(TOUR_EVENT))} aria-label="Guided tour" title="Guided tour" className="grid h-10 w-10 place-items-center rounded-full border border-line transition-colors hover:border-accent">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.4a2.5 2.5 0 1 1 4.6 1.3c-.8 1.1-2.2 1.4-2.2 3M12 17.2h.01" /></svg>
+          </button>
           <ThemeToggle />
           <button type="button" className="grid h-10 w-10 place-items-center rounded-full border border-line lg:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(!open)}>
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>

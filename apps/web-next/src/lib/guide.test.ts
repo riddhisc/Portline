@@ -31,3 +31,12 @@ describe("guide content", () => {
     expect(matchTerm(t, "  ")).toBe(true);
   });
 });
+
+import { TOUR } from "./tour";
+describe("tour", () => {
+  it("only points at pages that exist and has unique titles", () => {
+    const routes = ["/", ...ROUTES, "/guide/"];
+    TOUR.forEach((s) => expect(routes).toContain(s.href));
+    expect(new Set(TOUR.map((s) => s.title)).size).toBe(TOUR.length);
+  });
+});
