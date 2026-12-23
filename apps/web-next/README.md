@@ -71,19 +71,6 @@ npm test
 npm run build      # static site in ./out
 ```
 
-## Deploy on Render (static site)
+## Deploy on Render
 
-Create a new static site (do not change `portline-web` until you are happy with it):
-root directory `apps/web-next`, build command `npm ci && npm run build`, publish directory `out`.
-
-## Driver mode and the API
-
-The steps use the milestone names the API accepts from drivers: `truck.arrived_pickup`, `pickup.completed`,
-`truck.departed_pickup`, `truck.arrived_consignee` and `delivery.completed`. "Reached port gate"
-(`container.gated_in_port`) is shown only to admin and ops accounts. The server rejects steps recorded out of order or
-on a held job and the page shows its reason. The old page used event names the API does not accept from drivers, so
-those steps would have been refused.
-
-Proof of delivery uploads the file, then records `pod.uploaded` with the document id. The API only accepts that
-once the malware scan says clean, so with scanning off (local testing) the file is stored but the event is refused and
-the page says so. In demo mode the file is not stored; only a history line is added, and the page says so.
+See [DEPLOY.md](DEPLOY.md) for the settings, the `CORS_ORIGINS` change on the API, and the checks to run before switching over.
