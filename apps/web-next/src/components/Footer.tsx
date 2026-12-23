@@ -21,6 +21,7 @@ export function Footer() {
             <li><Link className="hover:text-ink" href="/dashboard/">Dashboard</Link></li>
             <li><Link className="hover:text-ink" href="/shipments/">Shipments</Link></li>
             <li><Link className="hover:text-ink" href="/fleet/">Fleet</Link></li>
+            <li><Link className="hover:text-ink" href="/data/">Data centre</Link></li>
           </ul>
         </div>
       </div>

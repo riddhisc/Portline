@@ -47,20 +47,30 @@ export function useShipments() {
     [qc],
   );
 
+  /** Saves new shipments: to the server in API mode, to this browser in demo mode. */
+  const commit = async (added: Shipment[], cur: Shipment[]): Promise<{ saved: boolean; error?: string }> => {
+    if (api) {
+      const r = await client!.bulkImport(added);
+      if (!r.ok) return { saved: false, error: r.msg };
+      await qc.invalidateQueries({ queryKey: ["shipments"] });
+      return { saved: true };
+    }
+    backupShipments(cur);
+    return { saved: write([...added, ...cur]) };
+  };
+  const current = () => qc.getQueryData<LoadResult>(keyFor(mode, "shipments"))?.rows ?? [];
+
   const importFile = useMutation<{ report: ImportReport; saved: boolean; error?: string }, Error, string>({
     mutationFn: async (text) => {
-      const cur = qc.getQueryData<LoadResult>(keyFor(mode, "shipments"))?.rows ?? [];
+      const cur = current();
       const { report, added } = importCsv(text, cur, todayISO(), new Date().toISOString());
       if (!added.length) return { report, saved: true };
-      if (api) {
-        const r = await client!.bulkImport(added);
-        if (!r.ok) return { report: { ...report, added: 0 }, saved: false, error: r.msg };
-        await qc.invalidateQueries({ queryKey: ["shipments"] });
-        return { report, saved: true };
-      }
-      backupShipments(cur);
-      return { report, saved: write([...added, ...cur]) };
+      const r = await commit(added, cur);
+      return r.error ? { report: { ...report, added: 0 }, ...r } : { report, ...r };
     },
+  });
+  const addRows = useMutation<{ saved: boolean; error?: string }, Error, Shipment[]>({
+    mutationFn: async (added) => (added.length ? commit(added, current()) : { saved: true }),
   });
 
   const undoImport = useCallback(() => {
@@ -84,6 +94,7 @@ export function useShipments() {
     retry: () => void q.refetch(),
     docKinds: docs.data ?? {},
     importFile,
+    addRows,
     undoImport,
     reset,
     addDemo,
