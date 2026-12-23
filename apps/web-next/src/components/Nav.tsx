@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
@@ -10,19 +11,22 @@ const LINKS = [
   { href: "/dashboard/", label: "Dashboard" },
   { href: "/shipments/", label: "Shipments" },
   { href: "/fleet/", label: "Fleet" },
+  { href: "/impact/", label: "Impact" },
   { href: "/data/", label: "Data" },
 ];
 
 export function Nav() {
   const path = usePathname() ?? "";
   const s = useSession();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]);
   return (
     <header className="sticky top-0 z-30 border-b border-line backdrop-blur" style={{ background: "var(--navbg)" }}>
       <div className="mx-auto flex h-16 max-w-wrap items-center gap-6 px-[clamp(16px,2.4vw,32px)]">
         <Link href="/dashboard/" aria-label="Portline home">
           <Logo hideTextOnPhone />
         </Link>
-        <nav aria-label="Main" className="flex min-w-0 gap-0.5 sm:gap-1">
+        <nav aria-label="Main" className="hidden min-w-0 gap-1 md:flex">
           {LINKS.map((l) => {
             const on = path.startsWith(l.href.slice(0, -1));
             return (
@@ -30,7 +34,7 @@ export function Nav() {
                 key={l.href}
                 href={l.href}
                 aria-current={on ? "page" : undefined}
-                className={`rounded-full px-2.5 py-2 text-sm sm:px-4 sm:text-[15px] font-medium transition-colors ${on ? "bg-line text-ink" : "text-muted hover:text-ink"}`}
+                className={`rounded-full px-4 py-2 text-[15px] font-medium transition-colors ${on ? "bg-line text-ink" : "text-muted hover:text-ink"}`}
               >
                 {l.label}
               </Link>
@@ -54,8 +58,22 @@ export function Nav() {
             </>
           ) : null}
           <ThemeToggle />
+          <button type="button" className="grid h-10 w-10 place-items-center rounded-full border border-line md:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(!open)}>
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
+          </button>
         </div>
       </div>
+      {open && (
+        <nav id="mobile-nav" aria-label="Main (menu)" className="border-t border-line px-[clamp(16px,2.4vw,32px)] py-2 md:hidden">
+          <ul>
+            {LINKS.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} aria-current={path.startsWith(l.href.slice(0, -1)) ? "page" : undefined} className="block border-b border-line py-3 text-[16px] font-medium last:border-0 aria-[current=page]:text-accent">{l.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </header>
   );
 }

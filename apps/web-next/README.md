@@ -1,6 +1,6 @@
 # Portline web (Next.js)
 
-Stages 1 to 4 of moving Portline from a single `index.html` to a typed, component-based app.
+Stages 1 to 5 of moving Portline from a single `index.html` to a typed, component-based app.
 The current site in `apps/web` is untouched and keeps working.
 
 **Stack:** Next.js (static export), React, TypeScript (strict), Tailwind CSS, TanStack Query,
@@ -18,7 +18,8 @@ TanStack Table, Zod, Recharts, Vitest.
 | Dashboard fleet figures (utilisation, needs a truck, unit status, vehicles in maintenance) | Done |
 | Sign-in and live API connection (see below) | Done |
 | Data centre: CSV import (upload, preview, column matching, review with warnings, errors and duplicates, undo in demo mode) and CSV export (all, filtered, selected, summary report) | Done. Excel (.xlsx) files are not read or written |
-| Impact, Driver mode, Outbox, Field Guide, Home page, guided tour | Not yet ported (stay in `apps/web`) |
+| Impact (on-time rate, fleet utilisation, corridors, fleet readiness, all counted from records; shows a dash instead of 100% when nothing is delivered) | Done |
+| Driver mode, Outbox, Field Guide, Home page, guided tour | Not yet ported (stay in `apps/web`) |
 | Shipment detail: editing fields, document upload, transport compliance checks (container, GSTIN, E-Way Bill) | Not yet ported |
 | Fleet: adding or removing vehicles and uploading photos | Not yet ported |
 

@@ -160,3 +160,54 @@ export function computeMetrics(all: Shipment[], today: string, filter: "All" | "
   };
 }
 export { PORTS };
+
+/* ---------- Impact page ---------- */
+export interface Corridor {
+  route: string;
+  total: number;
+  delivered: number;
+  /** average days late across delivered jobs, null when none delivered */
+  avgDelay: number | null;
+}
+export interface Impact {
+  total: number;
+  delivered: number;
+  ontimePct: number | null;
+  utilisationPct: number | null;
+  corridors: Corridor[];
+  fleet: { total: number; assigned: number; available: number; maintenance: number };
+}
+
+export function computeImpact(rows: Shipment[], trucks: Truck[]): Impact {
+  const done = rows.filter((r) => r.status === "Delivered");
+  const ontime = done.filter((r) => !(r.delay > 0)).length;
+  const working = trucks.filter((t) => t.status !== "Maintenance");
+  const assigned = trucks.filter((t) => t.status === "In use" || t.assign);
+  const map = new Map<string, { total: number; delivered: number; delay: number }>();
+  rows.forEach((r) => {
+    const key = `${r.origin || "Unknown"} → ${r.dest || "Unknown"}`;
+    const c = map.get(key) ?? { total: 0, delivered: 0, delay: 0 };
+    c.total++;
+    if (r.status === "Delivered") {
+      c.delivered++;
+      c.delay += r.delay || 0;
+    }
+    map.set(key, c);
+  });
+  const corridors = [...map.entries()]
+    .map(([route, c]) => ({ route, total: c.total, delivered: c.delivered, avgDelay: c.delivered ? c.delay / c.delivered : null }))
+    .sort((a, b) => b.total - a.total || a.route.localeCompare(b.route));
+  return {
+    total: rows.length,
+    delivered: done.length,
+    ontimePct: done.length ? Math.round((ontime / done.length) * 100) : null,
+    utilisationPct: working.length ? Math.round((assigned.length / working.length) * 100) : null,
+    corridors,
+    fleet: {
+      total: trucks.length,
+      assigned: assigned.length,
+      available: trucks.filter((t) => t.status === "Available" && !t.assign).length,
+      maintenance: trucks.filter((t) => t.status === "Maintenance").length,
+    },
+  };
+}
