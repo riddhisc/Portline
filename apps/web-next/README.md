@@ -1,6 +1,6 @@
 # Portline web (Next.js)
 
-Stages 1 to 7 of moving Portline from a single `index.html` to a typed, component-based app.
+Stages 1 to 8 of moving Portline from a single `index.html` to a typed, component-based app.
 The current site in `apps/web` is untouched and keeps working.
 
 **Stack:** Next.js (static export), React, TypeScript (strict), Tailwind CSS, TanStack Query,
@@ -20,8 +20,9 @@ TanStack Table, Zod, Recharts, Vitest.
 | Data centre: CSV import (upload, preview, column matching, review with warnings, errors and duplicates, undo in demo mode) and CSV export (all, filtered, selected, summary report) | Done. Excel (.xlsx) files are not read or written |
 | Impact (on-time rate, fleet utilisation, corridors, fleet readiness, all counted from records; shows a dash instead of 100% when nothing is delivered) | Done |
 | Driver mode (pick a job, one-tap steps, share location with the next step, proof-of-delivery upload, recent steps). Voice commands are not ported | Done, without voice |
+| Field Guide (8 chapters, glossary search, corridor chart; text reviewed so it makes no cost figures or integration claims that are not verified) | Done |
 | Outbox (admin only, API mode: list by status, send waiting events, send an event again, with the server's reason when it refuses) | Done. Supplying missing Maritera fields on replay is not ported |
-| Field Guide, Home page, guided tour, voice commands | Not yet ported (stay in `apps/web`) |
+| Home page, guided tour, voice commands | Not yet ported (stay in `apps/web`) |
 | Shipment detail: editing fields, document upload, transport compliance checks (container, GSTIN, E-Way Bill) | Not yet ported |
 | Fleet: adding or removing vehicles and uploading photos | Not yet ported |
 

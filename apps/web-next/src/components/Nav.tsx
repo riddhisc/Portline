@@ -15,6 +15,7 @@ const LINKS = [
   { href: "/outbox/", label: "Outbox" },
   { href: "/impact/", label: "Impact" },
   { href: "/data/", label: "Data" },
+  { href: "/guide/", label: "Guide" },
 ];
 
 export function Nav() {
@@ -38,7 +39,7 @@ export function Nav() {
                 key={l.href}
                 href={l.href}
                 aria-current={on ? "page" : undefined}
-                className={`rounded-full px-4 py-2 text-[15px] font-medium transition-colors ${on ? "bg-line text-ink" : "text-muted hover:text-ink"}`}
+                className={`rounded-full px-3 xl:px-4 py-2 text-[15px] font-medium transition-colors ${on ? "bg-line text-ink" : "text-muted hover:text-ink"}`}
               >
                 {l.label}
               </Link>
@@ -52,7 +53,7 @@ export function Nav() {
             </span>
           ) : s.user ? (
             <>
-              <span className="hidden text-right text-xs leading-tight text-muted md:block">
+              <span className="hidden text-right text-xs leading-tight text-muted xl:block">
                 <span className="block max-w-[200px] truncate text-ink">{s.user.email}</span>
                 {s.user.role}
               </span>
