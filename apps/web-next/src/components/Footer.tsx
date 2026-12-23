@@ -1,7 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { Logo } from "./Logo";
+import { useSession } from "@/lib/session";
 
 export function Footer() {
+  const { mode } = useSession();
   return (
     <footer className="mt-20 border-t border-line">
       <div className="mx-auto flex max-w-wrap flex-wrap items-start justify-between gap-8 px-[clamp(16px,2.4vw,32px)] py-10">
@@ -21,7 +25,7 @@ export function Footer() {
         </div>
       </div>
       <p className="mx-auto max-w-wrap px-[clamp(16px,2.4vw,32px)] pb-8 text-center text-[13px] text-muted">
-        © 2026 Portline · Road Logistics &amp; Fleet Execution · Demo mode: sample data saved in this browser only. No server is used.
+        © 2026 Portline · Road Logistics &amp; Fleet Execution · {mode === "demo" ? "Demo mode: sample data saved in this browser only. No server is used." : "Connected to the Portline server."}
       </p>
     </footer>
   );

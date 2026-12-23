@@ -7,7 +7,7 @@ export const KEY = "pl-ship";
 export const BACKUP_KEY = "pl-ship-backup";
 
 /** Checks each stored record. Fields the old app adds (truck links, notes) pass through untouched. */
-const RowSchema = z.looseObject({
+export const RowSchema = z.looseObject({
   ref: z.string().min(1),
   cust: z.string().default(""),
   type: z.enum(["Import", "Export"]).default("Import"),
@@ -37,9 +37,8 @@ export interface LoadResult {
   skipped: number;
 }
 
-export function parseStored(json: string): LoadResult {
-  const raw: unknown = JSON.parse(json);
-  if (!Array.isArray(raw)) return { rows: [], skipped: 0 };
+/** Validates a list of shipment records from any source and fills defaults. Bad records are counted, not shown. */
+export function normalizeShipments(raw: unknown[]): LoadResult {
   const rows: Shipment[] = [];
   let skipped = 0;
   for (const item of raw) {
@@ -55,6 +54,11 @@ export function parseStored(json: string): LoadResult {
     rows.push(o);
   }
   return { rows, skipped };
+}
+
+export function parseStored(json: string): LoadResult {
+  const raw: unknown = JSON.parse(json);
+  return Array.isArray(raw) ? normalizeShipments(raw) : { rows: [], skipped: 0 };
 }
 
 export function loadShipments(): LoadResult {

@@ -5,14 +5,15 @@ import type { UseMutationResult } from "@tanstack/react-query";
 import { MESSY_SAMPLE, type ImportReport } from "@/lib/csv";
 
 type Props = {
-  importFile: UseMutationResult<{ report: ImportReport; saved: boolean }, Error, string>;
+  importFile: UseMutationResult<{ report: ImportReport; saved: boolean; error?: string }, Error, string>;
+  demo: boolean;
   onUndo: () => boolean;
   onReset: () => boolean;
 };
 
 const MAX_BYTES = 2 * 1024 * 1024;
 
-export function ImportCard({ importFile, onUndo, onReset }: Props) {
+export function ImportCard({ importFile, onUndo, onReset, demo }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
   const [note, setNote] = useState("");
@@ -20,8 +21,12 @@ export function ImportCard({ importFile, onUndo, onReset }: Props) {
   const run = (text: string) =>
     importFile.mutate(text, {
       onSuccess: (r) => {
-        setReport(r.report);
-        setNote(r.saved ? "" : "Your changes could not be saved in this browser (storage may be full or blocked).");
+        setReport(r.error ? null : r.report);
+        setNote(r.error ?? (r.saved ? "" : "Your changes could not be saved in this browser (storage may be full or blocked)."));
+      },
+      onError: () => {
+        setReport(null);
+        setNote("The import failed. Check your connection and try again.");
       },
     });
 
@@ -64,8 +69,8 @@ export function ImportCard({ importFile, onUndo, onReset }: Props) {
           <input ref={input} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Choose a CSV file" onChange={(e) => void onFile(e.target.files?.[0])} />
         </label>
         <button type="button" className="pill-solid" onClick={() => run(MESSY_SAMPLE)}>Try a messy sample</button>
-        <button type="button" className="pill-btn" onClick={() => { setReport(null); setNote(onReset() ? "" : "Could not save."); }}>Reset demo data</button>
-        {report && report.added > 0 && (
+        {demo && <button type="button" className="pill-btn" onClick={() => { setReport(null); setNote(onReset() ? "" : "Could not save."); }}>Reset demo data</button>}
+        {demo && report && report.added > 0 && (
           <button type="button" className="pill-btn" onClick={() => { onUndo(); setReport(null); setNote("Last import undone. Your earlier shipments are restored."); }}>Undo last import</button>
         )}
       </div>

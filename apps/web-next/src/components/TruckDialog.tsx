@@ -1,5 +1,6 @@
 "use client";
 
+import { WriteZone } from "./Status";
 import { useState } from "react";
 import { Field, Modal, Notice, fieldCls, sectionH } from "./Modal";
 import { TruckStatusPill } from "./TruckStatus";
@@ -28,9 +29,9 @@ export function TruckDialog({ id, fleet, shipments, onClose }: { id: string; fle
   const current = t.assign ? shipments.find((s) => s.ref === t.assign!.ref) : undefined;
   const canPick = t.status === "Available" || !!t.assign;
 
-  const doAssign = (force: boolean) => {
+  const doAssign = async (force: boolean) => {
     if (!pick) return setMsg({ text: "Choose a shipment first.", bad: true });
-    const r = fleet.assign(pick, t.id, force, needWhy ? why : undefined);
+    const r = await fleet.assign(pick, t.id, force, needWhy ? why : undefined);
     if (r.code === "region") setNeedWhy(true);
     else {
       setNeedWhy(false);
@@ -42,6 +43,7 @@ export function TruckDialog({ id, fleet, shipments, onClose }: { id: string; fle
 
   return (
     <Modal title={t.name} subtitle={`${t.cat} · ${t.cap}${t.make ? ` · ${t.make}` : ""} · ${t.region}`} onClose={onClose}>
+      <WriteZone>
       <div className="mb-4 flex items-center gap-3">
         <TruckStatusPill status={t.status} />
         {t.job && <span className="text-sm text-muted">{t.job}</span>}
@@ -54,7 +56,7 @@ export function TruckDialog({ id, fleet, shipments, onClose }: { id: string; fle
         <Field id="td-phone" label="Phone"><input id="td-phone" type="tel" className={fieldCls} value={driver.phone} onChange={(e) => setD({ ...driver, phone: e.target.value })} /></Field>
         <Field id="td-lic" label="Licence number"><input id="td-lic" className={fieldCls} maxLength={30} value={driver.license} onChange={(e) => setD({ ...driver, license: e.target.value })} /></Field>
       </div>
-      <button type="button" className="pill-btn mt-3" onClick={() => { const r = fleet.saveDriver(t.id, driver.name.trim(), driver.phone.trim(), driver.license.trim()); if (r.ok) setD(null); say(r); }}>Save driver</button>
+      <button type="button" className="pill-btn mt-3" onClick={async () => { const r = await fleet.saveDriver(t.id, driver.name.trim(), driver.phone.trim(), driver.license.trim()); if (r.ok) setD(null); say(r); }}>Save driver</button>
 
       <h3 className={sectionH}>Assignment</h3>
       {t.assign ? (
@@ -77,7 +79,7 @@ export function TruckDialog({ id, fleet, shipments, onClose }: { id: string; fle
             </Field>
           </div>
           <button type="button" className="pill-solid" onClick={() => doAssign(!!t.assign)}>{t.assign ? "Reassign" : "Assign"}</button>
-          {t.assign && <button type="button" className="pill-btn" onClick={() => say(fleet.releaseTruckById(t.id))}>Release truck</button>}
+          {t.assign && <button type="button" className="pill-btn" onClick={async () => say(await fleet.releaseTruckById(t.id))}>Release truck</button>}
         </div>
       )}
       {needWhy && (
@@ -96,8 +98,8 @@ export function TruckDialog({ id, fleet, shipments, onClose }: { id: string; fle
             <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span><span className="text-muted">{x.date}</span> · {x.type} · <b>{x.status}</b>{x.cost ? ` · ₹${x.cost}` : ""}{x.notes ? <span className="block text-muted">{x.notes}</span> : null}</span>
               <span className="flex gap-2">
-                {x.status === "Scheduled" && <button type="button" className="pill-btn" onClick={() => say(fleet.setMaintenance(t.id, x.id, "In progress"))}>Start</button>}
-                {x.status === "In progress" && <button type="button" className="pill-btn" onClick={() => say(fleet.setMaintenance(t.id, x.id, "Done"))}>Mark done</button>}
+                {x.status === "Scheduled" && <button type="button" className="pill-btn" onClick={async () => say(await fleet.setMaintenance(t.id, x.id, "In progress"))}>Start</button>}
+                {x.status === "In progress" && <button type="button" className="pill-btn" onClick={async () => say(await fleet.setMaintenance(t.id, x.id, "Done"))}>Mark done</button>}
               </span>
             </li>
           ))}
@@ -112,7 +114,7 @@ export function TruckDialog({ id, fleet, shipments, onClose }: { id: string; fle
         <Field id="tm-cost" label="Cost (₹, optional)"><input id="tm-cost" type="number" min={0} step="any" className={fieldCls} value={m.cost} onChange={(e) => setM({ ...m, cost: e.target.value })} /></Field>
       </div>
       <div className="mt-3"><Field id="tm-notes" label="Notes (optional)"><input id="tm-notes" maxLength={300} className={fieldCls} value={m.notes} onChange={(e) => setM({ ...m, notes: e.target.value })} /></Field></div>
-      <button type="button" className="pill-btn mt-3" onClick={() => { const r = fleet.addMaintenance(t.id, m); if (r.ok) setM({ date: "", type: "Routine service", status: "Scheduled", cost: "", notes: "" }); say(r); }}>Add record</button>
+      <button type="button" className="pill-btn mt-3" onClick={async () => { const r = await fleet.addMaintenance(t.id, m); if (r.ok) setM({ date: "", type: "Routine service", status: "Scheduled", cost: "", notes: "" }); say(r); }}>Add record</button>
 
       <h3 className={sectionH}>Vehicle history</h3>
       <ul className="divide-y divide-line text-sm">
@@ -120,6 +122,7 @@ export function TruckDialog({ id, fleet, shipments, onClose }: { id: string; fle
           <li key={`${x.t}-${i}`} className="flex gap-3 py-2"><span className="w-28 flex-none text-muted">{when(x.t)}</span>{x.e}</li>
         ))}
       </ul>
+      </WriteZone>
     </Modal>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "@/lib/session";
 import { useState } from "react";
 import type { Shipment } from "@/lib/types";
 import type { useFleet } from "@/lib/useFleet";
@@ -11,6 +12,7 @@ const SHOWN = 6;
 export function PickupsPanel({ rows, fleet, onOpen }: { rows: Shipment[]; fleet: Fleet; onOpen: (ref: string) => void }) {
   const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null);
   const [all, setAll] = useState(false);
+  const { canWrite } = useSession();
   const waiting = rows.filter((o) => o.type === "Import" && o.status !== "Delivered" && !o.truckId);
   if (!waiting.length) return null;
   const list = all ? waiting : waiting.slice(0, SHOWN);
@@ -28,7 +30,7 @@ export function PickupsPanel({ rows, fleet, onOpen }: { rows: Shipment[]; fleet:
               <b className="block text-sm">{o.ref} <span className="font-normal">· {o.cust}</span></b>
               <small className="block truncate text-xs text-muted">{o.cargo} · {o.origin} → {o.dest}</small>
             </button>
-            <button type="button" className="pill-btn flex-none" disabled={fleet.loading} onClick={() => { const r = fleet.autoAssign(o.ref); setMsg({ text: r.msg, bad: !r.ok }); }}>Assign truck</button>
+            <button type="button" className="pill-btn flex-none" disabled={fleet.loading || !canWrite} onClick={async () => { const r = await fleet.autoAssign(o.ref); setMsg({ text: r.msg, bad: !r.ok }); }}>Assign truck</button>
           </li>
         ))}
       </ul>

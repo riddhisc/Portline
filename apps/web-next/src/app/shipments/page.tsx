@@ -7,6 +7,7 @@ import { ShipmentFilters, NO_FILTERS, type Filters } from "@/components/Shipment
 import { ShipmentsTable } from "@/components/ShipmentsTable";
 import { useShipments } from "@/lib/useShipments";
 import { useFleet } from "@/lib/useFleet";
+import { LoadError, ReadOnlyBanner, WriteZone } from "@/components/Status";
 import { ShipmentDialog } from "@/components/ShipmentDialog";
 import { PickupsPanel } from "@/components/PickupsPanel";
 import { needsAttention, lateDays, todayISO } from "@/lib/domain";
@@ -49,6 +50,8 @@ export default function ShipmentsPage() {
         title="Every order, one clear view"
         intro="Track imports and exports from order to delivery. Late or held shipments are flagged with a suggested next step."
       />
+      <ReadOnlyBanner />
+      {s.error && <div className="mb-4"><LoadError message={s.error} onRetry={s.retry} /></div>}
       {s.skipped > 0 && (
         <p role="alert" className="mb-4 text-sm" style={{ color: "var(--bad)" }}>
           {s.skipped} saved record{s.skipped > 1 ? "s" : ""} could not be read and {s.skipped > 1 ? "were" : "was"} left out.
@@ -64,11 +67,11 @@ export default function ShipmentsPage() {
       </div>
       <div className="mt-3 flex min-w-0 flex-col gap-3">
         <PickupsPanel rows={s.rows} fleet={fleet} onOpen={setOpenRef} />
-        <ImportCard importFile={s.importFile} onUndo={s.undoImport} onReset={s.reset} />
+        <WriteZone><ImportCard importFile={s.importFile} onUndo={s.undoImport} onReset={s.reset} demo={s.mode === "demo"} /></WriteZone>
         <ShipmentFilters f={f} onChange={setF} />
-        {s.loading ? <p className="box text-sm text-muted" role="status">Loading shipments…</p> : <ShipmentsTable rows={list} today={today} docKinds={s.docKinds} onOpen={setOpenRef} />}
+        {s.error ? null : s.loading ? <p className="box text-sm text-muted" role="status">Loading shipments…</p> : <ShipmentsTable rows={list} today={today} docKinds={s.docKinds} onOpen={setOpenRef} />}
       </div>
-      <p className="mt-4 text-[13px] text-muted">Demo data is saved in this browser only.</p>
+      <p className="mt-4 text-[13px] text-muted">{s.mode === "demo" ? "Demo data is saved in this browser only." : "Shipments come from the Portline server."}</p>
       {openRef && <ShipmentDialog refId={openRef} shipments={s.rows} fleet={fleet} onClose={() => setOpenRef(null)} />}
     </>
   );

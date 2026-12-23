@@ -34,7 +34,7 @@ export interface Truck {
   sample?: number;
   log: Array<{ t: string; e: string }>;
   maint: Maint[];
-  driver: { name: string; phone: string; license: string };
+  driver: { name: string; phone: string; license: string; user_id?: string | null };
   assign: { ref: string; at: string } | null;
   [extra: string]: unknown;
 }

@@ -10,6 +10,7 @@ import { TRUCK_COLOR, TRUCK_STATUSES } from "@/lib/fleet";
 import { useFleet } from "@/lib/useFleet";
 import { useShipments } from "@/lib/useShipments";
 import Link from "next/link";
+import { LoadError, ReadOnlyBanner } from "@/components/Status";
 
 type TypeFilter = "All" | "Import" | "Export";
 const when = (t: string) => {
@@ -41,7 +42,7 @@ export default function DashboardPage() {
 
   return (
     <>
-      <PageHead eyebrow="Dashboard" title="Operations at a glance" intro="Every figure is calculated from your shipments in this browser.">
+      <PageHead eyebrow="Dashboard" title="Operations at a glance" intro={s.mode === "demo" ? "Every figure is calculated from your shipments in this browser." : "Every figure is calculated from the shipments and fleet on the Portline server."}>
         <div className="flex gap-2" role="group" aria-label="Show">
           {(["All", "Import", "Export"] as const).map((t) => (
             <button key={t} type="button" className="pill-btn" aria-pressed={type === t} onClick={() => setType(t)}>
@@ -51,7 +52,10 @@ export default function DashboardPage() {
         </div>
       </PageHead>
 
-      {s.loading ? (
+      <ReadOnlyBanner />
+      {s.error ? (
+        <LoadError message={s.error} onRetry={s.retry} />
+      ) : s.loading ? (
         <p className="box text-sm text-muted" role="status">Loading dashboard…</p>
       ) : m.total === 0 ? (
         <div className="box text-center">
@@ -197,8 +201,8 @@ export default function DashboardPage() {
 
           <p className="text-[13px] text-muted">
             Every figure is calculated from your shipments and fleet.{" "}
-            {!hasDemo && <button type="button" className="underline hover:text-ink" onClick={s.addDemo}>Add 24 demo shipments (past 6 months)</button>}
-            {!hasDemo && " to see the charts with more data."}
+            {s.mode === "demo" && !hasDemo && <button type="button" className="underline hover:text-ink" onClick={s.addDemo}>Add 24 demo shipments (past 6 months)</button>}
+            {s.mode === "demo" && !hasDemo && " to see the charts with more data."}
           </p>
         </div>
       )}

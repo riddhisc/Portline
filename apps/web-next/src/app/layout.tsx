@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
+import { AuthGate } from "@/components/AuthGate";
 
 export const metadata: Metadata = {
   title: "Portline",
@@ -19,6 +20,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/config.js" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
@@ -29,7 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <Providers>
           <Nav />
-          <main className="mx-auto min-w-0 max-w-wrap overflow-x-clip px-[clamp(16px,2.4vw,32px)] pt-10">{children}</main>
+          <main className="mx-auto min-w-0 max-w-wrap overflow-x-clip px-[clamp(16px,2.4vw,32px)] pt-10"><AuthGate>{children}</AuthGate></main>
           <Footer />
         </Providers>
       </body>

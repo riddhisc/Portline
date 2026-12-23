@@ -8,55 +8,89 @@ import {
 } from "./fleet";
 import { loadTrucks, putTruck } from "./fleetStore";
 import { saveShipments, type LoadResult } from "./store";
-import { SHIP_KEY } from "./useShipments";
+import { keyFor } from "./useShipments";
+import { useSession } from "./session";
+import type { ActionResult } from "./api";
 import { todayISO } from "./domain";
 import type { Status } from "./types";
 
-const TRUCKS_KEY = ["trucks"] as const;
+type Maint = { date: string; type: string; status: MaintStatus; notes: string; cost: string };
 
 /**
- * Fleet reads plus every action that changes trucks or shipments. Each action runs a pure rule from
- * fleet.ts on the current data, then saves the trucks (browser database) and shipments (local storage).
- * When the API adapter is ported, only this file changes.
+ * Fleet reads plus every action that changes trucks or shipments. Every action is async and returns
+ * { ok, msg, code? }.
+ * Demo mode: a pure rule from fleet.ts runs on the current data, then trucks (browser database) and
+ * shipments (local storage) are saved.
+ * API mode: the request goes to the API, which enforces the rules, then shipments and trucks are refetched.
  */
 export function useFleet() {
   const qc = useQueryClient();
-  const q = useQuery<Truck[]>({ queryKey: TRUCKS_KEY, queryFn: loadTrucks, staleTime: Infinity });
+  const { mode, client, status } = useSession();
+  const api = mode === "api";
+  const SK = keyFor(mode, "shipments");
+  const TK = keyFor(mode, "trucks");
+  const q = useQuery<Truck[]>({
+    queryKey: TK,
+    queryFn: async () => (api ? client!.trucks() : loadTrucks()),
+    enabled: status === "ready",
+    staleTime: api ? 15_000 : Infinity,
+  });
 
-  const apply = useCallback(
-    (fn: (s: OpState) => OpResult): OpResult => {
-      const trucks = qc.getQueryData<Truck[]>(TRUCKS_KEY) ?? [];
-      const shipments = qc.getQueryData<LoadResult>(SHIP_KEY)?.rows ?? [];
+  const local = useCallback(
+    async (fn: (s: OpState) => OpResult): Promise<ActionResult> => {
+      const trucks = qc.getQueryData<Truck[]>(TK) ?? [];
+      const shipments = qc.getQueryData<LoadResult>(SK)?.rows ?? [];
       const r = fn({ trucks, shipments });
       if (r.ok || r.touched.length || r.state.shipments !== shipments) {
-        qc.setQueryData(TRUCKS_KEY, r.state.trucks);
-        qc.setQueryData<LoadResult>(SHIP_KEY, { rows: r.state.shipments, skipped: 0 });
+        qc.setQueryData(TK, r.state.trucks);
+        qc.setQueryData<LoadResult>(SK, { rows: r.state.shipments, skipped: 0 });
         saveShipments(r.state.shipments);
         for (const id of r.touched) {
           const t = r.state.trucks.find((x) => x.id === id);
           if (t) void putTruck(t);
         }
       }
+      return { ok: r.ok, msg: r.msg, code: r.code };
+    },
+    [qc, SK, TK],
+  );
+  const remote = useCallback(
+    async (run: () => Promise<ActionResult>): Promise<ActionResult> => {
+      const r = await run();
+      // refetch even on failure: the server may know something we do not (someone else assigned the truck)
+      await Promise.all([qc.invalidateQueries({ queryKey: ["shipments"] }), qc.invalidateQueries({ queryKey: ["trucks"] })]);
       return r;
     },
     [qc],
   );
 
+  const c = client;
   return {
+    mode,
     trucks: q.data ?? [],
-    loading: q.isPending,
-    assign: (ref: string, id: string, force = false, why?: string) => apply((s) => assignTruck(s, ref, id, force, why)),
-    releaseTruckById: (id: string) => apply((s) => releaseTruck(s, id)),
-    releaseFromShipment: (ref: string, why?: string) => apply((s) => releaseShipment(s, ref, why)),
-    autoAssign: (ref: string) =>
-      apply((s) => {
-        const t = suggestTruck(s, ref);
-        return t ? assignTruck(s, ref, t.id) : { ok: false, msg: "No free truck matches this shipment's vehicle type, load and region.", state: s, touched: [] };
-      }),
-    addMaintenance: (id: string, r: { date: string; type: string; status: MaintStatus; notes: string; cost: string }) => apply((s) => addMaintenance(s, id, r)),
-    setMaintenance: (id: string, mid: string, st: MaintStatus) => apply((s) => setMaintenance(s, id, mid, st)),
-    saveDriver: (id: string, name: string, phone: string, license: string) => apply((s) => saveDriver(s, id, name, phone, license)),
-    setStatus: (ref: string, st: Status, note: string) => apply((s) => setShipmentStatus(s, ref, st, note, todayISO())),
-    addNote: (ref: string, txt: string) => apply((s) => addNote(s, ref, txt)),
+    loading: q.isPending && status === "ready",
+    error: q.isError ? (q.error instanceof Error ? q.error.message : "Could not load the fleet.") : "",
+    retry: () => void q.refetch(),
+    assign: (ref: string, id: string, force = false, why?: string) =>
+      api ? remote(() => c!.assign(ref, id, force, why)) : local((s) => assignTruck(s, ref, id, force, why)),
+    releaseTruckById: (id: string) => (api ? remote(() => c!.releaseTruck(id)) : local((s) => releaseTruck(s, id))),
+    releaseFromShipment: (ref: string, why?: string) =>
+      api ? remote(() => c!.releaseShipment(ref)) : local((s) => releaseShipment(s, ref, why)),
+    autoAssign: (ref: string) => {
+      const s: OpState = { trucks: qc.getQueryData<Truck[]>(TK) ?? [], shipments: qc.getQueryData<LoadResult>(SK)?.rows ?? [] };
+      const t = suggestTruck(s, ref);
+      if (!t) return Promise.resolve<ActionResult>({ ok: false, msg: "No free truck matches this shipment's vehicle type, load and region." });
+      return api ? remote(() => c!.assign(ref, t.id, false)) : local((st) => assignTruck(st, ref, t.id));
+    },
+    addMaintenance: (id: string, r: Maint) => (api ? remote(() => c!.addMaintenance(id, r)) : local((s) => addMaintenance(s, id, r))),
+    setMaintenance: (id: string, mid: string, st: MaintStatus) =>
+      api ? remote(() => c!.setMaintenance(id, mid, st)) : local((s) => setMaintenance(s, id, mid, st)),
+    saveDriver: (id: string, name: string, phone: string, license: string) =>
+      api
+        ? remote(() => c!.saveDriver(id, { name, phone, license, user_id: (qc.getQueryData<Truck[]>(TK) ?? []).find((t) => t.id === id)?.driver.user_id ?? null }))
+        : local((s) => saveDriver(s, id, name, phone, license)),
+    setStatus: (ref: string, st: Status, note: string) =>
+      api ? remote(() => c!.setStatus(ref, st, note)) : local((s) => setShipmentStatus(s, ref, st, note, todayISO())),
+    addNote: (ref: string, txt: string) => (api ? remote(() => c!.addNote(ref, txt)) : local((s) => addNote(s, ref, txt))),
   };
 }

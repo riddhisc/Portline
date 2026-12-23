@@ -7,34 +7,57 @@ import { backupShipments, loadBackup, loadShipments, saveShipments, type LoadRes
 import { importCsv, type ImportReport } from "./csv";
 import { demoShipments, seedShipments } from "./seed";
 import { todayISO } from "./domain";
+import { useSession } from "./session";
 import type { Shipment } from "./types";
 
 export const SHIP_KEY = ["shipments"] as const;
-const DOCS_KEY = ["doc-kinds"] as const;
+export const keyFor = (mode: string, name: string) => [name, mode] as const;
 
 /**
- * All shipment reads and writes go through here. Today the data lives in this browser (localStorage, shared
- * with the current Portline app). When the API adapter is ported, only these functions change.
+ * All shipment reads and writes go through here.
+ * Demo mode: data lives in this browser (localStorage, shared with the current Portline app).
+ * API mode: the Portline API is the source of truth and every change is refetched after it succeeds.
  */
 export function useShipments() {
   const qc = useQueryClient();
-  const q = useQuery<LoadResult>({ queryKey: SHIP_KEY, queryFn: async () => loadShipments(), staleTime: Infinity });
-  const docs = useQuery({ queryKey: DOCS_KEY, queryFn: loadDocKinds, staleTime: Infinity });
+  const { mode, client, status } = useSession();
+  const api = mode === "api";
+  const live = status === "ready";
+
+  const q = useQuery<LoadResult>({
+    queryKey: keyFor(mode, "shipments"),
+    queryFn: async () => (api ? client!.shipments() : loadShipments()),
+    enabled: live,
+    staleTime: api ? 15_000 : Infinity,
+  });
+  const refs = (q.data?.rows ?? []).filter((r) => r.status !== "Delivered").map((r) => r.ref);
+  const docs = useQuery({
+    queryKey: ["doc-kinds", mode, refs.join("|")],
+    queryFn: async () => (api ? client!.docKinds(refs) : loadDocKinds()),
+    enabled: live && (!api || q.isSuccess),
+    staleTime: api ? 60_000 : Infinity,
+  });
 
   const write = useCallback(
     (rows: Shipment[]) => {
       const ok = saveShipments(rows);
-      qc.setQueryData<LoadResult>(SHIP_KEY, { rows, skipped: 0 });
+      qc.setQueryData<LoadResult>(keyFor("demo", "shipments"), { rows, skipped: 0 });
       return ok;
     },
     [qc],
   );
 
-  const importFile = useMutation<{ report: ImportReport; saved: boolean }, Error, string>({
+  const importFile = useMutation<{ report: ImportReport; saved: boolean; error?: string }, Error, string>({
     mutationFn: async (text) => {
-      const cur = qc.getQueryData<LoadResult>(SHIP_KEY)?.rows ?? [];
+      const cur = qc.getQueryData<LoadResult>(keyFor(mode, "shipments"))?.rows ?? [];
       const { report, added } = importCsv(text, cur, todayISO(), new Date().toISOString());
       if (!added.length) return { report, saved: true };
+      if (api) {
+        const r = await client!.bulkImport(added);
+        if (!r.ok) return { report: { ...report, added: 0 }, saved: false, error: r.msg };
+        await qc.invalidateQueries({ queryKey: ["shipments"] });
+        return { report, saved: true };
+      }
       backupShipments(cur);
       return { report, saved: write([...added, ...cur]) };
     },
@@ -45,18 +68,20 @@ export function useShipments() {
     if (b) write(b);
     return !!b;
   }, [write]);
-
   const reset = useCallback(() => write(seedShipments(todayISO())), [write]);
   const addDemo = useCallback(() => {
-    const cur = qc.getQueryData<LoadResult>(SHIP_KEY)?.rows ?? [];
+    const cur = qc.getQueryData<LoadResult>(keyFor("demo", "shipments"))?.rows ?? [];
     if (cur.some((r) => r.ref.startsWith("DEMO-"))) return;
     write([...demoShipments(todayISO()), ...cur]);
   }, [qc, write]);
 
   return {
+    mode,
     rows: q.data?.rows ?? [],
     skipped: q.data?.skipped ?? 0,
-    loading: q.isPending,
+    loading: q.isPending && live,
+    error: q.isError ? (q.error instanceof Error ? q.error.message : "Could not load shipments.") : "",
+    retry: () => void q.refetch(),
     docKinds: docs.data ?? {},
     importFile,
     undoImport,

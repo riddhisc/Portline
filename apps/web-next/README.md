@@ -1,6 +1,6 @@
 # Portline web (Next.js)
 
-Stages 1 and 2 of moving Portline from a single `index.html` to a typed, component-based app.
+Stages 1 to 3 of moving Portline from a single `index.html` to a typed, component-based app.
 The current site in `apps/web` is untouched and keeps working.
 
 **Stack:** Next.js (static export), React, TypeScript (strict), Tailwind CSS, TanStack Query,
@@ -16,7 +16,8 @@ TanStack Table, Zod, Recharts, Vitest.
 | Shipment detail (progress, status update with note, vehicle assign and release, notes, history) | Done |
 | Imports waiting for a truck, with one-click "Assign truck" (best free truck by type, load and region) | Done |
 | Dashboard fleet figures (utilisation, needs a truck, unit status, vehicles in maintenance) | Done |
-| Data centre, Impact, Driver mode, Outbox, Field Guide, sign-in, Home page, guided tour | Not yet ported (stay in `apps/web`) |
+| Sign-in and live API connection (see below) | Done |
+| Data centre, Impact, Driver mode, Outbox, Field Guide, Home page, guided tour | Not yet ported (stay in `apps/web`) |
 | Shipment detail: editing fields, document upload, transport compliance checks (container, GSTIN, E-Way Bill) | Not yet ported |
 | Fleet: adding or removing vehicles and uploading photos | Not yet ported |
 
@@ -27,8 +28,25 @@ current app uses), so both apps show the same demo data in the same browser. Veh
 `portline-trucks` browser database the current app uses, so both apps show the same fleet and the same
 assignments. Uploaded documents are read (never written) from the `portline-docs` database.
 
-The API adapter (`PORTLINE_CONFIG.API_URL`) is **not ported yet**. All reads and writes go through
-`src/lib/useShipments.ts`, which is the one file to change when it is.
+### Demo mode and API mode
+
+`public/config.js` holds `window.PORTLINE_CONFIG = { API_URL: "" }`. It is read at run time, so changing it needs
+no rebuild.
+
+- **Empty `API_URL` (default): demo mode.** Data lives in this browser as described above. No sign-in, no server.
+- **`API_URL` set to the Portline API address: API mode.** The app shows a sign-in form first. The server is the
+  source of truth: every assign, release, status, note, driver, maintenance and CSV import is sent to the API,
+  which enforces the rules, and the lists are refetched afterwards. Accounts with the `viewer` or `driver` role
+  can read everything but every control that changes data is disabled (the API also refuses with 403).
+  "Reset demo data", "Add demo shipments" and "Undo import" are hidden because they only make sense in the browser.
+  The sign-in form offers a read-only demo button only when the API reports `demo_login: true`.
+
+Tokens: the access token is kept in memory and the refresh token in `sessionStorage` (`pl_refresh_token`), the same
+as the current app. Every write carries an `Idempotency-Key`.
+
+To use it: set `API_URL` in `config.js` and add this site's address to the API's `CORS_ORIGINS` setting. Without
+that the browser blocks the requests and you will see "Could not reach the server".
+Not yet tested against the live Render API, only against a local copy of the backend.
 
 The assignment rules (vehicle type, load against rated capacity, region with a written reason of 10+ characters to
 override) mirror the current app and live in `src/lib/fleet.ts` as pure functions with unit tests.

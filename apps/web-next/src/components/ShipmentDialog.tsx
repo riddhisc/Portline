@@ -1,5 +1,6 @@
 "use client";
 
+import { WriteZone } from "./Status";
 import { useState } from "react";
 import { Field, Modal, Notice, fieldCls, sectionH } from "./Modal";
 import { StatusPill } from "./StatusPill";
@@ -30,9 +31,9 @@ export function ShipmentDialog({ refId, shipments, fleet, onClose }: { refId: st
   const free = fleet.trucks
     .filter((t) => t.status === "Available" && !t.assign && t.id !== o.truckId)
     .sort((a, b) => Number(b.cat === o.truckType && b.region === o.region) - Number(a.cat === o.truckType && a.region === o.region));
-  const doAssign = () => {
+  const doAssign = async () => {
     if (!pick) return setMsg({ text: "Choose a vehicle first.", bad: true });
-    const r = fleet.assign(o.ref, pick, false, needWhy ? why : undefined);
+    const r = await fleet.assign(o.ref, pick, false, needWhy ? why : undefined);
     if (r.code === "region") setNeedWhy(true);
     else {
       setNeedWhy(false);
@@ -49,6 +50,7 @@ export function ShipmentDialog({ refId, shipments, fleet, onClose }: { refId: st
 
   return (
     <Modal title={o.ref} subtitle={`${o.type} · ${o.cust}`} onClose={onClose}>
+      <WriteZone>
       <Notice msg={msg} />
       <ol className="mb-2 flex flex-wrap gap-x-5 gap-y-2 text-[13px]" aria-label="Progress">
         {PROGRESS.map((s, i) => (
@@ -68,7 +70,7 @@ export function ShipmentDialog({ refId, shipments, fleet, onClose }: { refId: st
           </Field>
         </div>
         <div className="min-w-[180px] flex-[2]"><Field id="sd-note" label="Note (optional)"><input id="sd-note" maxLength={200} className={fieldCls} value={note} onChange={(e) => setNote(e.target.value)} /></Field></div>
-        <button type="button" className="pill-solid" onClick={() => { const r = fleet.setStatus(o.ref, (status || o.status) as Status, note.trim()); if (r.ok) { setNote(""); setStatus(""); } say(r); }}>Update</button>
+        <button type="button" className="pill-solid" onClick={async () => { const r = await fleet.setStatus(o.ref, (status || o.status) as Status, note.trim()); if (r.ok) { setNote(""); setStatus(""); } say(r); }}>Update</button>
       </div>
 
       <h3 className={sectionH}>Vehicle</h3>
@@ -93,7 +95,7 @@ export function ShipmentDialog({ refId, shipments, fleet, onClose }: { refId: st
               </Field>
             </div>
             <button type="button" className="pill-solid" onClick={doAssign}>{truck ? "Change" : "Assign"}</button>
-            {truck && <button type="button" className="pill-btn" onClick={() => say(fleet.releaseFromShipment(o.ref, "released from shipment panel"))}>Release</button>}
+            {truck && <button type="button" className="pill-btn" onClick={async () => say(await fleet.releaseFromShipment(o.ref, "released from shipment panel"))}>Release</button>}
           </div>
           <p className="mt-2 text-xs text-muted">★ matches the shipment&apos;s vehicle type and region.</p>
           {needWhy && (
@@ -116,7 +118,7 @@ export function ShipmentDialog({ refId, shipments, fleet, onClose }: { refId: st
 
       <h3 className={sectionH}>Internal notes</h3>
       <Field id="sd-txt" label="Add a note (visible to your team only)"><textarea id="sd-txt" maxLength={500} rows={2} className={fieldCls} value={txt} onChange={(e) => setTxt(e.target.value)} /></Field>
-      <button type="button" className="pill-btn mt-2" onClick={() => { const r = fleet.addNote(o.ref, txt); if (r.ok) setTxt(""); say(r); }}>Add note</button>
+      <button type="button" className="pill-btn mt-2" onClick={async () => { const r = await fleet.addNote(o.ref, txt); if (r.ok) setTxt(""); say(r); }}>Add note</button>
       {o.notes.length > 0 ? (
         <ul className="mt-3 divide-y divide-line text-sm">
           {(o.notes as Array<{ t: string; txt: string }>).map((n, i) => (<li key={`${n.t}-${i}`} className="flex gap-3 py-2"><span className="w-28 flex-none text-muted">{when(n.t)}</span>{n.txt}</li>))}
@@ -127,6 +129,7 @@ export function ShipmentDialog({ refId, shipments, fleet, onClose }: { refId: st
       <ul className="divide-y divide-line text-sm">
         {o.history.slice(0, 40).map((n, i) => (<li key={`${n.t}-${i}`} className="flex gap-3 py-2"><span className="w-28 flex-none text-muted">{when(n.t)}</span>{n.e}</li>))}
       </ul>
+      </WriteZone>
     </Modal>
   );
 }

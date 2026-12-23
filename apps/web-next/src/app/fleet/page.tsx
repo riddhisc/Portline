@@ -7,6 +7,7 @@ import { TruckStatusPill } from "@/components/TruckStatus";
 import { CATS, TRUCK_STATUSES, truckPicture, type TruckStatus } from "@/lib/fleet";
 import { REGIONS } from "@/lib/domain";
 import { computeFleet } from "@/lib/metrics";
+import { LoadError, ReadOnlyBanner } from "@/components/Status";
 import { useFleet } from "@/lib/useFleet";
 import { useShipments } from "@/lib/useShipments";
 
@@ -26,6 +27,7 @@ export default function FleetPage() {
   return (
     <>
       <PageHead eyebrow="Fleet" title="Every vehicle, one clear view" intro="See which trucks are free, on a job or in the workshop. Open a vehicle to set its driver, assign a shipment or log maintenance." />
+      <ReadOnlyBanner />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {kpis.map(([k, v]) => (
           <div key={k} className="box !p-4"><b className="block font-display text-[28px] leading-none">{v}</b><span className="mt-2 block text-[13.5px] text-muted">{k}</span></div>
@@ -48,7 +50,9 @@ export default function FleetPage() {
           </div>
         </div>
       </section>
-      {fleet.loading ? (
+      {fleet.error ? (
+        <div className="mt-3"><LoadError message={fleet.error} onRetry={fleet.retry} /></div>
+      ) : fleet.loading ? (
         <p className="box mt-3 text-sm text-muted" role="status">Loading fleet…</p>
       ) : list.length === 0 ? (
         <p className="box mt-3 text-sm text-muted">No vehicles match these filters.</p>
