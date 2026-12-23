@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  addMaintenance, addNote, assignTruck, releaseShipment, releaseTruck, saveDriver, setMaintenance,
+  addHistory, addMaintenance, addNote, assignTruck, releaseShipment, releaseTruck, saveDriver, setMaintenance,
   setShipmentStatus, suggestTruck, type MaintStatus, type OpResult, type OpState, type Truck,
 } from "./fleet";
 import { loadTrucks, putTruck } from "./fleetStore";
@@ -12,8 +12,10 @@ import { keyFor } from "./useShipments";
 import { useSession } from "./session";
 import type { ActionResult } from "./api";
 import { todayISO } from "./domain";
+import { demoMilestone, type Stage } from "./driver";
 import type { Status } from "./types";
 
+type Loc = { lat: number; lng: number } | null;
 type Maint = { date: string; type: string; status: MaintStatus; notes: string; cost: string };
 
 /**
@@ -91,6 +93,19 @@ export function useFleet() {
         : local((s) => saveDriver(s, id, name, phone, license)),
     setStatus: (ref: string, st: Status, note: string) =>
       api ? remote(() => c!.setStatus(ref, st, note)) : local((s) => setShipmentStatus(s, ref, st, note, todayISO())),
+    milestone: (ref: string, stage: Stage, loc?: Loc) => {
+      const o = (qc.getQueryData<LoadResult>(SK)?.rows ?? []).find((r) => r.ref === ref);
+      return api
+        ? remote(() => c!.recordEvent(ref, stage.event, { stage: stage.id, truck_id: o?.truckId ?? null, truck_name: o?.truckName ?? null }, loc))
+        : local((s) => demoMilestone(s, ref, stage, todayISO()));
+    },
+    uploadPod: (ref: string, file: File, loc?: Loc) =>
+      api
+        ? remote(() => c!.uploadPod(ref, file, loc))
+        : local((s) => {
+            const r = addHistory(s, ref, `Proof of delivery noted: ${file.name} (demo mode: the file itself is not stored)`);
+            return { ...r, msg: `Noted ${file.name}. In demo mode the file is not stored, only a line in the history.` };
+          }),
     addNote: (ref: string, txt: string) => (api ? remote(() => c!.addNote(ref, txt)) : local((s) => addNote(s, ref, txt))),
   };
 }

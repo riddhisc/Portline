@@ -367,3 +367,12 @@ export function addNote(s: OpState, ref: string, txt: string, now = new Date().t
 
 export const isoNow = () => new Date().toISOString();
 export { addDays };
+
+/** Adds one line to a shipment's history without changing anything else. */
+export function addHistory(s: OpState, ref: string, text: string, now = new Date().toISOString()): OpResult {
+  const o0 = s.shipments.find((r) => r.ref === ref);
+  if (!o0) return fail(s, "Shipment not found.");
+  const st: OpState = { trucks: s.trucks, shipments: clone(s.shipments) };
+  hist(st.shipments.find((r) => r.ref === ref)!, text, now);
+  return { ok: true, msg: text, state: st, touched: [] };
+}

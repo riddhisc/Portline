@@ -1,6 +1,6 @@
 # Portline web (Next.js)
 
-Stages 1 to 5 of moving Portline from a single `index.html` to a typed, component-based app.
+Stages 1 to 6 of moving Portline from a single `index.html` to a typed, component-based app.
 The current site in `apps/web` is untouched and keeps working.
 
 **Stack:** Next.js (static export), React, TypeScript (strict), Tailwind CSS, TanStack Query,
@@ -19,7 +19,8 @@ TanStack Table, Zod, Recharts, Vitest.
 | Sign-in and live API connection (see below) | Done |
 | Data centre: CSV import (upload, preview, column matching, review with warnings, errors and duplicates, undo in demo mode) and CSV export (all, filtered, selected, summary report) | Done. Excel (.xlsx) files are not read or written |
 | Impact (on-time rate, fleet utilisation, corridors, fleet readiness, all counted from records; shows a dash instead of 100% when nothing is delivered) | Done |
-| Driver mode, Outbox, Field Guide, Home page, guided tour | Not yet ported (stay in `apps/web`) |
+| Driver mode (pick a job, one-tap steps, share location with the next step, proof-of-delivery upload, recent steps). Voice commands are not ported | Done, without voice |
+| Outbox, Field Guide, Home page, guided tour, voice commands | Not yet ported (stay in `apps/web`) |
 | Shipment detail: editing fields, document upload, transport compliance checks (container, GSTIN, E-Way Bill) | Not yet ported |
 | Fleet: adding or removing vehicles and uploading photos | Not yet ported |
 
@@ -71,3 +72,15 @@ npm run build      # static site in ./out
 
 Create a new static site (do not change `portline-web` until you are happy with it):
 root directory `apps/web-next`, build command `npm ci && npm run build`, publish directory `out`.
+
+## Driver mode and the API
+
+The steps use the milestone names the API accepts from drivers: `truck.arrived_pickup`, `pickup.completed`,
+`truck.departed_pickup`, `truck.arrived_consignee` and `delivery.completed`. "Reached port gate"
+(`container.gated_in_port`) is shown only to admin and ops accounts. The server rejects steps recorded out of order or
+on a held job and the page shows its reason. The old page used event names the API does not accept from drivers, so
+those steps would have been refused.
+
+Proof of delivery uploads the file, then records `pod.uploaded` with the document id. The API only accepts that
+once the malware scan says clean, so with scanning off (local testing) the file is stored but the event is refused and
+the page says so. In demo mode the file is not stored; only a history line is added, and the page says so.

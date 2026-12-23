@@ -139,3 +139,38 @@ describe("ApiClient reads", () => {
     expect(calls).toHaveLength(2);
   });
 });
+
+describe("ApiClient driver calls", () => {
+  it("posts a milestone to /jobs/{ref}/events with source, payload and location", async () => {
+    handler = () => json({ id: "e1" }, 201);
+    const r = await new ApiClient("http://api.test").recordEvent("IMP-1", "truck.departed_pickup", { stage: "departed" }, { lat: 19.07, lng: 72.87 });
+    expect(r.ok).toBe(true);
+    const c = calls[0]!;
+    expect(c.url).toBe("http://api.test/jobs/IMP-1/events");
+    expect(c.headers.has("Idempotency-Key")).toBe(true);
+    expect(JSON.parse(c.body!)).toMatchObject({ type: "truck.departed_pickup", source: "driver", payload: { stage: "departed" }, location: { lat: 19.07, lng: 72.87 } });
+  });
+  it("shows the server's reason when a step is out of order", async () => {
+    handler = () => json({ code: "invalid_transition", message: "'Arrived at pickup' cannot be recorded after a later milestone." }, 409);
+    const r = await new ApiClient("http://api.test").recordEvent("IMP-1", "truck.arrived_pickup", {});
+    expect(r).toMatchObject({ ok: false, code: "invalid_transition" });
+    expect(r.msg).toMatch(/cannot be recorded/);
+  });
+  it("uploads the POD file first, then records pod.uploaded with the document id", async () => {
+    handler = (c) => (c.url.endsWith("/documents") ? json({ id: "doc-9", scanStatus: "clean" }, 201) : json({ id: "e2" }, 201));
+    const f = new File(["x"], "pod.jpg", { type: "image/jpeg" });
+    const r = await new ApiClient("http://api.test").uploadPod("IMP-1", f);
+    expect(r.ok).toBe(true);
+    expect(calls.map((c) => new URL(c.url).pathname)).toEqual(["/shipments/IMP-1/documents", "/jobs/IMP-1/events"]);
+    expect(JSON.parse(calls[1]!.body!).payload.document_id).toBe("doc-9");
+  });
+});
+
+describe("ApiClient uploadPod when the scan is not clean", () => {
+  it("says the file was uploaded but the event was refused", async () => {
+    handler = (c) => (c.url.endsWith("/documents") ? json({ id: "d1" }, 201) : json({ code: "pod_document_required", message: "A proof-of-delivery event needs a clean POD." }, 409));
+    const r = await new ApiClient("http://api.test").uploadPod("IMP-1", new File(["x"], "pod.jpg"));
+    expect(r.ok).toBe(false);
+    expect(r.msg).toMatch(/file was uploaded, but/);
+  });
+});

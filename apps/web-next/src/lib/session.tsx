@@ -13,6 +13,8 @@ interface Session {
   user: User | null;
   /** only admin and ops can change data */
   canWrite: boolean;
+  /** drivers may record milestones on their own job even though they cannot edit data */
+  canDrive: boolean;
   client: ApiClient | null;
   demoLoginOffered: boolean | null;
   signIn: (email: string, password: string) => Promise<void>;
@@ -68,6 +70,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       status,
       user,
       canWrite: client ? user?.role === "admin" || user?.role === "ops" : true,
+      canDrive: client ? user?.role === "admin" || user?.role === "ops" || user?.role === "driver" : true,
       client,
       demoLoginOffered,
       signIn,

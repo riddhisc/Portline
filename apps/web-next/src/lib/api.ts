@@ -259,6 +259,33 @@ export class ApiClient {
       return "Note added.";
     });
   }
+  /** Records a driver milestone (or other tracking event) for a job. Coordinates, when shared, ride along. */
+  recordEvent(ref: string, type: string, payload: Record<string, unknown>, loc?: { lat: number; lng: number } | null) {
+    const body: Record<string, unknown> = { type, occurred_at: new Date().toISOString(), source: "driver", payload };
+    if (loc) body.location = loc;
+    return this.act(async () => {
+      await this.send(`/jobs/${this.e(ref)}/events`, this.init(body));
+      return "Recorded.";
+    });
+  }
+  /** Uploads a proof-of-delivery file, then tells the API about it. The API only accepts the event once the scan says clean. */
+  uploadPod(ref: string, file: File, loc?: { lat: number; lng: number } | null) {
+    return this.act(async () => {
+      const fd = new FormData();
+      fd.append("kind", "Proof of delivery");
+      fd.append("file", file);
+      const doc = await this.json(`/shipments/${this.e(ref)}/documents`, z.object({ id: z.string(), scanStatus: z.string().optional() }).loose(), { method: "POST", body: fd });
+      const ev: Record<string, unknown> = { type: "pod.uploaded", occurred_at: new Date().toISOString(), source: "driver", payload: { document_id: doc.id, filename: file.name } };
+      if (loc) ev.location = loc;
+      try {
+        await this.send(`/jobs/${this.e(ref)}/events`, this.init(ev));
+      } catch (e) {
+        if (e instanceof ApiError) throw new ApiError(`The file was uploaded, but the proof of delivery is not recorded yet. ${e.message}`, e.status, e.code, e.retryAfter);
+        throw e;
+      }
+      return `Proof of delivery uploaded: ${file.name}.`;
+    });
+  }
   /** Sends imported rows to the server in one request. */
   bulkImport(rows: Shipment[]) {
     const items = rows.map((o) => ({

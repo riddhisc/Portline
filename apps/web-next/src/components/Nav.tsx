@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/dashboard/", label: "Dashboard" },
   { href: "/shipments/", label: "Shipments" },
   { href: "/fleet/", label: "Fleet" },
+  { href: "/driver/", label: "Driver" },
   { href: "/impact/", label: "Impact" },
   { href: "/data/", label: "Data" },
 ];
