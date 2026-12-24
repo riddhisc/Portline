@@ -19,11 +19,11 @@ TanStack Table, Zod, Recharts, Vitest.
 | Sign-in and live API connection (see below) | Done |
 | Data centre: CSV import (upload, preview, column matching, review with warnings, errors and duplicates, undo in demo mode) and CSV export (all, filtered, selected, summary report) | Done. Excel (.xlsx) files are not read or written |
 | Impact (on-time rate, fleet utilisation, corridors, fleet readiness, all counted from records; shows a dash instead of 100% when nothing is delivered) | Done |
-| Driver mode (pick a job, one-tap steps, share location with the next step, proof-of-delivery upload, recent steps). Voice commands are not ported | Done, without voice |
+| Driver mode (pick a job, one-tap steps, share location with the next step, proof-of-delivery upload, recent steps). Voice commands (speak or type, always confirm first) | Done |
 | Field Guide (8 chapters, glossary search, corridor chart; text reviewed so it makes no cost figures or integration claims that are not verified) | Done |
 | Outbox (admin only, API mode: list by status, send waiting events, send an event again, with the server's reason when it refuses) | Done. Supplying missing Maritera fields on replay is not ported |
 | Home page (at `/`) and a guided tour (step-by-step walkthrough from the header or Home; it does not highlight page elements like the old tour) | Done |
-| Voice commands in Driver mode | Not yet ported (stay in `apps/web`) |
+| Voice commands in Driver mode | Done (`lib/voice.ts`, `components/VoicePanel.tsx`) |
 | Shipment detail: editing fields, document upload, transport compliance checks (container, GSTIN, E-Way Bill) | Not yet ported |
 | Fleet: adding or removing vehicles and uploading photos | Not yet ported |
 

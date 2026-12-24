@@ -49,7 +49,7 @@ Free Render services sleep. The first request after a sleep can take about a min
 ## 4. Known limits
 
 - Proof of delivery is only recorded once the API's virus scan says clean. The demo deployment has scanning off, so the file uploads but the step is refused with an explanation. Test it again once ClamAV is on.
-- Voice commands in Driver mode are not in the new app. They stay on the current site.
+- Voice commands use the browser's own speech recognition (Chrome and Edge on Android and desktop, Safari on iOS). It is not tested on real phones yet, and the browser may send the audio to its own speech service. Typing a command always works. Test it on a real phone before telling drivers to rely on it.
 - Nothing here has been tested against the live Render API. Only a local copy of the backend was used.
 
 ## 5. Switching over later

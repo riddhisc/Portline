@@ -5,7 +5,8 @@ import { PageHead } from "@/components/PageHead";
 import { StatusPill } from "@/components/StatusPill";
 import { LoadError, ReadOnlyBanner } from "@/components/Status";
 import { Field, fieldCls } from "@/components/Modal";
-import { STAGES, activeJobs } from "@/lib/driver";
+import { STAGES, activeJobs, stageFor } from "@/lib/driver";
+import { VoicePanel } from "@/components/VoicePanel";
 import { useSession } from "@/lib/session";
 import { useFleet } from "@/lib/useFleet";
 import { useShipments } from "@/lib/useShipments";
@@ -117,6 +118,18 @@ export default function DriverPage() {
                 </button>
               ))}
             </div>
+            <VoicePanel
+              jobs={jobs.map((j) => ({ ref: j.ref, job_ref: (j as { job_ref?: string }).job_ref, cust: j.cust, status: j.status }))}
+              current={job.ref}
+              allowed={(id) => stages.some((x) => x.id === id)}
+              disabled={!canDrive || busy}
+              onSelect={setRef}
+              onExecute={async (e) => {
+                const st = stageFor(e.stage);
+                if (!st) return false;
+                return run(() => fleet.milestone(e.ref, st, gps.loc, { via: "voice", transcript: e.transcript.slice(0, 200) }));
+              }}
+            />
             <h3 className="mb-3 mt-6 text-xs font-bold uppercase tracking-widest text-muted">Proof of delivery</h3>
             <div className="flex flex-wrap items-center gap-3">
               <input ref={file} id="drv-pod" type="file" accept="image/*,.pdf" capture="environment" aria-label="Choose a photo or PDF of the proof of delivery" className="min-w-0 max-w-full text-sm" />

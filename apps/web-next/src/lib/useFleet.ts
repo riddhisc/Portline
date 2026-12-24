@@ -93,10 +93,10 @@ export function useFleet() {
         : local((s) => saveDriver(s, id, name, phone, license)),
     setStatus: (ref: string, st: Status, note: string) =>
       api ? remote(() => c!.setStatus(ref, st, note)) : local((s) => setShipmentStatus(s, ref, st, note, todayISO())),
-    milestone: (ref: string, stage: Stage, loc?: Loc) => {
+    milestone: (ref: string, stage: Stage, loc?: Loc, extra?: Record<string, unknown>) => {
       const o = (qc.getQueryData<LoadResult>(SK)?.rows ?? []).find((r) => r.ref === ref);
       return api
-        ? remote(() => c!.recordEvent(ref, stage.event, { stage: stage.id, truck_id: o?.truckId ?? null, truck_name: o?.truckName ?? null }, loc))
+        ? remote(() => c!.recordEvent(ref, stage.event, { stage: stage.id, truck_id: o?.truckId ?? null, truck_name: o?.truckName ?? null, ...extra }, loc))
         : local((s) => demoMilestone(s, ref, stage, todayISO()));
     },
     uploadPod: (ref: string, file: File, loc?: Loc) =>
