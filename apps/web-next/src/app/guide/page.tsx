@@ -36,7 +36,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
               <div key={i} className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))]">
                 {b.cards.map((c) => (
                   <div key={c.title} className="box !p-4">
-                    {c.tag && <span className="mb-2 inline-block rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-accent">{c.tag}</span>}
+                    {c.tag && <span className="mb-2 inline-block rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-accentink">{c.tag}</span>}
                     <h3 className="text-[15px] font-bold">{c.title}</h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-muted">{c.text}</p>
                   </div>
@@ -49,7 +49,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
                 {b.items.map((t) => (
                   <li key={t.time} className="relative pb-5 last:pb-0">
                     <i className="absolute -left-[26px] top-1.5 h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />
-                    <span className="text-[13px] font-semibold text-accent">{t.time}</span>
+                    <span className="text-[13px] font-semibold text-accentink">{t.time}</span>
                     <h3 className="text-[15px] font-bold">{t.title}</h3>
                     <p className="mt-0.5 text-sm text-muted">{t.text}</p>
                   </li>
@@ -79,7 +79,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
                 <input id="gd-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a term, for example demurrage" className="mb-3 w-full max-w-md rounded-xl border border-line bg-bg px-3 py-2 text-sm text-ink placeholder:text-muted" />
                 <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))]">
                   {shown.map((t) => (
-                    <div key={t.short} className="box !p-4"><h3 className="text-[15px] font-bold">{t.short}</h3><span className="text-[12px] font-semibold text-accent">{t.long}</span><p className="mt-1.5 text-sm text-muted">{t.text}</p></div>
+                    <div key={t.short} className="box !p-4"><h3 className="text-[15px] font-bold">{t.short}</h3><span className="text-[12px] font-semibold text-accentink">{t.long}</span><p className="mt-1.5 text-sm text-muted">{t.text}</p></div>
                   ))}
                 </div>
                 {shown.length === 0 && <p className="text-sm text-muted" role="status">No term matches “{q}”.</p>}
@@ -105,10 +105,10 @@ function Blocks({ blocks }: { blocks: Block[] }) {
               <div key={i} className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))]">
                 {b.steps.map((s, n) => (
                   <div key={s.title} className="box !p-4">
-                    <span className="grid h-7 w-7 place-items-center rounded-full border border-accent text-[13px] font-bold text-accent">{n + 1}</span>
+                    <span className="grid h-7 w-7 place-items-center rounded-full border border-accent text-[13px] font-bold text-accentink">{n + 1}</span>
                     <h3 className="mt-2 text-[15px] font-bold">{s.title}</h3>
                     <p className="mt-1 text-sm text-muted">{s.text}</p>
-                    <Link href={s.href} className="mt-3 inline-block text-sm font-semibold text-accent hover:underline">{s.go} →</Link>
+                    <Link href={s.href} className="mt-3 inline-block text-sm font-semibold text-accentink hover:underline">{s.go} →</Link>
                   </div>
                 ))}
               </div>

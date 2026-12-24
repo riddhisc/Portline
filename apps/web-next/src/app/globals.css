@@ -10,6 +10,7 @@
   --line: rgba(255, 255, 255, 0.09);
   --card: #0f1918;
   --accent: #5de68f;
+  --accent-ink: #5de68f; /* accent when used as text */
   --navbg: rgba(8, 16, 15, 0.72);
   --warn: #f2b61b;
   --bad: #f2742b;
@@ -22,6 +23,7 @@
   --line: rgba(12, 40, 38, 0.13);
   --card: #ffffff;
   --accent: #12935a;
+  --accent-ink: #0b6e43; /* darker green so green text reaches 4.5:1 on light backgrounds */
   --navbg: rgba(255, 255, 255, 0.82);
   --warn: #8a5f00;
   --bad: #c2480a;
@@ -42,7 +44,7 @@ body {
   .box { @apply rounded-2xl border border-line bg-card p-5; }
   :root[data-theme="light"] .box { box-shadow: 0 1px 3px rgba(12, 40, 38, 0.06); }
   .pill-btn { @apply inline-flex items-center rounded-full border border-line bg-transparent px-3.5 py-2 text-[13px] font-medium text-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-50; }
-  .pill-btn[aria-pressed="true"] { @apply border-accent text-accent; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .pill-btn[aria-pressed="true"] { @apply border-accent text-accentink; background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .pill-solid { @apply inline-flex items-center rounded-full bg-accent px-4 py-2 text-[13px] font-semibold text-[#06140c] transition-opacity hover:opacity-90; }
   .tag { @apply rounded-full px-2 py-0.5 text-[11.5px] font-bold; }
   .tag-bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }

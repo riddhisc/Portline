@@ -22,7 +22,7 @@ export function PickupsPanel({ rows, fleet, onOpen }: { rows: Shipment[]; fleet:
         <h2 id="pk-h" className="text-base font-bold">Imports waiting for a truck ({waiting.length})</h2>
         {fleet.loading && <span className="text-[13px] text-muted">Loading fleet…</span>}
       </div>
-      {msg && <p role={msg.bad ? "alert" : "status"} className="mt-3 text-sm" style={{ color: msg.bad ? "var(--bad)" : "var(--accent)" }}>{msg.text}</p>}
+      {msg && <p role={msg.bad ? "alert" : "status"} className="mt-3 text-sm" style={{ color: msg.bad ? "var(--bad)" : "var(--accent-ink)" }}>{msg.text}</p>}
       <ul className="mt-3 grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))]">
         {list.map((o) => (
           <li key={o.ref} className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5">

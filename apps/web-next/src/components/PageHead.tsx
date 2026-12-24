@@ -4,7 +4,7 @@ export function PageHead({ eyebrow, title, intro, children }: { eyebrow: string;
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p className="flex items-center gap-3 text-[13px] font-semibold uppercase tracking-[0.18em] text-accent">
+        <p className="flex items-center gap-3 text-[13px] font-semibold uppercase tracking-[0.18em] text-accentink">
           <span className="h-px w-6 bg-accent" />
           {eyebrow}
         </p>

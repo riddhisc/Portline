@@ -12,6 +12,7 @@ const config: Config = {
         line: "var(--line)",
         card: "var(--card)",
         accent: "var(--accent)",
+        accentink: "var(--accent-ink)",
         warn: "var(--warn)",
         bad: "var(--bad)",
       },

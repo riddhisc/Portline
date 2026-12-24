@@ -50,7 +50,7 @@ export function ImportCard({ importFile, onUndo, onReset, demo }: Props) {
   return (
     <section className="box min-w-0" aria-labelledby="imp-h">
       <div className="flex gap-4">
-        <span className="grid h-10 w-10 flex-none place-items-center rounded-[10px] text-accent" style={{ background: "color-mix(in srgb, var(--accent) 12%, transparent)" }} aria-hidden="true">
+        <span className="grid h-10 w-10 flex-none place-items-center rounded-[10px] text-accentink" style={{ background: "color-mix(in srgb, var(--accent) 12%, transparent)" }} aria-hidden="true">
           <svg viewBox="0 0 24 24" className="h-[21px] w-[21px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 16V4M7 9l5-5 5 5" />
             <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
@@ -64,7 +64,7 @@ export function ImportCard({ importFile, onUndo, onReset, demo }: Props) {
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-dashed border-line pt-4">
-        <label className="pill-btn cursor-pointer !border-accent !text-accent">
+        <label className="pill-btn cursor-pointer !border-accent !text-accentink">
           Choose CSV file
           <input ref={input} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Choose a CSV file" onChange={(e) => void onFile(e.target.files?.[0])} />
         </label>
@@ -93,7 +93,7 @@ function ReportView({ r }: { r: ImportReport }) {
   const skipped = r.duplicates + r.empty;
   return (
     <div className="mt-4">
-      <p role="status" className="text-sm" style={{ color: r.added ? "var(--accent)" : "var(--bad)" }}>
+      <p role="status" className="text-sm" style={{ color: r.added ? "var(--accent-ink)" : "var(--bad)" }}>
         <b>{r.added ? `Imported ${r.added} of ${r.read} row${r.read > 1 ? "s" : ""}.` : "Nothing was imported."}</b>{" "}
         {skipped ? `${skipped} skipped (${[r.duplicates && `${r.duplicates} already in the list`, r.empty && `${r.empty} empty`].filter(Boolean).join(", ")}). ` : ""}
         {r.review ? `${r.review} need review.` : ""}

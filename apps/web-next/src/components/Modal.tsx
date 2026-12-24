@@ -33,7 +33,7 @@ export function Modal({ title, subtitle, onClose, children }: { title: string; s
 export function Notice({ msg }: { msg: { text: string; bad: boolean } | null }) {
   if (!msg) return null;
   return (
-    <p role={msg.bad ? "alert" : "status"} className="mb-4 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: msg.bad ? "var(--bad)" : "var(--accent)", color: msg.bad ? "var(--bad)" : "var(--accent)" }}>
+    <p role={msg.bad ? "alert" : "status"} className="mb-4 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: msg.bad ? "var(--bad)" : "var(--accent)", color: msg.bad ? "var(--bad)" : "var(--accent-ink)" }}>
       {msg.text}
     </p>
   );

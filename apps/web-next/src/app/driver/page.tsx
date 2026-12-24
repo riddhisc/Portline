@@ -95,7 +95,7 @@ export default function DriverPage() {
             <p className="mt-2 text-[13px] text-muted">Your location is only attached to the steps you record. It is not tracked in the background and no map is shown.</p>
           </section>
 
-          {msg && <p role={msg.bad ? "alert" : "status"} className="rounded-xl border px-3 py-2 text-sm" style={{ borderColor: msg.bad ? "var(--bad)" : "var(--accent)", color: msg.bad ? "var(--bad)" : "var(--accent)" }}>{msg.text}</p>}
+          {msg && <p role={msg.bad ? "alert" : "status"} className="rounded-xl border px-3 py-2 text-sm" style={{ borderColor: msg.bad ? "var(--bad)" : "var(--accent)", color: msg.bad ? "var(--bad)" : "var(--accent-ink)" }}>{msg.text}</p>}
 
           <section className="box min-w-0">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">

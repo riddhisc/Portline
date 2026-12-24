@@ -19,7 +19,7 @@ export default function HomePage() {
   return (
     <div className="flex flex-col gap-16">
       <section className="pt-6 sm:pt-12">
-        <p className="flex items-center gap-3 text-[13px] font-semibold uppercase tracking-[0.18em] text-accent"><span className="h-px w-6 bg-accent" />Portline</p>
+        <p className="flex items-center gap-3 text-[13px] font-semibold uppercase tracking-[0.18em] text-accentink"><span className="h-px w-6 bg-accent" />Portline</p>
         <h1 className="mt-3 max-w-3xl font-display text-[clamp(36px,6vw,64px)] font-extrabold leading-[1.05] tracking-tight">Road logistics and fleet execution, from dispatch to delivery.</h1>
         <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted">One workspace for trucks, drivers, jobs and proof of delivery.</p>
         <div className="mt-6 flex flex-wrap gap-3">
@@ -30,7 +30,7 @@ export default function HomePage() {
       </section>
 
       <section aria-labelledby="about-h">
-        <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-accent">About</p>
+        <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-accentink">About</p>
         <h2 id="about-h" className="mt-2 max-w-2xl font-display text-[clamp(26px,3.6vw,38px)] font-extrabold leading-tight">Every road leg in one clear workspace</h2>
         <p className="mt-3 max-w-2xl text-[17px] leading-relaxed text-muted">Portline gives operations teams one control surface for fleet, drivers, dispatch, compliance and delivery.</p>
         <div className="mt-6 grid gap-3 md:grid-cols-3">
@@ -39,15 +39,15 @@ export default function HomePage() {
       </section>
 
       <section aria-labelledby="how-h">
-        <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-accent">How it works</p>
+        <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-accentink">How it works</p>
         <h2 id="how-h" className="mt-2 font-display text-[clamp(26px,3.6vw,38px)] font-extrabold leading-tight">Plan to delivered</h2>
         <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {FLOW.map(([t, d], n) => <li key={t} className="box"><span className="text-[13px] font-semibold text-accent">Step {n + 1}</span><h3 className="mt-1 text-base font-bold">{t}</h3><p className="mt-1.5 text-sm text-muted">{d}</p></li>)}
+          {FLOW.map(([t, d], n) => <li key={t} className="box"><span className="text-[13px] font-semibold text-accentink">Step {n + 1}</span><h3 className="mt-1 text-base font-bold">{t}</h3><p className="mt-1.5 text-sm text-muted">{d}</p></li>)}
         </ol>
       </section>
 
       <section aria-labelledby="two-h">
-        <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-accent">Road and ocean</p>
+        <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-accentink">Road and ocean</p>
         <h2 id="two-h" className="mt-2 max-w-2xl font-display text-[clamp(26px,3.6vw,38px)] font-extrabold leading-tight">One journey, two connected systems</h2>
         <p className="mt-3 max-w-3xl text-[17px] leading-relaxed text-muted">Portline runs the road leg: the job, the truck, the driver and the delivery. Maritera runs the ocean and customs leg. They are built to talk through a signed API.</p>
         <div className="mt-6 grid gap-3 md:grid-cols-3">

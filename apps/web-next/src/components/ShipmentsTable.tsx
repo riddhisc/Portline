@@ -24,7 +24,7 @@ export function ShipmentsTable({ rows, today, docKinds, onOpen }: { rows: Shipme
       col.accessor("ref", {
         header: "Reference",
         cell: (c) => (
-          <button type="button" onClick={() => onOpen(c.getValue())} aria-label={`Open shipment ${c.getValue()}`} className="font-bold underline-offset-2 hover:text-accent hover:underline">{c.getValue()}</button>
+          <button type="button" onClick={() => onOpen(c.getValue())} aria-label={`Open shipment ${c.getValue()}`} className="font-bold underline-offset-2 hover:text-accentink hover:underline">{c.getValue()}</button>
         ),
       }),
       col.accessor("cust", {

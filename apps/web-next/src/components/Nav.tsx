@@ -49,7 +49,7 @@ export function Nav() {
         </nav>
         <div className="ml-auto flex flex-none items-center gap-3">
           {s.mode === "demo" ? (
-            <span className="hidden rounded-full border border-accent/40 px-3 py-1 text-xs font-semibold text-accent sm:inline" style={{ background: "color-mix(in srgb, var(--accent) 10%, transparent)" }}>
+            <span className="hidden rounded-full border border-accent/40 px-3 py-1 text-xs font-semibold text-accentink sm:inline" style={{ background: "color-mix(in srgb, var(--accent) 10%, transparent)" }}>
               Demo mode
             </span>
           ) : s.user ? (
@@ -77,7 +77,7 @@ export function Nav() {
           <ul>
             {links.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} aria-current={path.startsWith(l.href.slice(0, -1)) ? "page" : undefined} className="block border-b border-line py-3 text-[16px] font-medium last:border-0 aria-[current=page]:text-accent">{l.label}</Link>
+                <Link href={l.href} aria-current={path.startsWith(l.href.slice(0, -1)) ? "page" : undefined} className="block border-b border-line py-3 text-[16px] font-medium last:border-0 aria-[current=page]:text-accentink">{l.label}</Link>
               </li>
             ))}
           </ul>

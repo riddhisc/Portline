@@ -8,7 +8,7 @@ import { useSession } from "@/lib/session";
 
 const FILTERS = [["All", "All events"], ["pending", "Waiting"], ["delivered", "Delivered"], ["failed", "Failed"], ["not_synced", "Not sent"]] as const;
 const LABEL: Record<string, string> = { pending: "Waiting", delivered: "Delivered", failed: "Failed", not_synced: "Not sent" };
-const COLOR: Record<string, string> = { pending: "var(--warn)", delivered: "var(--accent)", failed: "var(--bad)", not_synced: "var(--muted)" };
+const COLOR: Record<string, string> = { pending: "var(--warn)", delivered: "var(--accent-ink)", failed: "var(--bad)", not_synced: "var(--muted)" };
 const when = (t: string) => {
   const d = new Date(t);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -48,7 +48,7 @@ export default function OutboxPage() {
             </div>
             <button type="button" className="pill-solid" disabled={busy !== null} onClick={() => void run("dispatch", () => client!.dispatchOutbox())}>{busy === "dispatch" ? "Sending…" : "Send waiting events now"}</button>
           </div>
-          {msg && <p role={msg.bad ? "alert" : "status"} className="rounded-xl border px-3 py-2 text-sm" style={{ borderColor: msg.bad ? "var(--bad)" : "var(--accent)", color: msg.bad ? "var(--bad)" : "var(--accent)" }}>{msg.text}</p>}
+          {msg && <p role={msg.bad ? "alert" : "status"} className="rounded-xl border px-3 py-2 text-sm" style={{ borderColor: msg.bad ? "var(--bad)" : "var(--accent)", color: msg.bad ? "var(--bad)" : "var(--accent-ink)" }}>{msg.text}</p>}
           {q.isError ? (
             <LoadError message={q.error instanceof Error ? q.error.message : "Could not load the outbox."} onRetry={() => void q.refetch()} />
           ) : q.isPending ? (

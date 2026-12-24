@@ -12,7 +12,7 @@ import { Field, fieldCls } from "../Modal";
 type S = ReturnType<typeof useShipments>;
 const STEPS = ["Upload", "Match columns", "Review", "Done"];
 const CLS_LABEL = { ok: "Ready", warn: "Warning", err: "Error", dup: "Duplicate" } as const;
-const CLS_COLOR = { ok: "var(--accent)", warn: "var(--warn)", err: "var(--bad)", dup: "var(--muted)" } as const;
+const CLS_COLOR = { ok: "var(--accent-ink)", warn: "var(--warn)", err: "var(--bad)", dup: "var(--muted)" } as const;
 
 export function ImportWizard({ s }: { s: S }) {
   const [step, setStep] = useState(1);
@@ -97,7 +97,7 @@ export function ImportWizard({ s }: { s: S }) {
           </li>
         ))}
       </ol>
-      {msg && <p role={bad ? "alert" : "status"} className="mb-4 text-sm" style={{ color: bad ? "var(--warn)" : "var(--accent)" }}>{msg}</p>}
+      {msg && <p role={bad ? "alert" : "status"} className="mb-4 text-sm" style={{ color: bad ? "var(--warn)" : "var(--accent-ink)" }}>{msg}</p>}
 
       {step === 1 && (
         <div className="grid gap-3 lg:grid-cols-2">
@@ -114,7 +114,7 @@ export function ImportWizard({ s }: { s: S }) {
               <input ref={input} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Choose a CSV file" onChange={(e) => void take(e.target.files?.[0])} />
               <b>Drag a file here</b>
               <span className="text-[13px] text-muted">CSV, up to 15 MB and 50,000 rows</span>
-              <span className="pill-btn mt-3 !border-accent !text-accent">Browse files</span>
+              <span className="pill-btn mt-3 !border-accent !text-accentink">Browse files</span>
             </label>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button type="button" className="pill-solid" onClick={sample}>Try the messy sample</button>

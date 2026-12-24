@@ -20,7 +20,7 @@ export default function ImpactPage() {
   ];
   const fl: Array<[string, number, string?]> = [
     ["Total registered fleet", m.fleet.total],
-    ["Assigned or in use", m.fleet.assigned, "var(--accent)"],
+    ["Assigned or in use", m.fleet.assigned, "var(--accent-ink)"],
     ["Available in yard", m.fleet.available],
     ["In maintenance", m.fleet.maintenance, "var(--warn)"],
   ];

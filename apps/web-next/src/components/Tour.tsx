@@ -22,7 +22,7 @@ export function Tour() {
       <div aria-live="polite">
         <h3 className="font-display text-xl font-extrabold">{s.title}</h3>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">{s.text}</p>
-        <Link href={s.href} onClick={() => setOpen(false)} className="mt-3 inline-block text-sm font-semibold text-accent hover:underline">Go to {s.title.replace(" (admin only)", "")} →</Link>
+        <Link href={s.href} onClick={() => setOpen(false)} className="mt-3 inline-block text-sm font-semibold text-accentink hover:underline">Go to {s.title.replace(" (admin only)", "")} →</Link>
       </div>
       <ol className="mt-5 flex gap-1.5" aria-label="Progress">
         {TOUR.map((t, n) => <li key={t.title} aria-current={n === i ? "step" : undefined} className="h-1.5 flex-1 rounded-full" style={{ background: n <= i ? "var(--accent)" : "var(--line)" }} />)}

@@ -54,7 +54,7 @@ export function ShipmentDialog({ refId, shipments, fleet, onClose }: { refId: st
       <Notice msg={msg} />
       <ol className="mb-2 flex flex-wrap gap-x-5 gap-y-2 text-[13px]" aria-label="Progress">
         {PROGRESS.map((s, i) => (
-          <li key={s} className="flex items-center gap-1.5" style={{ color: i < idx ? "var(--accent)" : i === idx ? (o.status === "Held" ? "var(--bad)" : "var(--ink)") : "var(--muted)", fontWeight: i === idx ? 700 : 500 }}>
+          <li key={s} className="flex items-center gap-1.5" style={{ color: i < idx ? "var(--accent-ink)" : i === idx ? (o.status === "Held" ? "var(--bad)" : "var(--ink)") : "var(--muted)", fontWeight: i === idx ? 700 : 500 }}>
             <i className="h-2 w-2 rounded-full" style={{ background: i <= idx ? "currentColor" : "var(--line)" }} />{s}
           </li>
         ))}

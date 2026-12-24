@@ -184,7 +184,7 @@ export default function DashboardPage() {
               ) : (
                 <p className="text-sm text-muted">{fleet.loading ? "Loading fleet…" : "No vehicles yet."}</p>
               )}
-              <Link href="/fleet/" className="mt-4 inline-block text-[13px] text-accent underline">Open fleet</Link>
+              <Link href="/fleet/" className="mt-4 inline-block text-[13px] text-accentink underline">Open fleet</Link>
             </section>
             <section className="box" aria-labelledby="mt-h">
               <h2 id="mt-h" className="mb-3 text-base font-bold">Vehicles in maintenance</h2>
