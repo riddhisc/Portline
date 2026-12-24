@@ -207,6 +207,12 @@ Scenarios, in this order. After each step check `GET /admin/outbox` in Portline 
 
 Record for each: the Portline `event_id`, the HTTP result and Maritera's response. Anything not run stays BLOCKED in the checklist.
 
+### Status of the evidence
+
+GitHub Actions evidence (supplied by the owner from the GitHub Actions page; not re-checked from this sandbox): run **#40** on `d3af44e` ("Complete Portline integration hardening") **failed** in "Pytest against PostgreSQL" at collection (`ModuleNotFoundError: No module named 'tests'`; Lint, Legacy and OpenAPI jobs were green). It is an earlier failed run, **superseded by run #41** on `3139a65` ("Fix pytest imports in GitHub Actions"), which **passed all four jobs**, including PostgreSQL pytest on Python 3.12. The fix is one line in `apps/api/pyproject.toml` (`pythonpath = ["."]`; `tests` is a namespace package). Run #38/#39 record an earlier, mistaken push of four unrelated files and its revert; the revert restored the previous content.
+
+Everything marked VERIFIED in this document means verified locally (tests, and a read-only copy of Maritera's verifier), and for the build and test jobs also by CI #41. It does **not** mean verified against a hosted Maritera; that staging run, the coordinated HMAC v2 rollout and the production secrets are still outstanding (see the staging checklist).
+
 ## 10. What Maritera must provide before the integration can pass
 
 1. A reachable staging deployment, with the three secrets and the inbound key agreed.

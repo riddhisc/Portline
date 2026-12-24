@@ -59,7 +59,7 @@ Contract and signature behaviour is covered by the existing automated tests (HMA
 - Not audited in depth: trusted-proxy handling beyond the existing header rule; HMAC secrets are stored in clear text in `api_clients` (needed to sign; encrypt at rest with a KMS or column encryption before production); logs were not exhaustively scanned for secrets.
 - Backup/restore: not configured and not tested. Required: managed PostgreSQL with point-in-time recovery and a rehearsed restore; S3 bucket versioning, SSE, lifecycle/retention and cross-region or cross-account copy.
 
-## 9. Test results (this sandbox, 2026-12-17)
+## 9. Test results (this sandbox, 2026-12-17; superseded by the latest run in `PORTLINE_FINAL_STAGING_CHECKLIST.md`, now 252 passed on PostgreSQL 16 and GitHub Actions #41 green)
 | Check | Result |
 |---|---|
 | Backend pytest, SQLite | 191 passed, 1 skipped |
@@ -137,3 +137,12 @@ Open points from the six-corrections change: the web UI does not collect recipie
 ## Update: origin/destination workflow check
 
 Already supported by the replay `supply` mechanism; only validation was tightened (blank, control-character and over-long values are 422; a partial or still-blocked supply is checked before anything is stored). Workflow documented in the integration contract (section 6). Tests: `test_admin_supply_of_origin_and_destination_workflow`, `test_unrelated_job_keeps_syncing_while_another_is_held`. Limitation: API only, no UI form.
+
+## Update: CI status and what is verified
+
+GitHub Actions evidence (supplied by the owner from the GitHub Actions page; not re-checked from this sandbox): run **#40** on `d3af44e` ("Complete Portline integration hardening") **failed** in "Pytest against PostgreSQL" at collection (`ModuleNotFoundError: No module named 'tests'`; Lint, Legacy and OpenAPI jobs were green). It is an earlier failed run, **superseded by run #41** on `3139a65` ("Fix pytest imports in GitHub Actions"), which **passed all four jobs**, including PostgreSQL pytest on Python 3.12. The fix is one line in `apps/api/pyproject.toml` (`pythonpath = ["."]`; `tests` is a namespace package). Run #38/#39 record an earlier, mistaken push of four unrelated files and its revert; the revert restored the previous content.
+
+- **Verified (local sandbox, and CI #41 for the build and test jobs):** all functionality in this audit, the six integration corrections, the creation-first rule and the admin supply/replay workflow (`tests/test_integration_corrections.py`).
+- **Not verified, still outstanding:** real S3/IAM, real ClamAV with official signatures, hosted Maritera staging, official Docker image, production backup and restore drill, mobile testing, retention decisions, coordinated HMAC v2 rollout, production secrets and configuration. Typed list in `PORTLINE_FINAL_STAGING_CHECKLIST.md` ("CI status and release checklist").
+- **Admin-only requirement:** UI-created jobs have no origin/destination; an admin must supply them through `POST /admin/outbox/{event_id}/replay` before any of that job's events reach Maritera. API only; no UI.
+- The recommendation above stays **NO-GO for real customer data** until the outstanding items are done.

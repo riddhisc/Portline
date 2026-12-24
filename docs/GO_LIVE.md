@@ -42,6 +42,10 @@ Enter these before the first deploy. Never paste secrets into Git, issues, scree
 | `SEED_ADMIN_PASSWORD` | You | A new strong password for `admin@portline.demo` |
 | `SEED_OPS_PASSWORD` | You | A new strong password for `ops@portline.demo` |
 | `SEED_VIEWER_PASSWORD` | You | A new strong password for `viewer@portline.demo` |
+| `STORAGE_BACKEND` | Blueprint | `s3` in `render.yaml`. Needs a real private bucket; the demo has none unless you create one |
+| `STORAGE_S3_BUCKET`, `STORAGE_S3_REGION`, `STORAGE_S3_PREFIX`, `STORAGE_S3_ENDPOINT_URL` | You / your S3 provider | Bucket and region (prefix defaults to `portline-documents`; endpoint only for S3-compatible providers) |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | You / IAM | Read by boto3's standard credential chain, not by Portline's settings. Declared in `render.yaml` without values: enter them in the Render dashboard. Use a least-privilege key limited to the bucket and prefix. Not verified: no real S3 or IAM was available |
+| `MALWARE_SCAN_MODE`, `DEMO_LOGIN_ENABLED`, `SKIP_SEED` | Blueprint | The Blueprint ships the **demo** values (`disabled`, `true`, `true`). For staging or production remove the demo `MALWARE_SCAN_MODE` and `DEMO_LOGIN_ENABLED` values and set `SKIP_SEED=true`: scanning then defaults to `required` and needs `CLAMAV_HOST`; with `APP_ENV=production` the API refuses to start with scanning disabled or demo login on |
 | `OUTBOX_WORKER_ENABLED` | Blueprint | `true` |
 | `OUTBOX_MAX_ATTEMPTS` | Blueprint | `10` |
 | `FORTLINE_WEBHOOK_URL` | Fortline deployment | Fortline's Portline inbound-events URL |
@@ -72,7 +76,7 @@ Set all five `FORTLINE_*` values together, or leave all five blank. On startup, 
 ## 6. Test the live deployment
 
 1. Open `https://<api-host>/health`; expect `{"status":"ok"}` and HTTP 200.
-2. Open `https://<api-host>/ready`; expect HTTP 200 and migration `0003_webhook_api_key`.
+2. Open `https://<api-host>/ready`; expect HTTP 200 and the current migration head, `0010_cancel_docs`.
 3. Open the web URL and sign in with `admin@portline.demo` and the password entered in `SEED_ADMIN_PASSWORD`.
 4. Create one test job, verify it appears in the job list, and remove or clearly label it as a test.
 5. In browser developer tools, confirm the API request has no CORS error and the response includes the web origin.
@@ -82,7 +86,7 @@ Set all five `FORTLINE_*` values together, or leave all five blank. On startup, 
 
 - Render free web services sleep after about 15 minutes without traffic and commonly take about a minute to wake. The first request can time out or be slow; retry after the service wakes.
 - There is no shell on the free Render service. Migrations and seeding therefore run from the container start command, and Fortline client provisioning must use environment variables.
-- Local disk is ephemeral and can be wiped on restart or redeploy. Do not treat uploaded documents as durable storage; use object storage before production use.
+- Local disk is ephemeral and can be wiped on restart or redeploy. The Blueprint selects object storage (`STORAGE_BACKEND=s3`), which has not been exercised against a real bucket or IAM key; until it is, do not treat uploaded documents as durable. With `MALWARE_SCAN_MODE=disabled` (demo) documents stay `unscanned`, are flagged, and **no `pod.uploaded` event is sent**.
 - Neon free projects have their own storage, compute, connection, and inactivity limits. Check Neon’s current dashboard limits before promising availability.
 - A single API process is the intended free-tier shape. The outbox worker runs inside that process; multiple replicas would be wasteful.
 - This guide does not claim high availability, zero-downtime deploys, guaranteed wake latency, or production-grade document retention.
@@ -135,3 +139,17 @@ Set `APP_ENV=production` only when real data goes in. The API then refuses to st
 | `MARITERA_CANCEL_EVENT_ENABLED` | `false` | Send `job.cancelled` to Maritera. Maritera has no schema for it yet; keep off until it does |
 
 Backups: enable PostgreSQL point-in-time recovery and rehearse a restore; enable S3 bucket versioning, default encryption and a retention/lifecycle rule. None of this is configured by the repository. See `PORTLINE_FINAL_FUNCTIONAL_AUDIT.md`.
+
+## Maritera integration operations
+
+What the code does today (verified locally and in GitHub Actions #41 on `3139a65`; **not verified against a hosted Maritera**):
+
+- **Signing.** Every event carries `v1` and `v2` HMAC signatures. Roll out v2 in order: deploy Portline (sends both), confirm Maritera accepts `v2`, then set `HMAC_REQUIRE_V2=true` on Maritera. `HMAC_REQUIRE_V2` is read from the environment of the receiving service and is not in `render.yaml`. Secrets (`FORTLINE_CLIENT_*`) must match on both sides.
+- **Order.** Events of one job are sent oldest first, one worker at a time per job. A job's `job.created` always goes first; while it is not delivered (`not_synced`, `pending` or `dead_letter`) none of the job's other events are sent. Other jobs are unaffected.
+- **Retry.** Timeouts, connection errors, 408 and 5xx back off and stop that dispatch tick. 429 honours `Retry-After` without counting a failure. 401/403 keep the event pending without burning attempts. A permanent 4xx dead-letters only that event. After `OUTBOX_MAX_ATTEMPTS` (10) a transient failure also dead-letters.
+- **Admin-only step for UI-created jobs.** Jobs created in the web UI have no origin or destination, so their `job.created` is held as `not_synced` and **all of that job's events wait**. An **admin** (not ops or drivers) must call `POST /admin/outbox/{event_id}/replay` with `{"supply": {"origin": "...", "destination": "..."}}` using the real values (find the event with `GET /admin/outbox?status=not_synced`). There is no screen for this. Blank, over-long or control-character values are refused, populated fields cannot be changed, and the event keeps its `event_id` and `Idempotency-Key`. The same call supplies `received_by` for `delivery.completed` and `consignee_address` for `truck.arrived_consignee`, which Portline never invents. Details: `PORTLINE_MARITERA_INTEGRATION_CONTRACT.md` sections 4 and 6.
+
+
+## New web app (apps/web-next)
+
+The Next.js replacement for `apps/web` has its own deployment guide: `apps/web-next/DEPLOY.md` (new Render static site, `API_URL`, and adding its address to `CORS_ORIGINS`). It has not been deployed or tested against the hosted API yet. Keep `portline-web` running until that checklist passes.

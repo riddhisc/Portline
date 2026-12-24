@@ -35,6 +35,12 @@ services:
         value: "portline-documents"
       - key: STORAGE_S3_ENDPOINT_URL
         sync: false
+      # Read by boto3's standard credential chain. Use a least-privilege IAM key limited to the bucket and prefix.
+      # Without them an s3 backend cannot store documents.
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
       - key: FLEET_ENFORCE_TRUCK_TYPE
         value: "true"
       - key: FLEET_ENFORCE_REGION

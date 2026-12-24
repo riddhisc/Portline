@@ -74,11 +74,34 @@ New test file `tests/test_final_business_rules.py` (25 tests): cancellation (una
 | Command | Result |
 |---|---|
 | `pytest` on PostgreSQL 16 (full, after the two final blockers) | 250 passed |
+| `pytest` on PostgreSQL 16 (full, plain `pytest`, no PYTHONPATH, after the pytest import fix) | 252 passed, 0 failed (local) |
+| GitHub Actions #41 (all four jobs, PostgreSQL pytest on Python 3.12) | passed (owner-reported); #40 failed at collection and is superseded |
 | `pytest` on SQLite (full, after the two final blockers) | 248 passed, 2 skipped (PostgreSQL-only tests) |
 | `ruff check .` / `mypy app` | clean / clean (37 files) |
 | OpenAPI `--check`, legacy `node legacy/tests/run.js`, `lint_web_scripts.py` | fresh / 208 checks pass / OK |
 
 Still outstanding, not performed here: real S3 and IAM; real ClamAV and signature database; hosted Maritera staging (the 14 scenarios); official Docker image build and compose verification; mobile device testing; production backup and restore verification; final document-retention decisions (periods left at 0 = keep, 30-day recovery window is a placeholder).
+
+## CI status and release checklist
+
+GitHub Actions evidence (supplied by the owner from the GitHub Actions page; not re-checked from this sandbox): run **#40** on `d3af44e` ("Complete Portline integration hardening") **failed** in "Pytest against PostgreSQL" at collection (`ModuleNotFoundError: No module named 'tests'`; Lint, Legacy and OpenAPI jobs were green). It is an earlier failed run, **superseded by run #41** on `3139a65` ("Fix pytest imports in GitHub Actions"), which **passed all four jobs**, including PostgreSQL pytest on Python 3.12. The fix is one line in `apps/api/pyproject.toml` (`pythonpath = ["."]`; `tests` is a namespace package). Run #38/#39 record an earlier, mistaken push of four unrelated files and its revert; the revert restored the previous content.
+
+**What is verified, and where.** Verified locally in this sandbox and by CI #41: the code, the 252 backend tests on PostgreSQL 16 (CI: Python 3.12), lint, type check, OpenAPI freshness and the legacy suite. **Not verified by anyone yet:** everything below. No production or staging infrastructure is claimed to work.
+
+| # | Outstanding item | Type | Status | Notes |
+|---|---|---|---|---|
+| 1 | Real S3 bucket and IAM key (versioning, encryption, least privilege, `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` set in Render) | Infrastructure + configuration | NOT DONE | Code path exists and is tested against a fake client only. `render.yaml` selects `s3` but does not declare the AWS credential variables |
+| 2 | Real ClamAV with official signature database and `CLAMAV_HOST` | Infrastructure + configuration | NOT DONE | Scanner protocol tested against a test socket only. Demo runs with scanning `disabled` |
+| 3 | Hosted Maritera and Portline staging run of the 14 scenarios | Infrastructure + configuration (then code fixes if it fails) | NOT DONE | Signature and payloads were checked against a read-only copy of Maritera's verifier only |
+| 4 | Official Docker image build and compose start | Infrastructure (CI or Docker host) | NOT DONE | No Docker daemon was available |
+| 5 | Production backup and restore drill (PostgreSQL PITR, S3 versioning) | Infrastructure | NOT DONE | Local backup/restore script matched 17 tables on a local database only |
+| 6 | Mobile and responsive testing on real devices | Testing task (no code yet) | NOT STARTED | UI was deliberately not changed |
+| 7 | Document-retention periods and recovery window | Business decision | OPEN | Retention left at 0 = keep; 30-day recovery window is a placeholder |
+| 8 | Coordinated HMAC v2 rollout (Portline sends v1+v2; then `HMAC_REQUIRE_V2=true` on Maritera) | Configuration, coordinated across both services | NOT DONE | Order of steps is in `docs/GO_LIVE.md` |
+| 9 | Production secrets and deployment configuration (`APP_ENV=production`, strong `JWT_SECRET`, seed passwords, CORS, `FORTLINE_*`, remove demo values, separate worker service) | Configuration | NOT DONE | Demo values in `render.yaml` must not go to production |
+| 10 | Origin/destination for UI-created jobs: admin replay today, or collect them at job creation | Business decision, then a code task if the UI should collect them | OPEN | Admin API workflow works; there is no UI for it (by decision) |
+| 11 | Where recipient name and consignee address come from (driver app or ops entry) | Business decision, then code | OPEN | Portline sends neither unless a real value exists |
+| 12 | Maritera schemas for `job.cancelled`, `truck.arrived_pickup`, `pickup.completed`, `truck.in_transit` | Maritera code task (not in this repo) | OPEN | Disabled by default in Portline |
 
 ## 5. Remaining external dependencies
 
