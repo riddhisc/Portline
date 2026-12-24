@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageHead } from "@/components/PageHead";
 import { LoadError } from "@/components/Status";
 import { useSession } from "@/lib/session";
+import { cleanSupply, fieldLabel, missingFields } from "@/lib/outbox";
 
 const FILTERS = [["All", "All events"], ["pending", "Waiting"], ["delivered", "Delivered"], ["failed", "Failed"], ["not_synced", "Not sent"]] as const;
 const LABEL: Record<string, string> = { pending: "Waiting", delivered: "Delivered", failed: "Failed", not_synced: "Not sent" };
@@ -21,6 +22,7 @@ export default function OutboxPage() {
   const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [fill, setFill] = useState<{ id: string; fields: string[]; vals: Record<string, string> } | null>(null);
   const admin = mode === "api" && user?.role === "admin";
 
   const q = useQuery({ queryKey: ["outbox", filter], queryFn: () => client!.outbox(filter), enabled: admin && status === "ready", staleTime: 5_000 });
@@ -29,6 +31,7 @@ export default function OutboxPage() {
     const r = await fn();
     setMsg({ text: r.msg, bad: !r.ok });
     setConfirm(null);
+    if (r.ok) setFill(null);
     await qc.invalidateQueries({ queryKey: ["outbox"] });
     setBusy(null);
   };
@@ -71,7 +74,33 @@ export default function OutboxPage() {
                         <td className="whitespace-nowrap border-b border-line px-3 py-2.5 text-muted">{when(ev.created_at)}</td>
                         <td className="max-w-[320px] break-words border-b border-line px-3 py-2.5 text-muted">{ev.last_error || JSON.stringify(ev.payload).slice(0, 90)}</td>
                         <td className="whitespace-nowrap border-b border-line px-3 py-2.5">
-                          {ev.status === "delivered" && confirm !== ev.event_id ? (
+                          {ev.status === "not_synced" && missingFields(ev.event_type, ev.payload).length > 0 ? (
+                            fill?.id === ev.event_id ? (
+                              <form
+                                className="flex min-w-[220px] flex-col gap-2"
+                                aria-label={`Add missing details for ${ev.job_ref}`}
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  const c = cleanSupply(fill.fields, fill.vals);
+                                  if (!c.ok) return setMsg({ text: c.error, bad: true });
+                                  void run(ev.event_id, () => client!.replayOutbox(ev.event_id, c.supply));
+                                }}
+                              >
+                                <p className="text-muted">Enter the real values. They are added to this event and the original is kept in the audit log.</p>
+                                {fill.fields.map((f) => (
+                                  <label key={f} className="flex flex-col gap-1 text-[12px] text-muted">{fieldLabel(f)}
+                                    <input className="rounded-lg border border-line bg-transparent px-2 py-1.5 text-[13px] text-ink" maxLength={255} value={fill.vals[f] ?? ""} onChange={(e) => setFill({ ...fill, vals: { ...fill.vals, [f]: e.target.value } })} />
+                                  </label>
+                                ))}
+                                <span className="flex gap-2">
+                                  <button type="submit" className="pill-solid" disabled={busy !== null}>{busy === ev.event_id ? "Sending…" : "Add and send"}</button>
+                                  <button type="button" className="pill-btn" onClick={() => setFill(null)}>Cancel</button>
+                                </span>
+                              </form>
+                            ) : (
+                              <button type="button" className="pill-btn" onClick={() => setFill({ id: ev.event_id, fields: missingFields(ev.event_type, ev.payload), vals: {} })}>Add missing details</button>
+                            )
+                          ) : ev.status === "delivered" && confirm !== ev.event_id ? (
                             <button type="button" className="pill-btn" onClick={() => setConfirm(ev.event_id)}>Send again</button>
                           ) : ev.status === "delivered" ? (
                             <span className="flex items-center gap-2">

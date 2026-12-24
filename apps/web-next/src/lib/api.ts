@@ -308,10 +308,11 @@ export class ApiClient {
     const q = status && status !== "All" ? `?status=${this.e(status)}` : "";
     return this.json(`/admin/outbox${q}`, z.array(OutboxRow));
   }
-  replayOutbox(id: string) {
+  /** Queues an event again. `supply` fills in required values that were missing (only allowed for "not sent" events). */
+  replayOutbox(id: string, supply?: Record<string, string>) {
     return this.act(async () => {
-      await this.send(`/admin/outbox/${this.e(id)}/replay`, { method: "POST" });
-      return "Event queued again and a send was tried.";
+      await this.send(`/admin/outbox/${this.e(id)}/replay`, supply && Object.keys(supply).length ? this.init({ supply }, "POST") : { method: "POST" });
+      return supply && Object.keys(supply).length ? "Details added. The event was queued and a send was tried." : "Event queued again and a send was tried.";
     });
   }
   dispatchOutbox() {

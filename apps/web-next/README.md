@@ -21,7 +21,7 @@ TanStack Table, Zod, Recharts, Vitest.
 | Impact (on-time rate, fleet utilisation, corridors, fleet readiness, all counted from records; shows a dash instead of 100% when nothing is delivered) | Done |
 | Driver mode (pick a job, one-tap steps, share location with the next step, proof-of-delivery upload, recent steps). Voice commands (speak or type, always confirm first) | Done |
 | Field Guide (8 chapters, glossary search, corridor chart; text reviewed so it makes no cost figures or integration claims that are not verified) | Done |
-| Outbox (admin only, API mode: list by status, send waiting events, send an event again, with the server's reason when it refuses) | Done. Supplying missing Maritera fields on replay is not ported |
+| Outbox (admin only, API mode: list by status, send waiting events, send an event again, add missing details to held events, with the server's reason when it refuses) | Done, including adding missing required details to a held event |
 | Home page (at `/`) and a guided tour (step-by-step walkthrough from the header or Home; it does not highlight page elements like the old tour) | Done |
 | Voice commands in Driver mode | Done (`lib/voice.ts`, `components/VoicePanel.tsx`) |
 | Shipment detail: editing fields, document upload, transport compliance checks (container, GSTIN, E-Way Bill) | Not yet ported |
