@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createColumnHelper,
   flexRender,
@@ -13,12 +13,16 @@ import {
 import { StatusPill } from "./StatusPill";
 import { attentionTags, fmtDate, lateDays, nextStep } from "@/lib/domain";
 import { STATUSES, type Shipment } from "@/lib/types";
+import { DEFAULT_PAGE_SIZE, PAGE_SIZES, loadPageSize, pageItems, savePageSize } from "@/lib/paging";
 
 const col = createColumnHelper<Shipment>();
-const PAGE_SIZE = 20;
 
 export function ShipmentsTable({ rows, today, docKinds, onOpen }: { rows: Shipment[]; today: string; docKinds: Record<string, string[]>; onOpen: (ref: string) => void }) {
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const top = useRef<HTMLElement>(null);
+  const moved = useRef(false);
+  useEffect(() => setPageSize(loadPageSize()), []);
   const columns = useMemo(
     () => [
       col.accessor("ref", {
@@ -95,17 +99,25 @@ export function ShipmentsTable({ rows, today, docKinds, onOpen }: { rows: Shipme
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    initialState: { pagination: { pageSize: PAGE_SIZE } },
+    initialState: { pagination: { pageSize: DEFAULT_PAGE_SIZE } },
     autoResetPageIndex: true,
   });
 
+  useEffect(() => table.setPageSize(pageSize), [pageSize, table]);
   const { pageIndex } = table.getState().pagination;
   const total = rows.length;
-  const from = total ? pageIndex * PAGE_SIZE + 1 : 0;
-  const to = Math.min(total, (pageIndex + 1) * PAGE_SIZE);
+  const pages = table.getPageCount();
+  const from = total ? pageIndex * pageSize + 1 : 0;
+  const to = Math.min(total, (pageIndex + 1) * pageSize);
+  // After the person changes page, bring the top of the table back into view (not on first load).
+  useEffect(() => {
+    if (!moved.current) return;
+    top.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [pageIndex, pageSize]);
+  const go = (n: number) => { moved.current = true; table.setPageIndex(n); };
 
   return (
-    <section className="box min-w-0" aria-label="Shipments">
+    <section ref={top} className="box min-w-0 scroll-mt-20" aria-label="Shipments">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[920px] border-collapse text-[13.5px]">
           <thead>
@@ -142,13 +154,29 @@ export function ShipmentsTable({ rows, today, docKinds, onOpen }: { rows: Shipme
         </table>
         {total === 0 && <p className="py-6 text-sm text-muted">No shipments match these filters.</p>}
       </div>
-      <div className="mt-3 flex items-center justify-between gap-3 text-[13px] text-muted">
-        <span role="status">{total ? `Showing ${from} to ${to} of ${total}` : "0 shipments"}</span>
-        {table.getPageCount() > 1 && (
-          <span className="flex gap-2">
-            <button type="button" className="pill-btn" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>Previous</button>
-            <button type="button" className="pill-btn" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>Next</button>
-          </span>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 text-[13px] text-muted">
+        <span role="status" aria-live="polite">{total ? `Showing ${from} to ${to} of ${total}` : "0 shipments"}</span>
+        <label className="flex items-center gap-2">Rows per page
+          <select
+            className="rounded-lg border border-line bg-transparent px-2 py-1 text-ink"
+            value={pageSize}
+            onChange={(e) => { const n = Number(e.target.value); moved.current = true; setPageSize(n); savePageSize(n); table.setPageIndex(0); }}
+          >
+            {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+        {pages > 1 && (
+          <nav aria-label="Pages" className="flex flex-wrap items-center gap-1.5">
+            <button type="button" className="pill-btn" disabled={!table.getCanPreviousPage()} onClick={() => go(pageIndex - 1)}>Previous</button>
+            {pageItems(pageIndex, pages).map((n, i) =>
+              n === null ? (
+                <span key={`gap-${i}`} aria-hidden="true" className="px-1">…</span>
+              ) : (
+                <button key={n} type="button" className="pill-btn min-w-9 justify-center" aria-label={`Page ${n + 1}`} aria-current={n === pageIndex ? "page" : undefined} aria-pressed={n === pageIndex} onClick={() => go(n)}>{n + 1}</button>
+              ),
+            )}
+            <button type="button" className="pill-btn" disabled={!table.getCanNextPage()} onClick={() => go(pageIndex + 1)}>Next</button>
+          </nav>
         )}
       </div>
     </section>
