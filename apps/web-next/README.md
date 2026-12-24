@@ -12,7 +12,7 @@ TanStack Table, Zod, Recharts, Vitest.
 | --- | --- |
 | Shipments (KPIs, search and filters, sortable and paged table, CSV import with validation, undo, reset) | Done |
 | Dashboard (KPIs, monthly chart, status donut, regional performance, attention, activity, delivery performance, exceptions) | Done |
-| Fleet (vehicle grid, filters, driver, assign / reassign / release with written region override, maintenance, history) | Done |
+| Fleet (vehicle grid, filters, driver, assign / reassign / release with written region override, maintenance, history; long lists load 24 vehicles at a time) | Done |
 | Shipment detail (progress, status update with note, vehicle assign and release, notes, history) | Done |
 | Imports waiting for a truck, with one-click "Assign truck" (best free truck by type, load and region) | Done |
 | Dashboard fleet figures (utilisation, needs a truck, unit status, vehicles in maintenance) | Done |

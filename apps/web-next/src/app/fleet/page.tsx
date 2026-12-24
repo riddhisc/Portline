@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PageHead } from "@/components/PageHead";
 import { TruckDialog } from "@/components/TruckDialog";
 import { TruckStatusPill } from "@/components/TruckStatus";
@@ -11,6 +11,8 @@ import { LoadError, ReadOnlyBanner } from "@/components/Status";
 import { useFleet } from "@/lib/useFleet";
 import { useShipments } from "@/lib/useShipments";
 
+const STEP = 24;
+
 export default function FleetPage() {
   const fleet = useFleet();
   const ship = useShipments();
@@ -18,6 +20,8 @@ export default function FleetPage() {
   const [st, setSt] = useState<"All" | TruckStatus>("All");
   const [region, setRegion] = useState("All");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [limit, setLimit] = useState(STEP);
+  useEffect(() => setLimit(STEP), [cat, st, region]);
   const stats = useMemo(() => computeFleet(fleet.trucks), [fleet.trucks]);
   const list = fleet.trucks.filter((t) => (cat === "All" || t.cat === cat) && (st === "All" || t.status === st) && (region === "All" || t.region === region));
   const kpis: Array<[string, string | number]> = [
@@ -58,7 +62,7 @@ export default function FleetPage() {
         <p className="box mt-3 text-sm text-muted">No vehicles match these filters.</p>
       ) : (
         <ul className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">
-          {list.map((t) => (
+          {list.slice(0, limit).map((t) => (
             <li key={t.id}>
               <button type="button" onClick={() => setOpenId(t.id)} aria-label={`Open ${t.name}`} className="box block h-full w-full overflow-hidden !p-0 text-left transition-colors hover:border-accent">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -76,6 +80,12 @@ export default function FleetPage() {
             </li>
           ))}
         </ul>
+      )}
+      {list.length > limit && (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-[13px] text-muted">
+          <span role="status" aria-live="polite">Showing {limit} of {list.length} vehicles</span>
+          <button type="button" className="pill-btn" onClick={() => setLimit(limit + STEP)}>Show {Math.min(STEP, list.length - limit)} more</button>
+        </div>
       )}
       {openId && <TruckDialog id={openId} fleet={fleet} shipments={ship.rows} onClose={() => setOpenId(null)} />}
     </>
