@@ -4,7 +4,7 @@ Portline is structured as a resilient road logistics system with transactional o
 
 ```mermaid
 flowchart TD
-    subgraph Browser ["Portline Web UI (Vanilla JS & HTML5)"]
+    subgraph Browser ["Portline Web UI (Next.js + TypeScript; original plain-JS site still live)"]
         UI_Dispatch["Dispatch & Fleet Board"]
         UI_Driver["Driver Mode (Mobile Offline/Online)"]
         UI_Admin["Admin Outbox & API Keys"]

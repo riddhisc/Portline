@@ -11,7 +11,7 @@ shared reference such as `JOB-2026-000086`.
 
 ```mermaid
 flowchart LR
-  user["Dispatcher, driver or reviewer"] --> web["Portline web (one-page app, static site)"]
+  user["Dispatcher, driver or reviewer"] --> web["Portline web (static site)"]
   web -->|"HTTPS + JWT"| api["Portline API (FastAPI)"]
   api --> db[("PostgreSQL (Neon)")]
   api --> outbox["Outbox worker (in the API process)"]
@@ -24,13 +24,14 @@ flowchart LR
 
 | Component | Technology | Responsibility |
 | --- | --- | --- |
-| Web app | Single `index.html` with plain JavaScript | Home, dashboard, impact, shipments, data centre, operations, field guide, guided tour |
+| Web app (live) | `apps/web`: single `index.html` with plain JavaScript | Home, dashboard, impact, shipments, data centre, operations, field guide, guided tour |
+| Web app (replacement, not yet deployed) | `apps/web-next`: Next.js (static export), React, TypeScript, Tailwind, TanStack Query and Table, Zod, Recharts | The same pages and features, plus numbered paging, typed API client with token refresh, voice commands and an Outbox page. See [ADR 0007](adr/0007-web-client-nextjs.md) |
 | API | FastAPI, SQLAlchemy, Alembic | Authentication, jobs, trucks, drivers, shipments, API clients, outbox, webhooks |
 | Database | PostgreSQL (Neon) | Business data, API clients, outbox events |
 | Outbox worker | Runs inside the API process | Delivers events to Fortline with retries |
 
-The web app reads its API address from a small `config.js` file that is **generated at build time** from the
-`API_URL` setting, so the same code can run locally and on Render.
+Both web apps read their API address from a small `config.js` file that is **generated at build time** from the
+`API_URL` setting, so the same code can run locally and on Render. The new app runs in demo mode (data kept in the browser) when `API_URL` is empty, and signs in against the API when it is set.
 
 ## 3. Request and security model
 
@@ -52,7 +53,7 @@ and can be replayed by an admin.
 ## 5. Driver mode and voice
 
 Driver mode lets a driver step a job through loading, departure and delivery, and speak updates hands-free using the
-browser's speech recognition. Voice is demo quality and, depending on the browser, audio may be processed by the browser vendor.
+browser's speech recognition (both web apps; the new one is in `apps/web-next/src/lib/voice.ts`). Voice is demo quality and, depending on the browser, audio may be processed by the browser vendor.
 
 ## 6. Deployment
 
@@ -63,8 +64,7 @@ browser's speech recognition. Voice is demo quality and, depending on the browse
 
 ## 7. Testing and continuous integration
 
-The backend has **112 tests** that run against PostgreSQL, and the web app has **208 UI checks**. GitHub Actions runs the
-full set on every push.
+The backend has **112 tests** that run against PostgreSQL, and the original web app has **208 UI checks**. The new web app has its own unit tests (`npm test` in `apps/web-next`) and a separate GitHub Actions workflow, `.github/workflows/web-next.yml`. Browser-level tests of the new app were run by hand against a local API; they are not part of the workflow.
 
 ## 8. Known limits
 

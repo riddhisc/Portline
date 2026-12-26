@@ -1,5 +1,7 @@
 # Portline Legacy Behaviour Checklist
 
+> **Historical checklist for the original app.** `apps/web-next` is a port of the same app and has its own tests, but it was not checked line by line against this list. See [ADR 0007](adr/0007-web-client-nextjs.md).
+
 40 user-visible behaviours from `legacy/index.html` that must remain true after migration.
 
 ## Home & Themes

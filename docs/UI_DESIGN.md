@@ -131,3 +131,11 @@ _This section was generated from the source files listed in the last column._
 - The sign-in dialog currently offers shortcut buttons that fill local demo credentials; a simpler "explore the demo" entry for reviewers is planned.
 - Voice updates in driver mode depend on the browser's speech recognition.
 - The layout is designed for desktop first; small screens have not been fully audited.
+
+## Design tokens in the new web app
+
+`apps/web-next` keeps the same palette, typography, light and dark themes and card and border styles. Its tokens live in
+`apps/web-next/src/app/globals.css` and `apps/web-next/tailwind.config.ts`. The table above still describes `apps/web/index.html`.
+One addition: `--accent-ink` is a slightly darker green (`#0b6e43` in the light theme) used only for green **text**, so it reaches
+4.5:1 contrast on light backgrounds. Buttons, fills and charts keep the brand green. Navigation in the new app also has a
+menu button on narrow screens, and the Shipments table has numbered pages (10, 20, 50 or 100 rows).

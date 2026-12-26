@@ -30,8 +30,8 @@ This guide documents deploying Portline on free or low-cost cloud hosting provid
 
 #### 3. Frontend Web Client
 - **Cloudflare Pages** / **Vercel** / **Netlify**:
-  - Deploy static assets from `apps/web/`.
-  - Update `config.js` to point `PORTLINE_API_BASE` to your deployed API URL.
+  - **Original site (currently live):** deploy static assets from `apps/web/` and set `API_URL`; the build command writes `config.js` as `window.PORTLINE_CONFIG = { API_URL: "<api url>" };`.
+  - **New site (`apps/web-next`, not yet deployed):** root directory `apps/web-next`, build `npm ci && npm run build && printf 'window.PORTLINE_CONFIG = { API_URL: "%s" };\n' "$API_URL" > out/config.js`, publish directory `out`. Add its address to the API's `CORS_ORIGINS`. Full steps and a pre-switch checklist are in [`apps/web-next/DEPLOY.md`](../apps/web-next/DEPLOY.md).
 
 ---
 

@@ -1,5 +1,7 @@
 # Portline Legacy Module Map
 
+> **Historical record of the original app.** It describes `legacy/index.html`, which is also the starting point for `apps/web-next`. See [ADR 0007](adr/0007-web-client-nextjs.md).
+
 Audited from `legacy/index.html` (842 lines) with zero behaviour changes.
 
 ## 1. Script Blocks & `window.*` APIs

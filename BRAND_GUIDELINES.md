@@ -21,7 +21,7 @@ blue.
 
 ## Approved assets
 
-Web assets live in [`apps/web/assets/brand`](apps/web/assets/brand):
+Web assets live in [`apps/web/assets/brand`](apps/web/assets/brand) (the new web app keeps its copy in `apps/web-next/public/brand`):
 
 - `portline-logo.svg` for light surfaces.
 - `portline-logo-dark.svg` for the navy navigation and hero.

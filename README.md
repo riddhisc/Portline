@@ -13,11 +13,13 @@ Portline is the foundational road-leg provider for **Fortline** (ocean, customs,
 
 | | |
 | --- | --- |
-| Web app | https://portline-web.onrender.com |
+| Web app (original site) | https://portline-web.onrender.com |
 | API health check | https://portline-api.onrender.com/health |
 | Read-only login | `viewer@portline.demo` / `ViewerDemo!2026` |
 
 > The demo runs on free hosting, so the first request after a quiet period can take about a minute while the service wakes up. All data is synthetic. The hosted admin and ops passwords are private; the Admin and Ops accounts listed in the local setup below exist only on a local Docker install.
+
+> **Web client status.** Portline has two web clients in this repository. `apps/web` is the original plain JavaScript site and is still the one served by `portline-web`. `apps/web-next` is its replacement, built with Next.js, React, TypeScript and Tailwind. It has every feature of the old site, passes its own unit and browser tests against a local API, and is documented in [`apps/web-next/DEPLOY.md`](apps/web-next/DEPLOY.md). It has not been deployed on Render or checked against the hosted API or real phones yet, so the old site stays live until that checklist passes.
 
 ## Documentation
 
@@ -25,6 +27,8 @@ Portline is the foundational road-leg provider for **Fortline** (ocean, customs,
 - [UI design: colours, layout and usability](docs/UI_DESIGN.md)
 - [Fortline integration guide](docs/fortline-integration.md)
 - [Go-live guide (Render + Neon)](docs/GO_LIVE.md)
+- [New web app: README and deployment guide](apps/web-next/DEPLOY.md)
+- [ADR 0007: moving the web client to Next.js](docs/adr/0007-web-client-nextjs.md)
 - [Rate limiting](docs/rate-limiting.md)
 
 ## Architecture & System Boundary
@@ -33,7 +37,7 @@ Portline is the foundational road-leg provider for **Fortline** (ocean, customs,
 flowchart LR
     subgraph Portline ["Portline (This System)"]
         API["FastAPI Backend (8001)"]
-        WEB["Vanilla JS Web UI (8080)"]
+        WEB["Web UI: Next.js (apps/web-next); original JS site (apps/web, 8080) still live"]
         DB[("PostgreSQL 16")]
         OUTBOX["Transactional Outbox"]
         API --- DB
@@ -101,9 +105,17 @@ Events received from Fortline: `shipment.customs_cleared`, `container.released`,
 ```bash
 docker compose up -d
 ```
-- Web UI: [http://localhost:8080](http://localhost:8080)
+- Web UI (original site, from Docker): [http://localhost:8080](http://localhost:8080)
 - API Docs: [http://localhost:8001/docs](http://localhost:8001/docs)
 - Health Check: [http://localhost:8001/health](http://localhost:8001/health)
+
+### 1b. Run the new web app (optional)
+```bash
+cd apps/web-next
+npm ci
+npm run dev          # http://localhost:3000, demo mode (data stays in your browser)
+```
+To use it with a local API, set `API_URL` in `apps/web-next/public/config.js` (for example `http://localhost:8001`) and add `http://localhost:3000` to the API's `CORS_ORIGINS`. Leave `API_URL` empty for demo mode.
 
 ### 2. Connect Fortline (optional)
 Set the same key on both sides before starting (Fortline's name for it is `PORTLINE_INBOUND_API_KEY`):
@@ -129,8 +141,11 @@ Replace these placeholders only in a private deployment note or release announce
 # Python backend tests (SQLite by default; set TEST_DATABASE_URL to run them on PostgreSQL)
 docker compose exec api pytest -v
 
-# Legacy and UI smoke suites (138 checks)
+# Original site: legacy and UI smoke suites
 node legacy/tests/run.js
+
+# New web app: typecheck, unit tests and production build
+cd apps/web-next && npx tsc --noEmit && npm test && npm run build
 ```
 
 ---

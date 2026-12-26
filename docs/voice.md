@@ -3,7 +3,7 @@
 A driver taps the microphone and says what happened. Portline repeats the job back and records the step only
 after the driver says "confirm" (or taps Confirm). Built for hands-free use in the cab or on the floor.
 
-**How it works:** the browser's speech recognition turns speech into text; `apps/web/voice-core.js` decides what it
+**How it works:** the browser's speech recognition turns speech into text; `apps/web/voice-core.js` (original site) or `apps/web-next/src/lib/voice.ts` (new app) decides what it
 means (steps, job numbers, confirmation); the same code path as the on-screen buttons records the milestone, so voice
 and touch behave identically. The browser speaks the replies.
 
@@ -30,3 +30,9 @@ matching, not a language model.
 - Push-to-talk only; there is no wake word. A typed fallback is always available.
 - The 44-case evaluation in `legacy/tests/voice.test.js` measures the command logic on transcripts as a recogniser might
   return them. It does not measure microphone or recogniser accuracy. Run it with `node legacy/tests/voice.test.js`.
+
+## New web app (`apps/web-next`)
+The same rules are ported to TypeScript with a few differences: drivers cannot record the ops-only "port gate" step by voice,
+"reached destination" is understood, and the event sent to the API records that it came by voice (`via: "voice"`) with the
+spoken command. Its 53 tests are in `apps/web-next/src/lib/voice.test.ts`. They measure the command logic only. Microphone and
+recogniser accuracy were not tested on real phones.

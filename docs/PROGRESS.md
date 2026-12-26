@@ -1,5 +1,7 @@
 CURRENT_PHASE: P6 (COMPLETE)
 
+> **Historical record.** This was written when the plain JavaScript site in `apps/web` was the only web client. Portline now also has `apps/web-next` (Next.js, React, TypeScript), which has not been deployed yet. See the status note in the [README](../README.md) and [ADR 0007](adr/0007-web-client-nextjs.md). The text below is kept as it was and is not updated.
+
 ## Done
 - **Phase 0 (Audit & Freeze):**
   - Initialized Git repo, added `.gitignore` and `.cursor/rules/phase-lock.mdc`.
